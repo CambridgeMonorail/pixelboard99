@@ -25,7 +25,9 @@ let running = false;
 let practice = false;
 let fast = false;
 let tested = false;
-let tutorial:'inspect'|'edit'|'choose'|'done' = 'inspect';
+let tutorial:'choose'|'ready'|'walking'|'arrived'|'done' = 'choose';
+let openingWalker:Point | null = null;
+let openingFrame = 0;
 let inspected:ScreenPosition | null = null;
 let practiceSeconds = 0;
 let tenths = 0;
@@ -52,7 +54,9 @@ function reset() {
   running = practice = fast = tested = false;
   tenths = practiceSeconds = 0;
   inspected = null;
-  tutorial = 'inspect';
+  cancelAnimationFrame(openingFrame);
+  openingWalker = null;
+  tutorial = 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
   put('test-result','');
@@ -117,7 +121,7 @@ function redrawMap() {
     screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
-  tag(entranceDisplay,'ENTRANCE DISPLAY',tutorial === 'inspect' ? '#f9db8e' : '#b4f1cf',false);
+  tag(entranceDisplay,'ENTRANCE DISPLAY',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
     const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
     context.fillStyle = '#224cc7';
@@ -129,6 +133,16 @@ function redrawMap() {
   tag(oldBench,'OLD SEAT','#f3b197',true);
   tag(newBench,'NEW SEAT','#f9db8e',true);
   if (contract.benchProgramme) tag(benchDisplay,'BENCH DISPLAY','#b4f1cf',false);
+  if (openingWalker) {
+    const [x,y] = renderer.iso(openingWalker.x,openingWalker.y);
+    context.fillStyle = '#e3ad82';
+    context.fillRect(x-3,y-16,6,6);
+    context.fillStyle = '#f6d67a';
+    context.fillRect(x-4,y-10,8,7);
+    context.fillStyle = '#293a40';
+    context.fillRect(x-3,y-3,2,5);
+    context.fillRect(x+1,y-3,2,5);
+  }
   const reaction = contract.last.find(item => item.outcome === 'correct' || item.outcome === 'wrong');
   if (reaction) {
     const seat = reaction.outcome === 'correct' ? newBench : oldBench;
@@ -156,12 +170,20 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
-  element('opening').hidden = tutorial === 'done';
-  put('tutorial-instruction',tutorial === 'inspect' ? 'A shopper followed the sign and sat on the old seat. Please inspect the sign.' :
-    tutorial === 'edit' ? 'The screen points to the old seat. In Entrance slot 1, choose Order collection · new seat. Then test on the next customer.' :
-    'The customer is waiting at the new collection seat. Half a Kitchen requests its paid slot. Share the entrance display or install and commission a second player.');
-  put('tutorial-action',tutorial === 'inspect' ? 'Inspect entrance display' :
-    tutorial === 'edit' ? 'Test on the next customer' : 'Continue to shift controls');
+  const inducted = tutorial === 'done';
+  element('opening').hidden = inducted;
+  for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
+  element('game-columns').classList.toggle('induction', !inducted);
+  element('ticket-old').hidden = element('ticket-new').hidden = tutorial !== 'choose';
+  element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
+  element('tutorial-skip').hidden = tutorial === 'walking';
+  put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
+  put('tutorial-instruction',tutorial === 'choose'
+    ? 'A shopper followed the sign to the old seat. Where should the next customer wait?'
+    : tutorial === 'ready' ? 'New direction on air. Send one customer to check it.'
+    : tutorial === 'walking' ? 'The customer has read the sign and is walking to the new seat.'
+    : 'Customer seated correctly. Removal of the former seat is progressing through the usual channels. Half a Kitchen has also paid to use this display.');
+  put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Send the next customer');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
     const fault = contract.closed ? undefined : contract.faultFor(position);
@@ -257,23 +279,57 @@ plan.addEventListener('click', event => {
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
 element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
-element('tutorial-action').addEventListener('click', () => {
-  if (tutorial === 'inspect') {
-    inspected = 'entrance';
-    tutorial = 'edit';
-    render();
-    element('entrance').querySelector('select')?.focus();
-    return;
-  }
-  if (tutorial === 'edit') {
-    const reaction = contract.testCustomer();
-    contract.last = [reaction];
-    if (reaction.outcome === 'correct') tutorial = 'choose';
-    put('test-result',reaction.outcome === 'correct' ? 'The next customer reached the replacement bench.' : 'The next customer still has no direction to the replacement bench. Amend Entrance slot 1.');
-  } else tutorial = 'done';
-  render();
+element('ticket-old').addEventListener('click', () => {
+  put('tutorial-instruction','That is the seat we are closing. The next customer needs the new collection seat.');
+  element('ticket-new').focus();
 });
-element('tutorial-skip').addEventListener('click', () => { tutorial = 'done'; render(); });
+element('ticket-new').addEventListener('click', () => {
+  contract.programme[0] = 'replacement';
+  tutorial = 'ready';
+  render();
+  element('tutorial-action').focus();
+});
+
+function walkToNewSeat() {
+  tutorial = 'walking';
+  const route = [entranceDisplay,{x:newBench.x,y:entranceDisplay.y},newBench];
+  const start = performance.now();
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2300;
+  openingWalker = route[0];
+  render();
+  function frame(now: number) {
+    const progress = duration ? Math.min(1,(now-start)/duration) : 1;
+    if (progress < 1) {
+      const leg = Math.min(1,Math.floor(progress*2));
+      const offset = progress*2-leg;
+      openingWalker = {
+        x:route[leg].x + (route[leg+1].x-route[leg].x)*offset,
+        y:route[leg].y + (route[leg+1].y-route[leg].y)*offset
+      };
+      redrawMap();
+      openingFrame = requestAnimationFrame(frame);
+      return;
+    }
+    openingWalker = null;
+    contract.last = [contract.testCustomer()];
+    tutorial = 'arrived';
+    render();
+    element('tutorial-action').focus({preventScroll:true});
+  }
+  openingFrame = requestAnimationFrame(frame);
+}
+
+function openPlaylist() {
+  tutorial = 'done';
+  programmeUI();
+  render();
+  element('entrance').querySelector('select')?.focus();
+}
+element('tutorial-action').addEventListener('click', () => {
+  if (tutorial === 'ready') walkToNewSeat();
+  else if (tutorial === 'arrived') openPlaylist();
+});
+element('tutorial-skip').addEventListener('click',openPlaylist);
 for (const id of ['reboot','defer']) element(id).addEventListener('click', () => {
   contract.recoverWindows(id === 'defer'); render();
 });
