@@ -4,12 +4,15 @@ type ScreenPosition = 'entrance' | 'bench';
 type Outcome = 'correct' | 'wrong' | 'paid' | 'pass';
 type Reaction = {audience: Audience; screen: ScreenPosition; notice: Notice; outcome: Outcome};
 type Programme = [Notice, Notice, Notice];
-type WorkOrder = {kind:'cache'|'input'; screen:ScreenPosition};
+type WorkOrder = {kind:'cache'|'input'|'power'; screen:ScreenPosition};
 
 const SHIFT_SECONDS = 300;
 const SLOT_SECONDS = 5;
 const TRIAL_SECONDS = 15;
 const SECOND_SCREEN_COST = 450;
+const CALLOUT_COST = 65;
+const CALLOUT_SECONDS = 12;
+const ASSET_NAMES: Record<ScreenPosition,string> = {entrance:'RP-01 · Entrance',bench:'RP-02 · Benches'};
 const TARGET = {correct: 95, paid: 110, wrong: 34};
 const NOTICES: Record<Notice, string> = {
   replacement: 'Replacement bench →',
@@ -38,6 +41,11 @@ function shiftTimeLabel(secondsLeft: number): string {
 class BenchContract {
   programme: Programme = ['paid', 'original', 'safety'];
   benchProgramme: Programme | null = null;
+  benchSignalChecked = false;
+  benchCommissioned = false;
+  visit: {screen:ScreenPosition; arrival:number} | null = null;
+  visits = 0;
+  lastService = '';
   elapsed = 0;
   cash = 850;
   counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
@@ -49,6 +57,27 @@ class BenchContract {
     if (this.closed || this.benchProgramme || this.cash < SECOND_SCREEN_COST) return false;
     this.cash -= SECOND_SCREEN_COST;
     this.benchProgramme = ['replacement', 'safety', 'replacement'];
+    return true;
+  }
+
+  checkBenchSignal(): boolean {
+    if (this.closed || !this.benchProgramme || this.benchCommissioned) return false;
+    this.benchSignalChecked = true;
+    return true;
+  }
+
+  commissionBench(): boolean {
+    if (this.closed || !this.benchSignalChecked || this.benchCommissioned) return false;
+    this.benchCommissioned = true;
+    return true;
+  }
+
+  dispatch(screen: ScreenPosition): boolean {
+    if (this.closed || this.visit || this.cash < CALLOUT_COST ||
+        !this.orders.some(item => item.screen === screen && item.kind !== 'cache')) return false;
+    this.cash -= CALLOUT_COST;
+    this.visits++;
+    this.visit = {screen, arrival:this.elapsed + CALLOUT_SECONDS};
     return true;
   }
 
@@ -67,10 +96,10 @@ class BenchContract {
     };
     const lobby = response(lobbyAudience, 'entrance');
     const benchAudience: Audience = second % 5 === 4 ? 'shopping' : 'waiting';
-    const approaching = response(benchAudience, this.benchProgramme ? 'bench' : 'entrance');
+    const approaching = response(benchAudience, this.benchCommissioned ? 'bench' : 'entrance');
     // Directions carry from the entrance to the benches. The advertiser
     // only pays for people who saw the screen at its installed location.
-    if (!this.benchProgramme && approaching.outcome === 'paid') approaching.outcome = 'pass';
+    if (!this.benchCommissioned && approaching.outcome === 'paid') approaching.outcome = 'pass';
     return [lobby, approaching];
   }
 
@@ -82,22 +111,33 @@ class BenchContract {
     return counts;
   }
 
-  resolve(action: 'refresh'|'input'|'restart'): boolean {
-    const order = this.orders[0];
-    if (!order || this.closed) return false;
-    if (action !== (order.kind === 'cache' ? 'refresh' : 'input')) return false;
-    this.orders.shift();
+  refresh(screen: ScreenPosition): boolean {
+    if (this.closed) return false;
+    const index = this.orders.findIndex(order => order.screen === screen && order.kind === 'cache');
+    if (index < 0) return false;
+    this.orders.splice(index,1);
+    this.lastService = ASSET_NAMES[screen] + ' · Obsolete programme withdrawn. Its approval remains on file.';
     return true;
   }
 
   tick(): void {
     if (this.closed) return;
+    if (this.visit && this.elapsed + 1 >= this.visit.arrival) {
+      const {screen} = this.visit;
+      const power = this.orders.some(order => order.screen === screen && order.kind === 'power');
+      this.orders = this.orders.filter(order => order.screen !== screen || order.kind === 'cache');
+      this.lastService = ASSET_NAMES[screen] + (power
+        ? ' · Power restored. The socket has been removed from the list of things to turn off.'
+        : ' · Signage input restored. The ribbon input has been left available.');
+      this.visit = null;
+    }
     if (this.elapsed === 44) this.orders.push({kind:'cache',screen:'entrance'});
-    if (this.elapsed === 144) this.orders.push({kind:'input',screen:this.benchProgramme ? 'bench' : 'entrance'});
+    if (this.elapsed === 144) this.orders.push({kind:'input',screen:this.benchCommissioned ? 'bench' : 'entrance'});
+    if (this.elapsed === 224) this.orders.push({kind:'power',screen:'entrance'});
     this.last = this.sample(this.elapsed).map(reaction => {
       const order = this.orders.find(item => item.screen === reaction.screen);
       if (!order) return reaction;
-      if (order.kind === 'input') return {...reaction, outcome:'pass'};
+      if (order.kind !== 'cache') return {...reaction, outcome:'pass'};
       return {...reaction, notice:'original', outcome:assessNotice(reaction.audience,'original',reaction.screen)};
     });
     for (const reaction of this.last) {

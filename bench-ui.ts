@@ -25,6 +25,7 @@ let running = false;
 let practice = false;
 let fast = false;
 let tested = false;
+let inspected:ScreenPosition | null = null;
 let practiceSeconds = 0;
 let tenths = 0;
 
@@ -49,6 +50,7 @@ function reset() {
   world.cables.set('6,8','conduit');
   running = practice = fast = tested = false;
   tenths = practiceSeconds = 0;
+  inspected = null;
   reportDialog.close();
   put('test-result','');
   put('service-feedback','');
@@ -82,7 +84,7 @@ function programmeUI() {
   }
   element('bench-now').hidden = !contract.benchProgramme;
   buyButton.hidden = Boolean(contract.benchProgramme);
-  put('bench-caption',contract.benchProgramme ? 'Online. Waiting customers receive this programme at the benches.' :
+  put('bench-caption',contract.benchProgramme ? 'Edit the local programme before or after commissioning.' :
     '£450 to put directions at the benches and sell more time at the entrance.');
 }
 
@@ -108,7 +110,8 @@ function tag(point: Point, text: string, fill: string, drawSeat: boolean) {
 function redrawMap() {
   for (const [index, screen] of world.screens.entries()) {
     const position = index === 0 ? 'entrance' : 'bench';
-    screen.fault = contract.closed ? '' : contract.orders.find(item => item.screen === position)?.kind === 'input' ? 'No signage input' : '';
+    screen.connected = index === 0 || contract.benchCommissioned;
+    screen.fault = contract.closed ? '' : contract.orders.some(item => item.screen === position && item.kind !== 'cache') ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
   tag(entranceDisplay,'ENTRANCE DISPLAY','#b4f1cf',false);
@@ -144,23 +147,42 @@ function render() {
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
     const fault = contract.closed ? undefined : contract.orders.find(item => item.screen === position);
-    put(position + '-now',fault?.kind === 'input' ? 'PLAYER ONLINE · DISPLAY ON WRONG INPUT' :
+    put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'power' ? 'PLAYER OFFLINE · NO HEARTBEAT' : fault?.kind === 'input' ? 'PLAYER ONLINE · DISPLAY ON WRONG INPUT' :
       fault?.kind === 'cache' ? 'ON AIR FROM CACHE  ' + NOTICES.original :
         'ON AIR  ' + NOTICES[contract.activeNotice(position,time)]);
   }
-  const order = contract.closed ? undefined : contract.orders[0];
-  element('work-order').hidden = !order;
-  const name = order?.screen === 'bench' ? 'Bench player' : 'Entrance player';
-  put('fault',!order ? '' : order.kind === 'cache'
-    ? name + ' · Online. Still airing the notice approved when there was only one bench. The approval has outlived the bench.'
-    : name + ' · Online. The panel is waiting on the input reserved for the ribbon inspection. No ribbon signal is present.');
-  put('next-step',order ? 'The shift pauses for a new fault. Fix it here or resume and count the affected views.' :
+  const order = contract.closed ? undefined : contract.orders.find(item => item.screen === inspected);
+  const assetState = (position:ScreenPosition) => {
+    const fault = contract.orders.find(item => item.screen === position);
+    if (position === 'bench' && !contract.benchProgramme) return 'not installed';
+    if (position === 'bench' && !contract.benchCommissioned) return 'awaiting commissioning';
+    return fault && !contract.closed ? 'attention required' : 'on air';
+  };
+  put('register',ASSET_NAMES.entrance + ' — ' + assetState('entrance') + ' | ' + ASSET_NAMES.bench + ' — ' + assetState('bench'));
+  element<HTMLButtonElement>('inspect-bench').disabled = !contract.benchProgramme;
+  const installing = !contract.closed && inspected === 'bench' && !contract.benchCommissioned;
+  element('work-order').hidden = !inspected;
+  element('check-signal').hidden = !installing || contract.benchSignalChecked;
+  element('commission').hidden = !installing || !contract.benchSignalChecked;
+  element('refresh-player').hidden = order?.kind !== 'cache';
+  const dispatch = element<HTMLButtonElement>('dispatch');
+  dispatch.hidden = !order || order.kind === 'cache';
+  dispatch.disabled = Boolean(contract.visit) || contract.cash < CALLOUT_COST;
+  put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
+    ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. No acceptance check on file. Check the player and panel signal.'
+    : order?.kind === 'cache' ? 'Heartbeat present. The panel is airing the notice approved when there was only one bench.'
+    : order?.kind === 'power' ? 'No heartbeat. The caretaker turned off the socket marked Switch Off After The Meeting. The meeting was last Tuesday.'
+    : order?.kind === 'input' ? 'Heartbeat present. Panel photograph shows the ribbon inspection input. No ribbon signal is present.'
+    : 'Heartbeat present. Panel showing the scheduled programme.'));
+  if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.screen] + ' · Engineer en route. '
+    + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
+  else put('service-feedback',contract.lastService);
+  put('next-step',contract.orders.length && !contract.closed ? 'Inspect the player marked attention required. The clock advances only while the shift runs.' :
     practice ? 'Practice is off the clock. The signed report stays as filed.' :
     contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
-    running ? 'Watch the players and public observations. New work orders pause the shift.' :
-    !tested ? 'First, test the current programme. See which bench people reach before you start the shift.' :
-    contract.elapsed === 0 ? 'Change the slots and test again, or start the shift when the programme is ready.' :
-      'Resume the shift when the displays are ready.');
+    running ? 'Watch the player register. New faults pause the shift.' :
+    !tested ? 'Test the entrance programme first. Open the player register to check its status.' :
+    contract.elapsed === 0 ? 'Revise and test the slots, or start the shift when ready.' : 'Resume the shift when ready.');
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {
       const item = document.createElement('li');
@@ -186,6 +208,9 @@ function showReport() {
     row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
     return row;
   }));
+  const visits = document.createElement('li');
+  visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.visits * CALLOUT_COST) + ' charged.';
+  element('checks').append(visits);
   reportDialog.showModal();
 }
 
@@ -196,29 +221,33 @@ element('test').addEventListener('click',() => {
   put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
   render();
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-service]')) {
-  button.addEventListener('click',() => {
-    const kind = contract.orders[0]?.kind;
-    const action = button.dataset.service as 'refresh'|'input'|'restart';
-    const resolved = contract.resolve(action);
-    put('test-result',!resolved ? 'The programme test represents the scheduled content. See the work order for the current fault.' : '');
-    put('service-feedback',resolved ? '' :
-      kind === 'cache' ? 'The input is correct. The player is running the local copy. Replace that copy.' :
-        'The player is responding. Change the panel input to see its output.');
-    if (resolved) {
-      put('test-result',kind === 'cache'
-        ? 'The current programme has replaced the authorised obsolete programme. Resume when ready.'
-        : 'Signage input restored. The ribbon inspection input has been left available. Resume when ready.');
-    }
-    render();
-  });
+for (const position of ['entrance','bench'] as const) {
+  element('inspect-' + position).addEventListener('click', () => { inspected = position; render(); });
 }
+plan.addEventListener('click', event => {
+  const tile = renderer.tileAt(event.clientX,event.clientY);
+  if (!tile) return;
+  if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
+  else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
+  render();
+});
+element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
+element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
+element('refresh-player').addEventListener('click', () => {
+  if (inspected) contract.refresh(inspected);
+  render();
+});
+element('dispatch').addEventListener('click', () => {
+  if (inspected) contract.dispatch(inspected);
+  render();
+});
 buyButton.addEventListener('click',() => {
   if (!contract.buyScreen()) return;
   world.screens.push(makeScreen(benchDisplay));
   world.cables.set('9,8','conduit');
   world.cables.set('10,8','conduit');
-  put('test-result','Bench display commissioned. Run a test to review the split.');
+  inspected = 'bench';
+  put('test-result','RP-02 installed. Check its signal and commission it in the player register.');
   programmeUI();
   render();
 });
@@ -246,14 +275,13 @@ setInterval(() => {
     practiceSeconds++;
     contract.last = contract.sample(practiceSeconds);
   } else {
-    const previous = contract.orders[0];
+    const previous = contract.orders.length;
     contract.tick();
     if (contract.closed) showReport();
-    else if (!previous && contract.orders[0]) {
+    else if (contract.orders.length > previous) {
       running = false;
       put('service-feedback','');
-      element('work-order').hidden = false;
-      element('work-order').scrollIntoView({block:'nearest'});
+      element('register').scrollIntoView({block:'nearest'});
     }
   }
   render();

@@ -27,7 +27,10 @@ test('notices follow the audience and placement rules', () => {
 function finish(contract) {
   for (let s = 0; s < SHIFT_SECONDS; s++) {
     contract.tick();
-    if (contract.orders[0]) contract.resolve(contract.orders[0].kind === 'cache' ? 'refresh' : 'input');
+    for (const order of contract.orders) {
+      if (order.kind === 'cache') contract.refresh(order.screen);
+      else contract.dispatch(order.screen);
+    }
   }
   return contract.report();
 }
@@ -51,6 +54,11 @@ test('shared airtime and a separate bench display can both win', () => {
   assert.equal(split.buyScreen(),true);
   assert.equal(split.buyScreen(),false);
   assert.equal(split.cash,400);
+  assert.equal(split.commissionBench(),false);
+  assert(split.sample(0).every(item => item.screen === 'entrance'));
+  assert.equal(split.checkBenchSignal(),true);
+  assert.equal(split.commissionBench(),true);
+  assert.equal(split.sample(0)[1].screen,'bench');
   split.programme = ['paid','paid','paid'];
   assert.equal(finish(split).passed,true);
   assert(split.counts.paid > shared.counts.paid);
@@ -67,11 +75,20 @@ test('cache and input faults require different actions and affect the programme'
   for (let s=0; s<45; s++) contract.tick();
   assert.equal(contract.orders[0].kind,'cache');
   assert(contract.last.some(view => view.outcome === 'wrong'));
-  assert.equal(contract.resolve('restart'),false);
-  assert.equal(contract.resolve('refresh'),true);
+  assert.equal(contract.refresh('bench'),false);
+  assert.equal(contract.refresh('entrance'),true);
   for (let s=45; s<145; s++) contract.tick();
   assert.equal(contract.orders[0].kind,'input');
   assert(contract.last.every(view => view.outcome === 'pass'));
-  assert.equal(contract.resolve('refresh'),false);
-  assert.equal(contract.resolve('input'),true);
+  assert.equal(contract.refresh('entrance'),false);
+  assert.equal(contract.dispatch('bench'),false);
+  const before = contract.cash;
+  assert.equal(contract.dispatch('entrance'),true);
+  assert.equal(contract.dispatch('entrance'),false);
+  assert.equal(contract.cash,before-65);
+  for (let s=0; s<11; s++) contract.tick();
+  assert.equal(contract.orders.length,1);
+  contract.tick();
+  assert.equal(contract.orders.length,0);
+  assert.equal(contract.visits,1);
 });

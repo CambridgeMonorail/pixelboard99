@@ -24,9 +24,18 @@
   <div class="controls"><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
 <div class="right">
-<section class="panel"><div class="bar">Entrance display · Online</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
-<section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench display · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
-<section class="panel"><div class="bar">Network work orders</div><div class="body"><p class="brief" id="next-step">First, test the current programme. See which bench people reach before you start the shift.</p><div id="work-order" hidden><p id="fault" role="status"></p><div class="controls"><button class="btn" data-service="refresh">Replace cached programme</button><button class="btn" data-service="input">Select signage input</button><button class="btn" data-service="restart">Restart player</button></div><p id="service-feedback" role="status"></p></div></div></section>
+<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
+<section class="panel"><div class="bar">Player register</div><div class="body">
+<p class="brief" id="next-step"></p>
+<div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
+<p id="register" class="now"></p>
+<div id="work-order" hidden>
+<p id="fault" role="status"></p>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="refresh-player">Replace cached programme</button><button class="btn" id="dispatch">Send engineer · £65</button></div>
+</div>
+<p id="service-feedback" role="status"></p>
+</div></section>
 <section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Direct at least 95 people to the replacement, deliver 110 paid views, and send at most 34 people to the original.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
 </div>
 </div>

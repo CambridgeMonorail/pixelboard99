@@ -11,7 +11,10 @@ entrance display, preview a full 15-second cycle, and keep the Authority's
 seating and advertising counts within contract terms. Share airtime on one
 display or add a second beside the benches. Fast forward runs the shift at
 four times normal speed. New work orders pause the shift so you can investigate
-a stale programme or a panel on the wrong input. The closing report shows the
+stale content, a panel on the wrong input, or a player that has lost power.
+Install the optional bench player, check its signal and commission it. Select
+a player in the register for diagnostics, and dispatch an engineer for faults
+that need an on-site visit. The closing report shows the
 observed totals, contractual limits and distance from each target.
 
 The original sandbox estates are still playable via **Open the other estates**
