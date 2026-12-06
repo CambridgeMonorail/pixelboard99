@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelBoard 99 · Display Operations</title>
+<style>
+:root{color-scheme:light;--ink:#202526;--paper:#d0cec1;--light:#f5f0dd;--shadow:#67695e;--blue:#18376a;--navy:#101e39;--teal:#9af0cd;--charcoal:#121e1b}
+*{box-sizing:border-box}body{margin:0;background:#233731;color:var(--ink);font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;color:#696b61}button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #e59c34;outline-offset:2px}
+.desktop{max-width:1520px;margin:0 auto;padding:20px}.system{background:var(--paper);border:2px solid;border-color:var(--light) #555b51 #555b51 var(--light);box-shadow:5px 6px 0 #14221b}
+.system-title,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff8dd;background:linear-gradient(90deg,#132e60,#26518a);padding:7px 10px}
+.system-title{margin:2px;font-weight:700;letter-spacing:.04em}.system-title span:last-child,.bar small{font:11px ui-monospace,monospace;color:#d3e2ff}.mark{background:#f2cf70;color:#152743;display:inline-block;padding:2px 6px;margin-right:8px}
+.workspace{padding:13px}.mast{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:2px 0 14px}.mast h1{font:900 clamp(29px,4vw,52px)/.95 Impact,"Arial Black",sans-serif;letter-spacing:.015em;margin:0;color:#1b3130}.mast h1 em{color:#465c47;font-style:normal}.mast p{margin:6px 0 0;color:#425044}.clock-control{display:flex;align-items:center;gap:5px}.clock-control span{color:#2b3a30;font:700 12px ui-monospace,monospace;margin-right:5px;white-space:nowrap}
+.btn,.picker{background:#dcdbcc;border:2px solid;border-color:#fbf7e5 #6e7469 #6e7469 #fbf7e5;min-height:34px;padding:5px 9px}.btn[aria-pressed=true],.btn:active{border-color:#697265 #faf5df #faf5df #697265;background:#b3c0a7}.primary{background:#f0d380}.tools{display:flex;flex-wrap:wrap;gap:5px;border-block:1px solid #7f8473;padding:8px 0;margin-bottom:10px}.tool{min-width:92px;font-size:12px;font-weight:700}.tool b{color:#2c5b4e;margin-right:4px}.separator{width:1px;background:#777e6f;margin:2px 5px}.selects{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.selects label{font-size:12px}.picker{max-width:100%;min-height:33px}.hidden,[hidden]{display:none!important}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:10px;align-items:start}.window{border:2px solid;border-color:#f7f2e4 #777b6d #777b6d #f7f2e4;background:#c5c8b7;min-width:0}.bar{font-size:12px;font-weight:700;padding:6px 8px}.canvas-wrap{background:#14281e;border:3px inset #949f86;position:relative;margin:5px;overflow:hidden}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;padding:6px 9px;color:#364139;font:11px ui-monospace,monospace}.legend i{display:inline-block;width:8px;height:8px;margin-right:4px;background:var(--chip);outline:1px solid #4a5144}.notice{margin:0;min-height:34px;border-top:1px solid #87927e;padding:8px 9px;background:#e2e2d0;font-size:12px}.notice[data-error=true]{background:#f2d0b1;color:#67271f}
+.side{display:grid;gap:9px}.console{background:#172924;color:#aef0d6;margin:6px;padding:8px 9px;font:12px/1.5 ui-monospace,monospace;border:2px inset #9caa94}.console dl{display:grid;grid-template-columns:1fr auto;gap:4px 9px;margin:0}.console dd{margin:0;text-align:right;color:#fff1bd}.objective,.pane{padding:9px 10px;font-size:12px;line-height:1.45}.objective strong{display:block;margin-bottom:3px}.progress{display:block;width:100%;height:10px;margin-top:7px;accent-color:#5a8f68}.pane p{margin:0 0 6px}.pane .btn{min-height:29px}.row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.row select{flex:1}.notes{margin:0;padding:8px 10px 8px 25px;font-size:12px;line-height:1.4;max-height:150px;overflow:auto}.notes li+li{margin-top:5px}.foot{padding:9px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#39473c;font-size:11px}
+dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b #fff8e1;padding:0;width:min(510px,calc(100% - 30px));color:var(--ink);box-shadow:6px 7px #1c302a}dialog::backdrop{background:#0e251ccc}.dialog-body{padding:12px}.dialog-body p{margin:0 0 10px}.ledger-list{max-height:300px;overflow:auto}.ledger-list table{width:100%;border-collapse:collapse;font-size:12px}.ledger-list td{padding:5px;border-bottom:1px solid #b3baaa}.ledger-list td:last-child{text-align:right}
+@media(max-width:800px){.desktop{padding:8px}.workspace{padding:8px}.columns{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .window:last-child{grid-column:1/-1}.mast{align-items:start;flex-direction:column}.clock-control{flex-wrap:wrap}}@media(max-width:440px){.side{grid-template-columns:1fr}.tools{gap:4px}.tool{min-width:unset}}
+</style>
+</head>
+<body>
+<div class="desktop"><main class="system">
+<header class="system-title"><span><b class="mark">PB</b>PIXELBOARD SYSTEMS LTD.</span><span>DISPLAY OPERATIONS / 1999</span></header>
+<div class="workspace">
+<header class="mast"><div><h1>PIXELBOARD <em>99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
+<nav class="tools" aria-label="Venue tools">
+<button class="btn tool" data-tool="inspect" aria-pressed="true"><b>1</b> Inspect</button>
+<button class="btn tool" data-tool="screen" aria-pressed="false"><b>2</b> Build screen</button>
+<button class="btn tool" data-tool="cable" aria-pressed="false"><b>3</b> Lay cable</button>
+<button class="btn tool" data-tool="repair" aria-pressed="false"><b>4</b> Repair</button>
+<button class="btn tool" data-tool="remove" aria-pressed="false"><b>5</b> Remove</button>
+<span class="separator" aria-hidden="true"></span>
+<button id="hire" class="btn tool">Hire engineer</button><button id="ledger" class="btn tool">Ledger</button>
+<div id="screen-options" class="selects" hidden><label for="display">Display</label><select id="display" class="picker"></select><label for="player">Player</label><select id="player" class="picker"></select></div>
+<div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
+</nav>
+<div class="columns">
+<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Romsey Retail Park</span><small>ESTATE PLAN</small></div><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Trunking</span><span><i style="--chip:#83dec0"></i>Conduit / Online</span><span><i style="--chip:#a76047"></i>Fault</span><span id="coordinate">Tile —</span></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p></section>
+<aside class="side" aria-label="Operations">
+<section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt>Available funds</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong>Contract terms</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
+<section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
+<section class="window"><div class="bar">Incident register</div><ol class="notes" id="incidents"></ol></section>
+</aside>
+</div>
+<footer class="foot"><div><label for="scenario">Estate file </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">New contract</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
+</div>
+</main></div>
+<dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
+<dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
+<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="" download="pixelboard99.html">Download a standalone copy</a></p></div></dialog>
+<script>
+
+
+
+
+
+
+
+
+
+const DISPLAY_OPTIONS                                                              = {
+  budget: { name: '43″ consumer TV', cost: 250, watts: 110 },
+  commercial: { name: '55″ high-nit panel', cost: 1200, watts: 210 },
+  wall: { name: '3×3 video wall', cost: 6500, watts: 680 },
+  totem: { name: 'Outdoor totem', cost: 4000, watts: 300 }
+};
+const PLAYER_OPTIONS                                                = {
+  stick: { name: 'Android stick', cost: 45 },
+  industrial: { name: 'Industrial player', cost: 450 }
+};
+const CABLE_OPTIONS                                               = {
+  tape: { name: 'Gaffer tape', cost: 10 },
+  conduit: { name: 'Under-floor conduit', cost: 60 }
+};
+const SCENARIO_OPTIONS                         = {
+  romsey: 'Romsey Retail Park',
+  kings: 'King’s Cross Concourse',
+  legacy: 'The Legacy Estate'
+};
+const TICKS_PER_MONTH = 100;
+const MONTHS = 12;
+const GAZE_RATE = 0.02;
+const LEDGER_MAX = 60;
+
+
+const shop = (x       , y       , name       , color       )      => ({ x, y, name, color });
+const across = (y       )       => [{ x:0, y },{ x:15, y }];
+const down = (x       )       => [{ x, y:0 },{ x, y:15 }];
+const SCENARIO_DATA                  
+
+
+   = {
+  romsey: {
+    cabinet:{ x:8, y:8 }, routes:[across(7), across(8)],
+    shops:[shop(4,5,'FURNISHINGS','#ae6950'),shop(10,5,'POST OFFICE','#a7473c'),
+           shop(5,10,'BAKERY','#ca904e'),shop(11,10,'KEY CUTTING','#5d838d')],
+    powerLimit:650, rent:90, goal:{ awareness:75, revenue:38 }, visitorCount:22, visitorSpeed:0.09
+  },
+  kings: {
+    cabinet:{ x:9, y:8 }, routes:[across(7), across(8), down(7), down(8)],
+    shops:[shop(4,5,'TICKETS','#6c788c'),shop(11,5,'LEFT LUGGAGE','#718c60'),
+           shop(4,10,'REFRESHMENTS','#b07745'),shop(11,10,'TIME OFFICE','#8d565a')],
+    powerLimit:760, rent:170, goal:{ awareness:82, revenue:75 }, visitorCount:37, visitorSpeed:0.12
+  },
+  legacy: {
+    cabinet:{ x:8, y:6 }, routes:[across(6), across(7), down(5), down(11)],
+    shops:[shop(3,4,'UNIT 14','#80766a'),shop(12,4,'UNIT 14A','#9f694f'),
+           shop(3,9,'FACILITIES','#668483'),shop(12,9,'ESTATES','#806a8e')],
+    powerLimit:530, rent:135, goal:{ awareness:80, revenue:50 }, visitorCount:27, visitorSpeed:0.085
+  }
+};
+
+function seededRandom(seed       )            {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function cabinetReach(cabinet       , cables                                )              {
+  const visited = new Set        ();
+  const queue          = [cabinet];
+  const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+  while (queue.length > 0) {
+    const cur = queue.pop() ;
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+      const key = `${nx},${ny}`;
+      if (key === `${cabinet.x},${cabinet.y}`) continue;
+      if (visited.has(key) || !cables.has(key)) continue;
+      visited.add(key);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return visited;
+}
+
+function touchesNetwork(x        , y        , cabinet       , reachable                     )          {
+  if (x < 0 || x >= 16 || y < 0 || y >= 16) return false;
+  const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+  for (const [dx, dy] of dirs) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+    if (nx === cabinet.x && ny === cabinet.y) return true;
+    if (reachable.has(`${nx},${ny}`)) return true;
+  }
+  return false;
+}
+
+class Simulation {
+  scenarioId       ;
+  scenarioName       ;
+  grid             ;
+  cabinet      ;
+  shops                                        ;
+  screens         ;
+  cables                      ;
+  visitors          ;
+  engineers       ;
+  cash       ;
+  tick       ;
+  month       ;
+  awareness       ;
+  uptime       ;
+  monthRevenue       ;
+  lastMonthRevenue       ;
+  impressions       ;
+  powerUsed       ;
+  powerLimit       ;
+  outcome                       ;
+  goal                                  ;
+  ledger                                                 ;
+  events         ;
+          rng           ;
+          nextVisitorId       ;
+          visitorRoutes = new Map               ();
+          outageTicks = 0;
+          commissioned        ;
+          scenarioData                             ;
+
+  constructor(scenarioId       ='romsey', seed       =42) {
+    this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
+    this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
+    this.rng = seededRandom(seed);
+    this.nextVisitorId = 0;
+    this.commissioned = false;
+    this.tick = 0;
+    this.month = 1;
+    this.cash = 5000;
+    this.awareness = 0;
+    this.uptime = 100;
+    this.monthRevenue = 0;
+    this.lastMonthRevenue = 0;
+    this.impressions = 0;
+    this.engineers = 0;
+    this.powerUsed = 0;
+    this.outcome = 'playing';
+    this.screens = [];
+    this.cables = new Map();
+    this.visitors = [];
+    this.ledger = [];
+    this.events = [];
+
+    const data = SCENARIO_DATA[scenarioId] || SCENARIO_DATA['romsey'];
+    this.scenarioData = data;
+    this.cabinet = {x:data.cabinet.x, y:data.cabinet.y};
+    this.shops = data.shops.map(s=>({...s}));
+    this.powerLimit = data.powerLimit;
+    this.goal = {...data.goal};
+
+    this.grid = [];
+    for (let y=0;y<16;y++) {
+      this.grid[y] = [];
+      for (let x=0;x<16;x++) this.grid[y][x] = 'grass';
+    }
+    for (const [from, to] of data.routes) {
+      for (let y=from.y; y<=to.y; y++) for (let x=from.x; x<=to.x; x++) this.grid[y][x] = 'path';
+      this.grid[from.y][from.x] = this.grid[to.y][to.x] = 'entrance';
+    }
+    for (const {x,y} of this.shops) {
+      const corridor = data.routes.filter(([from,to]) => from.y === to.y)
+        .map(([from]) => from.y).sort((a,b) => Math.abs(a-y)-Math.abs(b-y))[0];
+      for (let access = Math.min(y,corridor); access < Math.max(y,corridor); access++) {
+        if (this.grid[access][x] === 'grass') this.grid[access][x] = 'path';
+      }
+      this.grid[y][x] = 'shop';
+    }
+    this.grid[this.cabinet.y][this.cabinet.x] = 'cabinet';
+    for (let i=0; i<data.visitorCount; i++) {
+      this.visitors.push(this.spawnVisitor(true));
+    }
+    this.addLedger('Contract mobilisation grant', this.cash);
+    this.addEvent('Control of the estate has transferred. No warranties were transferred.');
+    if (this.scenarioId === 'legacy') {
+      this.cables.set(this.key(8,7), 'tape');
+      this.screens.push({ x:9, y:7, kind:'budget', player:'stick', content:'balanced',
+        fault:'Previous contractor’s screen has been handed over in the Off position.', connected:true, glare:false });
+      this.addEvent('Display listed twice in the register. Both entries were confirmed operational.');
+      this.recalcNetwork();
+    }
+  }
+
+          spawnVisitor(scatter = false)         {
+    const routes = this.scenarioData.routes;
+    const route = routes[Math.floor(this.rng()*routes.length)];
+    const [origin, destination] = this.rng() < 0.5 ? route : [route[1], route[0]];
+    const speed = this.scenarioData.visitorSpeed * (0.75 + this.rng() * 0.5);
+    const distance = scatter ? this.rng() : 0;
+    const id = this.nextVisitorId++;
+    this.visitorRoutes.set(id, [origin, destination]);
+    return {
+      x: origin.x + (destination.x-origin.x)*distance,
+      y: origin.y + (destination.y-origin.y)*distance,
+      id,
+      dx: Math.sign(destination.x-origin.x)*speed,
+      dy: Math.sign(destination.y-origin.y)*speed
+    };
+  }
+
+          addLedger(label       , amount       )      {
+    this.ledger.push({label, amount, month:this.month});
+    if (this.ledger.length > LEDGER_MAX) this.ledger.splice(0, this.ledger.length - LEDGER_MAX);
+  }
+
+          addEvent(msg       )      {
+    this.events.unshift(msg);
+    if (this.events.length > 30) this.events.pop();
+  }
+
+          key(x       ,y       )        { return x+','+y; }
+
+          recalcNetwork()      {
+    const reachable = cabinetReach(this.cabinet, this.cables);
+    for (const screen of this.screens) screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+    if (this.screens.some(screen => screen.connected)) this.commissioned = true;
+    this.recalcStats();
+  }
+
+          recalcStats()      {
+    const active = this.screens.filter(screen => screen.connected && !screen.fault);
+    this.powerUsed = active.reduce((watts, screen) => watts + DISPLAY_OPTIONS[screen.kind].watts, 0);
+    this.uptime = this.screens.length ? Math.round(active.length / this.screens.length * 100) : 100;
+  }
+
+  step()      {
+    if (this.outcome !== 'playing') return;
+    this.tick++;
+    this.moveVisitors();
+    this.processFaults();
+    this.recalcStats();
+    this.processGaze();
+
+    const unusable = this.uptime < 50 || !this.screens.length;
+    this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
+    if (this.outageTicks >= 2*TICKS_PER_MONTH) {
+      this.outcome = 'lost';
+      this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
+      return;
+    }
+    if (this.tick % TICKS_PER_MONTH === 0) {
+      this.lastMonthRevenue = this.monthRevenue;
+      this.cash -= this.scenarioData.rent;
+      this.addLedger('Estate service charge', -this.scenarioData.rent);
+      if (this.cash < 0) {
+        this.outcome = 'lost';
+        this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
+      } else if (this.month >= 3 && this.awareness >= this.goal.awareness
+                 && this.lastMonthRevenue >= this.goal.revenue && this.uptime >= 50) {
+        this.outcome = 'won';
+        this.addEvent('The Authority confirms that the required amount of public attention has been recorded.');
+      } else if (this.month === MONTHS) {
+        this.outcome = 'lost';
+        this.addEvent('The contract has ended without moving to its operational phase.');
+      } else {
+        this.month++;
+        this.monthRevenue = 0;
+      }
+    }
+  }
+
+  moveVisitors()      {
+    for (let i=0; i<this.visitors.length; i++) {
+      const visitor = this.visitors[i];
+      const [, end] = this.visitorRoutes.get(visitor.id) ;
+      if (Math.abs(visitor.x-end.x)+Math.abs(visitor.y-end.y) <= Math.abs(visitor.dx)+Math.abs(visitor.dy)) {
+        this.visitorRoutes.delete(visitor.id);
+        this.visitors[i] = this.spawnVisitor();
+      } else {
+        visitor.x += visitor.dx;
+        visitor.y += visitor.dy;
+      }
+    }
+  }
+
+          processGaze()      {
+    const activeScreens = this.screens.filter(s => s.connected && s.fault==='' && !s.glare);
+    if (activeScreens.length === 0) return;
+
+    const estimates = { budget:1, commercial:1.35, wall:2.4, totem:1.55 };
+    let billable = 0;
+    for (const visitor of this.visitors) {
+      const nearby = activeScreens
+        .map(screen => ({ screen, distance:Math.abs(visitor.x-screen.x)+Math.abs(visitor.y-screen.y) }))
+        .filter(item => item.distance < 3)
+        .sort((a,b) => a.distance-b.distance);
+      if (!nearby.length) continue;
+      const {screen, distance} = nearby[0];
+      const chance = 0.42 * (1-distance/3) * estimates[screen.kind] / Math.max(1, nearby.length*0.62);
+      if (this.rng() >= chance) continue;
+      this.awareness = Math.min(100, this.awareness + (screen.content === 'balanced' ? 0.42 : 0.24));
+      billable += screen.content === 'ads' ? 22 : screen.content === 'balanced' ? 13 : 0;
+    }
+    const receipts = Math.round(billable * GAZE_RATE * 100) / 100;
+    this.impressions += billable;
+    this.monthRevenue = Math.round((this.monthRevenue + receipts)*100)/100;
+    this.cash = Math.round((this.cash + receipts)*100)/100;
+    if (receipts) {
+      const latest = this.ledger.at(-1);
+      if (latest?.label === 'Billable views' && latest.month === this.month) {
+        latest.amount = Math.round((latest.amount + receipts)*100)/100;
+      } else {
+        this.addLedger('Billable views', receipts);
+      }
+    }
+  }
+
+          processFaults()      {
+    if (this.tick === 125 || this.tick === 165) {
+      const scheduled = this.scenarioId === 'romsey' && this.tick === 125
+        ? 'Ribbon still attached. Display blank. Ceremony proceeds regardless.'
+        : this.scenarioId === 'kings' && this.tick === 165
+          ? 'Concourse display frozen at 11:59. Permit expires at 12:00.'
+          : '';
+      const target = this.screens.find(screen => screen.connected && !screen.fault);
+      if (scheduled && target) {
+        target.fault = scheduled;
+        this.addEvent(scheduled);
+      }
+    }
+    const snagRisk = [...this.cables.values()].filter(kind => kind === 'tape').length;
+    for (const screen of this.screens) {
+      if (!screen.connected || screen.fault) continue;
+      if (screen.glare && this.tick % TICKS_PER_MONTH >= 80) screen.glare = false;
+      if (screen.kind === 'budget' && this.tick % TICKS_PER_MONTH === 60 && !screen.glare) {
+        screen.glare = true;
+        this.addEvent('Direct sunlight has met the relevant display specification. The display is presently unreadable.');
+      }
+      const chance = screen.player === 'stick' ? 0.009 : 0.001;
+      if (this.rng() < chance + Math.min(6,snagRisk)*0.0012) {
+        screen.fault = snagRisk && this.rng() < 0.38
+          ? 'Cable lifted during routine cleaning. Cleaning recorded as complete.'
+          : 'Player awaiting authorisation to finish turning itself off.';
+        this.addEvent(screen.fault);
+      }
+    }
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && this.cash >= 15) {
+      const target = this.screens.find(screen => screen.connected && screen.fault);
+      if (target) {
+        target.fault = '';
+        this.cash -= 15;
+        this.addLedger('Engineer call-out', -15);
+        this.addEvent('Engineer has restored the picture. The incident remains open for reporting purposes.');
+      }
+    }
+  }
+
+  build(x       , y       , kind            , player           )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
+    const tile = this.grid[y][x];
+    if (tile !== 'path' && tile !== 'grass') return 'Cannot build on ' + tile + '.';
+    if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
+    if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
+    const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
+    if (reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    const dCost = DISPLAY_OPTIONS[kind].cost;
+    const pCost = PLAYER_OPTIONS[player].cost;
+    const total = dCost + pCost;
+    if (this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    this.cash -= total;
+    this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
+    const screen        = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
+    this.screens.push(screen);
+    this.recalcNetwork();
+    return 'Built ' + DISPLAY_OPTIONS[kind].name + ' at '+(x+1)+','+(y+1)+'. '
+      + (screen.connected ? 'Online.' : 'Awaiting a cable connection.') + ' Cost £'+total.toFixed(2)+'.';
+  }
+
+  lay(x       , y       , kind          )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
+    const tile = this.grid[y][x];
+    if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
+    const k = this.key(x,y);
+    if (this.cables.has(k)) return 'Cable already at ('+x+','+y+').';
+    if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Extend the cable run from the comms cabinet.';
+    const cost = CABLE_OPTIONS[kind].cost;
+    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    this.cash -= cost;
+    this.addLedger('Lay ' + CABLE_OPTIONS[kind].name, -cost);
+    this.cables.set(k, kind);
+    this.recalcNetwork();
+    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+  }
+
+  repair(x       , y       )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const screen = this.screens.find(s => s.x===x && s.y===y);
+    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (screen.fault === '' && !screen.glare) return 'No repair needed.';
+    const cost = 25;
+    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    this.cash -= cost;
+    this.addLedger('Manual repair', -cost);
+    screen.fault = '';
+    screen.glare = false;
+    this.recalcStats();
+    return 'Repaired screen at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+  }
+
+  remove(x       , y       )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const index = this.screens.findIndex(screen => screen.x===x && screen.y===y);
+    const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
+    if (!removed) return 'No removable equipment here.';
+    this.recalcNetwork();
+    return 'Equipment removed from the active register.';
+  }
+
+  setContent(x       , y       , content            )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const screen = this.screens.find(s => s.x===x && s.y===y);
+    if (!screen) return 'No screen at ('+x+','+y+').';
+    screen.content = content;
+    return 'Set content to ' + content + ' at ('+x+','+y+').';
+  }
+
+  hire()        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const cost = 260;
+    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    this.cash -= cost;
+    this.addLedger('Hire engineer', -cost);
+    this.engineers++;
+    return 'Hired engineer #' + this.engineers + '. Cost £' + cost.toFixed(2) + '.';
+  }
+}
+
+;
+class VenueRenderer {
+          ctx                          ;
+          W = 1120;
+          H = 660;
+          OX = 550;
+          OY = 68;
+          TW = 64;
+          TH = 32;
+          GRID = 16;
+
+  constructor(canvas                   ) {
+    this.ctx = canvas.getContext('2d') ;
+    canvas.width = this.W;
+    canvas.height = this.H;
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  iso(x        , y        )                   {
+    return [this.OX + (x - y) * 32, this.OY + (x + y) * 16];
+  }
+
+          unIso(sx        , sy        )                   {
+    const dx = sx - this.OX, dy = sy - this.OY;
+    return [Math.round((dy / 16 + dx / 32) / 2), Math.round((dy / 16 - dx / 32) / 2)];
+  }
+
+  tileAt(cx        , cy        )               {
+    const r = (this.ctx.canvas                     ).getBoundingClientRect();
+    const [gx, gy] = this.unIso((cx - r.left) * this.W / r.width, (cy - r.top) * this.H / r.height);
+    return (gx >= 0 && gx < this.GRID && gy >= 0 && gy < this.GRID) ? { x: gx, y: gy } : null;
+  }
+
+          diamond(cx        , cy        , fill        , stroke         ) {
+    const c = this.ctx;
+    c.beginPath();
+    c.moveTo(cx, cy - 16); c.lineTo(cx + 32, cy); c.lineTo(cx, cy + 16); c.lineTo(cx - 32, cy);
+    c.closePath(); c.fillStyle = fill; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); }
+  }
+
+          box(cx        , cy        , w        , h        , top        , left        , right        ) {
+    const c = this.ctx;
+    const hw = w / 2;
+    c.fillStyle = left;
+    c.beginPath(); c.moveTo(cx - hw, cy); c.lineTo(cx, cy + hw * 0.5); c.lineTo(cx, cy + hw * 0.5 - h); c.lineTo(cx - hw, cy - h); c.closePath(); c.fill();
+    c.fillStyle = right;
+    c.beginPath(); c.moveTo(cx + hw, cy); c.lineTo(cx, cy + hw * 0.5); c.lineTo(cx, cy + hw * 0.5 - h); c.lineTo(cx + hw, cy - h); c.closePath(); c.fill();
+    c.fillStyle = top;
+    c.beginPath(); c.moveTo(cx, cy - hw * 0.5 - h); c.lineTo(cx + hw, cy - h); c.lineTo(cx, cy + hw * 0.5 - h); c.lineTo(cx - hw, cy - h); c.closePath(); c.fill();
+  }
+
+          drawGrass(cx        , cy        , seed        ) {
+    this.diamond(cx, cy, ['#315446','#365847','#2e5143','#315143'][seed % 4], '#294637');
+    const c = this.ctx;
+    c.fillStyle = '#3A5C4A';
+    for (let i = 0; i < 3; i++) {
+      const ox = ((seed * 7 + i * 13) % 20) - 10;
+      const oy = ((seed * 11 + i * 17) % 10) - 5;
+      c.fillRect(cx + ox, cy + oy, 2, 3);
+    }
+  }
+
+          drawPath(cx        , cy        , x        , y        ) {
+    const checker = (x + y) % 2 === 0;
+    this.diamond(cx, cy, checker ? '#C4B49A' : '#B8A88E', '#A89878');
+    const c = this.ctx;
+    c.fillStyle = checker ? '#B8A88E' : '#C4B49A';
+    c.fillRect(cx - 4, cy - 2, 3, 2);
+    c.fillRect(cx + 4, cy + 2, 3, 2);
+  }
+
+          drawShop(cx        , cy        , shop                                 ) {
+    const c = this.ctx;
+    const h = 28;
+    // Shadow
+    c.fillStyle = 'rgba(20,30,25,0.3)';
+    c.beginPath(); c.moveTo(cx, cy + 8); c.lineTo(cx + 28, cy + 4); c.lineTo(cx + 20, cy + 12); c.lineTo(cx - 8, cy + 16); c.closePath(); c.fill();
+    // Left wall
+    c.fillStyle = '#8B7355';
+    c.beginPath(); c.moveTo(cx - 32, cy); c.lineTo(cx, cy + 16); c.lineTo(cx, cy + 16 - h); c.lineTo(cx - 32, cy - h); c.closePath(); c.fill();
+    // Right wall
+    c.fillStyle = '#A0845C';
+    c.beginPath(); c.moveTo(cx + 32, cy); c.lineTo(cx, cy + 16); c.lineTo(cx, cy + 16 - h); c.lineTo(cx + 32, cy - h); c.closePath(); c.fill();
+    // Roof
+    c.fillStyle = '#4A3728';
+    c.beginPath(); c.moveTo(cx, cy - 16 - h - 4); c.lineTo(cx + 32, cy - h); c.lineTo(cx, cy + 16 - h); c.lineTo(cx - 32, cy - h); c.closePath(); c.fill();
+    c.fillStyle = '#5C4433';
+    c.beginPath(); c.moveTo(cx, cy - 16 - h - 4); c.lineTo(cx + 32, cy - h); c.lineTo(cx, cy - h + 4); c.lineTo(cx - 32, cy - h); c.closePath(); c.fill();
+    // Awning
+    c.fillStyle = shop.color;
+    c.beginPath(); c.moveTo(cx - 28, cy - 4); c.lineTo(cx + 28, cy - 4); c.lineTo(cx + 24, cy - 10); c.lineTo(cx - 24, cy - 10); c.closePath(); c.fill();
+    // Glazing
+    c.fillStyle = 'rgba(140,200,220,0.5)';
+    c.fillRect(cx - 20, cy - h + 6, 14, 10);
+    c.fillRect(cx + 6, cy - h + 6, 14, 10);
+    c.strokeStyle = '#6B5B45'; c.lineWidth = 1;
+    c.strokeRect(cx - 20, cy - h + 6, 14, 10);
+    c.strokeRect(cx + 6, cy - h + 6, 14, 10);
+    // Sign panel
+    c.fillStyle = '#1A1A2E';
+    c.fillRect(cx - 18, cy - h - 2, 36, 8);
+    c.fillStyle = '#E8D8B8';
+    c.font = '6px monospace';
+    c.textAlign = 'center';
+    c.fillText(shop.name.substring(0, 8), cx, cy - h + 5);
+    // Side highlight
+    c.fillStyle = 'rgba(255,255,220,0.12)';
+    c.fillRect(cx + 20, cy - h + 2, 4, h - 4);
+  }
+
+          drawCabinet(cx        , cy        ) {
+    const c = this.ctx;
+    this.box(cx, cy, 32, 22, '#658f62', '#2b4f3a', '#467254');
+    c.fillStyle = '#555568';
+    c.fillRect(cx - 8, cy - 16, 16, 4);
+    c.fillStyle = '#7A7A90';
+    c.fillRect(cx - 6, cy - 14, 12, 2);
+    // Fake office sign
+    c.fillStyle = '#C8B898';
+    c.fillRect(cx - 10, cy - 22, 20, 5);
+    c.fillStyle = '#2A2A38';
+    c.font = '5px monospace';
+    c.textAlign = 'center';
+    c.fillText('OPS', cx, cy - 18);
+  }
+
+          drawEntrance(cx        , cy        ) {
+    const c = this.ctx;
+    // Posts
+    c.fillStyle = '#4A4A5A';
+    c.fillRect(cx - 14, cy - 18, 4, 18);
+    c.fillRect(cx + 10, cy - 18, 4, 18);
+    // Top bar
+    c.fillStyle = '#5A5A6A';
+    c.fillRect(cx - 14, cy - 20, 28, 3);
+    // Lamp tops
+    c.fillStyle = '#D4A844';
+    c.fillRect(cx - 14, cy - 22, 4, 3);
+    c.fillRect(cx + 10, cy - 22, 4, 3);
+  }
+
+          drawScreen(cx        , cy        , screen        ) {
+    const c = this.ctx;
+    const h = screen.kind === 'totem' ? 24 : 16;
+    const w = screen.kind === 'wall' ? 32 : screen.kind === 'commercial' ? 23 : 17;
+    // Stand
+    c.fillStyle = '#2A2A3A';
+    c.fillRect(cx - 2, cy - 4, 4, 4);
+    // Panel
+    c.fillStyle = screen.connected ? (screen.fault ? '#1A0808' : '#0A1A2A') : '#0A0A12';
+    c.fillRect(cx - w / 2, cy - h - 4, w, h);
+    // CRT glow
+    if (screen.connected && !screen.fault) {
+      c.fillStyle = screen.glare ? '#4AE8E8' : '#2888C8';
+      c.fillRect(cx - w / 2 + 2, cy - h - 2, w - 4, h - 4);
+      c.fillStyle = '#60D868';
+      c.fillRect(cx - w / 2 + 3, cy - h - 1, w - 6, 2);
+    } else if (screen.connected && screen.fault) {
+      c.fillStyle = '#D84420';
+      c.fillRect(cx - w / 2 + 2, cy - h - 2, w - 4, h - 4);
+      c.fillStyle = '#FF6830';
+      c.fillRect(cx - 2, cy - h, 4, 4);
+    }
+    // Border
+    c.strokeStyle = '#4A4A5A'; c.lineWidth = 1;
+    c.strokeRect(cx - w / 2, cy - h - 4, w, h);
+    // Totem pole
+    if (screen.kind === 'totem') {
+      c.fillStyle = '#3A3A4A';
+      c.fillRect(cx - 1, cy - 4, 2, 4);
+    }
+  }
+
+          drawCable(sim            , x        , y        , style           ) {
+    const c = this.ctx;
+    const [cx, cy] = this.iso(x, y);
+    c.strokeStyle = style === 'tape' ? '#d8aa3e' : '#72d4b6';
+    c.lineWidth = style === 'tape' ? 3 : 2;
+    c.beginPath();
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!sim.cables.has(nx + ',' + ny) && !(sim.cabinet.x === nx && sim.cabinet.y === ny)
+          && !sim.screens.some(screen => screen.x === nx && screen.y === ny)) continue;
+      const [ex,ey] = this.iso(x + dx/2, y + dy/2);
+      c.moveTo(cx,cy);
+      c.lineTo(ex,ey);
+    }
+    c.stroke();
+    c.fillStyle = c.strokeStyle;
+    c.fillRect(cx - 3, cy - 2, 6, 4);
+  }
+
+          drawVisitor(cx        , cy        , dx        , dy        , jacket        ) {
+    const c = this.ctx;
+    // Shadow
+    c.fillStyle = 'rgba(20,30,20,0.35)';
+    c.fillRect(cx - 3, cy + 1, 6, 3);
+    // Body
+    c.fillStyle = jacket;
+    c.fillRect(cx - 2, cy - 7, 5, 6);
+    c.fillStyle = '#263b40';
+    c.fillRect(cx - 2, cy - 1, 1, 3);
+    c.fillRect(cx + 1, cy - 1, 1, 3);
+    // Head
+    c.fillStyle = '#E8C8A0';
+    c.fillRect(cx - 2, cy - 12, 4, 4);
+    // Direction indicator
+    c.fillStyle = '#2A2A4A';
+    c.fillRect(cx - 1 + dx, cy - 11 + dy, 2, 2);
+  }
+
+          drawLamp(cx        , cy        ) {
+    const c = this.ctx;
+    c.fillStyle = '#3A3A3A';
+    c.fillRect(cx - 1, cy - 20, 2, 20);
+    c.fillStyle = '#5A5A5A';
+    c.fillRect(cx - 3, cy - 22, 6, 3);
+    c.fillStyle = '#E8D070';
+    c.fillRect(cx - 2, cy - 23, 4, 2);
+  }
+
+          drawFountain(cx        , cy        ) {
+    const c = this.ctx;
+    // Base
+    c.fillStyle = '#8A8A7A';
+    c.beginPath(); c.ellipse(cx, cy, 10, 5, 0, 0, Math.PI * 2); c.fill();
+    // Water
+    c.fillStyle = '#5888A8';
+    c.beginPath(); c.ellipse(cx, cy - 1, 7, 3, 0, 0, Math.PI * 2); c.fill();
+    // Spout
+    c.fillStyle = '#9A9A8A';
+    c.fillRect(cx - 1, cy - 8, 2, 8);
+    c.fillStyle = '#78A8C8';
+    c.fillRect(cx - 1, cy - 10, 2, 3);
+  }
+
+          drawShrub(cx        , cy        ) {
+    const c = this.ctx;
+    c.fillStyle = '#2A5A3A';
+    c.beginPath(); c.ellipse(cx, cy - 4, 6, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3A6A4A';
+    c.beginPath(); c.ellipse(cx - 2, cy - 5, 4, 3, 0, 0, Math.PI * 2); c.fill();
+  }
+
+          drawPlanter(cx        , cy        ) {
+    const c = this.ctx;
+    c.fillStyle = '#8B6B4A';
+    c.fillRect(cx - 5, cy - 6, 10, 6);
+    c.fillStyle = '#A07850';
+    c.fillRect(cx - 5, cy - 7, 10, 2);
+    c.fillStyle = '#3A6A4A';
+    c.beginPath(); c.ellipse(cx, cy - 10, 4, 4, 0, 0, Math.PI * 2); c.fill();
+  }
+
+  draw(sim            , hover              , selection              ) {
+    const c = this.ctx;
+    // Clear with dark pine background
+    c.fillStyle = '#182c25';
+    c.fillRect(0, 0, this.W, this.H);
+    c.fillStyle = '#203830';
+    for (let y = 6; y < this.H; y += 10) for (let x = (y%20 ? 4 : 9); x < this.W; x += 10) c.fillRect(x,y,1,1);
+    this.diamond(this.OX, this.OY + 15*32 + 10, '#233a30');
+
+    // Service road (back edge)
+    c.fillStyle = '#3A3A3A';
+    for (let i = 0; i < this.GRID; i++) {
+      const [rx, ry] = this.iso(i, -1);
+      c.fillRect(rx - 16, ry - 4, 32, 8);
+    }
+
+    // Draw tiles back-to-front for depth
+
+    const drawables             = [];
+
+    // Ground layer first
+    for (let y = 0; y < this.GRID; y++) {
+      for (let x = 0; x < this.GRID; x++) {
+        const [cx, cy] = this.iso(x, y);
+        const tile = sim.grid[y][x];
+        const depth = x + y;
+
+        if (tile === 'grass') {
+          this.drawGrass(cx, cy, x * 16 + y);
+        } else {
+          this.drawPath(cx, cy, x, y);
+        }
+
+        // Cables on path
+        const cableKey = x + ',' + y;
+        if (sim.cables.has(cableKey)) {
+          const style = sim.cables.get(cableKey) ;
+          drawables.push({ depth: depth - 0.4, fn: () => this.drawCable(sim, x, y, style) });
+        }
+      }
+    }
+
+    // Objects layer
+    for (let y = 0; y < this.GRID; y++) {
+      for (let x = 0; x < this.GRID; x++) {
+        const [cx, cy] = this.iso(x, y);
+        const tile = sim.grid[y][x];
+        const depth = x + y;
+
+        if (tile === 'shop') {
+          const shop = sim.shops.find(s => s.x === x && s.y === y);
+          if (shop) {
+            drawables.push({ depth, fn: () => this.drawShop(cx, cy, shop) });
+          }
+        } else if (tile === 'cabinet') {
+          drawables.push({ depth, fn: () => this.drawCabinet(cx, cy) });
+        } else if (tile === 'entrance') {
+          drawables.push({ depth, fn: () => this.drawEntrance(cx, cy) });
+        }
+      }
+    }
+
+    // Screens
+    for (const scr of sim.screens) {
+      const [cx, cy] = this.iso(scr.x, scr.y);
+      const depth = scr.x + scr.y + 0.1;
+      drawables.push({ depth, fn: () => this.drawScreen(cx, cy, scr) });
+    }
+
+    // Decorative elements on grass edges
+    for (let y = 0; y < this.GRID; y++) {
+      for (let x = 0; x < this.GRID; x++) {
+        if (sim.grid[y][x] === 'grass' && !sim.cables.has(x + ',' + y)
+            && !sim.screens.some(screen => screen.x === x && screen.y === y)) {
+          const [cx, cy] = this.iso(x, y);
+          const depth = x + y;
+          const seed = (x * 31 + y * 17) % 13;
+          if (seed === 0) {
+            drawables.push({ depth: depth - 0.3, fn: () => this.drawShrub(cx + 8, cy - 2) });
+          } else if (seed === 3) {
+            drawables.push({ depth: depth - 0.3, fn: () => this.drawPlanter(cx - 6, cy + 2) });
+          } else if (seed === 5) {
+            drawables.push({ depth: depth - 0.3, fn: () => this.drawLamp(cx + 10, cy) });
+          }
+        }
+      }
+    }
+
+    // Fountain at center-ish if path
+    const fx = 8, fy = 8;
+    if (fx < this.GRID && fy < this.GRID && sim.grid[fy][fx] === 'path') {
+      const [fcx, fcy] = this.iso(fx, fy);
+      drawables.push({ depth: fx + fy - 0.2, fn: () => this.drawFountain(fcx, fcy) });
+    }
+
+    // Visitors
+    for (const v of sim.visitors) {
+      const [cx, cy] = this.iso(v.x, v.y);
+      const depth = v.x + v.y + 0.2;
+      drawables.push({ depth, fn: () => this.drawVisitor(Math.round(cx), Math.round(cy), v.dx, v.dy, ['#764e61','#ddd4ac','#38577c','#ab7545','#749978'][v.id % 5]) });
+    }
+
+    // Sort by depth and render
+    drawables.sort((a, b) => a.depth - b.depth);
+    for (const d of drawables) d.fn();
+
+    // Hover highlight
+    if (hover) {
+      const [hx, hy] = this.iso(hover.x, hover.y);
+      c.strokeStyle = '#A8E8C8';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(hx, hy - 16); c.lineTo(hx + 32, hy); c.lineTo(hx, hy + 16); c.lineTo(hx - 32, hy);
+      c.closePath(); c.stroke();
+      c.fillStyle = 'rgba(168,232,200,0.15)';
+      c.fill();
+    }
+
+    // Selection highlight
+    if (selection) {
+      const [sx2, sy2] = this.iso(selection.x, selection.y);
+      c.strokeStyle = '#D8A848';
+      c.lineWidth = 2;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(sx2, sy2 - 16); c.lineTo(sx2 + 32, sy2); c.lineTo(sx2, sy2 + 16); c.lineTo(sx2 - 32, sy2);
+      c.closePath(); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = 'rgba(216,168,72,0.12)';
+      c.fill();
+    }
+
+    for (let i=0; i<Math.min(4,sim.engineers); i++) {
+      const [x,y] = this.iso(sim.cabinet.x + 0.45 + i*0.23, sim.cabinet.y + 0.35);
+      this.drawVisitor(Math.round(x), Math.round(y), 0, 0, '#e3ad42');
+    }
+  }
+}
+
+;
+
+
+function uiElement                       (id        )    {
+    const element = document.getElementById(id);
+    if (!element) throw new Error('Missing interface element ' + id);
+    return element     ;
+}
+
+const mapCanvas = uiElement                   ('map');
+const venueRenderer = new VenueRenderer(mapCanvas);
+const scenarioPicker = uiElement                   ('scenario');
+const displayPicker = uiElement                   ('display');
+const playerPicker = uiElement                   ('player');
+const cablePicker = uiElement                   ('cable');
+const notice = uiElement('notice');
+const inspector = uiElement('inspector');
+const ledgerDialog = uiElement                   ('ledger-dialog');
+const outcomeDialog = uiElement                   ('outcome-dialog');
+const helpDialog = uiElement                   ('help-dialog');
+const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
+const integer = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const tools         = ['inspect', 'screen', 'cable', 'repair', 'remove'];
+const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
+const contractBriefings                         = {
+    romsey: 'A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.',
+    kings: 'The concourse clock has been authorised to show two times. One is for passengers. The other is for the clock contractor.',
+    legacy: 'The approved screen schedule is printed on the back of a screen. Access is restricted while the schedule is running.'
+};
+
+let game = new Simulation();
+let speed = 0;
+let tool       = 'inspect';
+let hover               = null;
+let selection               = null;
+let audio                      = null;
+let soundEnabled = false;
+let inspectorKey = '';
+
+function addOption(select                   , key        , label        ) {
+    select.add(new Option(label, key));
+}
+for (const [key, value] of Object.entries(SCENARIO_OPTIONS)) addOption(scenarioPicker, key, value);
+for (const [key, value] of Object.entries(DISPLAY_OPTIONS)) addOption(displayPicker, key, value.name + ' · ' + gbp.format(value.cost));
+for (const [key, value] of Object.entries(PLAYER_OPTIONS)) addOption(playerPicker, key, value.name + ' · ' + gbp.format(value.cost));
+for (const [key, value] of Object.entries(CABLE_OPTIONS)) addOption(cablePicker, key, value.name + ' · ' + gbp.format(value.cost) + '/tile');
+
+function textAt(id        , text        ) { uiElement(id).textContent = text; }
+
+function tone(frequency        ) {
+    if (!soundEnabled || !audio) return;
+    const start = audio.currentTime;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(frequency, start);
+    oscillator.frequency.setValueAtTime(frequency * 1.5, start + 0.045);
+    gain.gain.setValueAtTime(0.035, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.13);
+}
+
+function report(message        , error = false) {
+    notice.textContent = message;
+    notice.dataset.error = String(error);
+}
+
+function changeTool(next      ) {
+    tool = next;
+    for (const button of document.querySelectorAll                   ('[data-tool]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.tool === tool));
+    }
+    uiElement('screen-options').hidden = tool !== 'screen';
+    uiElement('cable-options').hidden = tool !== 'cable';
+    const hints                       = {
+        inspect: 'Select a tile to review the equipment docket.',
+        screen: 'Mount a display on a clear tile beside the cabinet or a connected cable.',
+        cable: 'Lay cable outward from the comms cabinet. Each segment must touch the run.',
+        repair: 'Select a faulty display for an intervention.',
+        remove: 'Select a cable or display to decommission it.'
+    };
+    report(hints[tool]);
+}
+
+function changeSpeed(next        ) {
+    speed = game.outcome === 'playing' ? next : 0;
+    for (const button of document.querySelectorAll                   ('[data-speed]')) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === speed));
+    }
+}
+
+function selectTile(point       , act         ) {
+    selection = point;
+    const { x, y } = point;
+    if (act && game.outcome === 'playing' && tool !== 'inspect') {
+        const balance = game.cash;
+        const actions                                                 = {
+            screen: () => game.build(x, y, displayPicker.value               , playerPicker.value              ),
+            cable: () => game.lay(x, y, cablePicker.value             ),
+            repair: () => game.repair(x, y),
+            remove: () => game.remove(x, y)
+        };
+        const message = actions[tool]();
+        tone(balance !== game.cash ? 390 : 260);
+        report(message);
+    }
+    render();
+}
+
+function makeParagraph(text        ) {
+    const p = document.createElement('p');
+    p.textContent = text;
+    return p;
+}
+
+function populateInspector() {
+    if (!selection) {
+        if (inspectorKey) inspector.replaceChildren(makeParagraph('Select equipment on the plan for status and playlist controls.'));
+        inspectorKey = '';
+        return;
+    }
+    const { x, y } = selection;
+    const screen = game.screens.find(item => item.x === x && item.y === y);
+    const cable = game.cables.get(x + ',' + y);
+    const kind = game.grid[y][x];
+    const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
+    if (key === inspectorKey) return;
+    inspectorKey = key;
+    if (!screen) {
+        const details = cable ? CABLE_OPTIONS[cable].name
+            : kind === 'cabinet' ? 'Comms cabinet. This is the source of every cable run.'
+            : kind === 'shop' ? 'Tenant unit. The lease excludes your display equipment.'
+            : kind === 'entrance' ? 'Public entrance. Keep clear.'
+            : 'Clear ' + (kind === 'grass' ? 'service ground.' : 'concourse tile.');
+        inspector.replaceChildren(makeParagraph(details));
+        return;
+    }
+    const title = document.createElement('strong');
+    title.textContent = DISPLAY_OPTIONS[screen.kind].name;
+    const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
+    const select = document.createElement('select');
+    select.className = 'picker';
+    select.setAttribute('aria-label', 'Display playlist');
+    for (const [value, label] of Object.entries(contentOptions)) addOption(select, value, label);
+    select.value = screen.content;
+    select.disabled = game.outcome !== 'playing';
+    select.addEventListener('change', () => {
+        report(game.setContent(x, y, select.value               ));
+        render();
+    });
+    inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+}
+
+function render() {
+    venueRenderer.draw(game, hover, selection);
+    textAt('venue', game.scenarioName);
+    textAt('period', 'Month ' + game.month + ' / 12');
+    textAt('funds', gbp.format(game.cash));
+    textAt('awareness', integer.format(game.awareness) + '%');
+    textAt('uptime', game.screens.length ? integer.format(game.uptime) + '%' : '—');
+    textAt('revenue', gbp.format(game.monthRevenue));
+    textAt('power', integer.format(game.powerUsed) + ' / ' + integer.format(game.powerLimit) + ' W');
+    textAt('engineers', String(game.engineers));
+    textAt('briefing', contractBriefings[game.scenarioId] || contractBriefings.romsey);
+    textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
+    uiElement                     ('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
+    const at = hover || selection;
+    textAt('coordinate', at ? 'Tile ' + (at.x + 1) + ',' + (at.y + 1) : 'Tile —');
+    const incidents = uiElement('incidents');
+    const latestEvents = game.events.slice(0, 5);
+    const incidentKey = JSON.stringify(latestEvents);
+    if (incidents.dataset.current !== incidentKey) {
+        incidents.dataset.current = incidentKey;
+        incidents.replaceChildren(...latestEvents.map(message => {
+            const item = document.createElement('li');
+            item.textContent = message;
+            return item;
+        }));
+    }
+    populateInspector();
+    if (game.outcome !== 'playing' && speed) {
+        changeSpeed(0);
+        tone(game.outcome === 'won' ? 540 : 140);
+        textAt('outcome-title', game.outcome === 'won' ? 'Contract discharged' : 'Contract suspended');
+        textAt('outcome-text', game.outcome === 'won'
+            ? 'The Authority is satisfied that the general public has been exposed to sufficient information.'
+            : (game.events[0] || 'The contract terms were not met.') + ' The equipment will remain on the inventory.');
+        outcomeDialog.showModal();
+    }
+}
+
+function restart() {
+    game = new Simulation(scenarioPicker.value, 42);
+    hover = selection = null;
+    inspectorKey = 'restart';
+    changeSpeed(0);
+    changeTool('inspect');
+    report('Lay cable out from the green comms cabinet, then mount a screen beside the run.');
+    render();
+}
+
+for (const button of document.querySelectorAll                   ('[data-tool]')) {
+    button.addEventListener('click', () => changeTool(button.dataset.tool        ));
+}
+for (const button of document.querySelectorAll                   ('[data-speed]')) {
+    button.addEventListener('click', () => changeSpeed(Number(button.dataset.speed)));
+}
+
+mapCanvas.addEventListener('pointermove', event => {
+    hover = venueRenderer.tileAt(event.clientX, event.clientY);
+    render();
+});
+mapCanvas.addEventListener('pointerleave', () => { hover = null; render(); });
+mapCanvas.addEventListener('click', event => {
+    const hit = venueRenderer.tileAt(event.clientX, event.clientY);
+    if (hit) selectTile(hit, true);
+});
+mapCanvas.addEventListener('keydown', event => {
+    const start = selection || game.cabinet;
+    const moves                                   = {
+        ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
+    };
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        selectTile(start, true);
+    } else if (moves[event.key]) {
+        event.preventDefault();
+        const [dx, dy] = moves[event.key];
+        const clamp = (value        ) => Math.min(15, Math.max(0, value));
+        hover = null;
+        selectTile({ x: clamp(start.x + dx), y: clamp(start.y + dy) }, false);
+    }
+});
+document.addEventListener('keydown', event => {
+    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    const next = tools[Number(event.key) - 1];
+    if (next) changeTool(next);
+});
+uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
+uiElement('restart').addEventListener('click', restart);
+uiElement('help').addEventListener('click', () => helpDialog.showModal());
+uiElement('sound').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+        audio ||= new AudioContext();
+        audio.resume().then(() => tone(330)).catch(() => {});
+    }
+    uiElement('sound').setAttribute('aria-pressed', String(soundEnabled));
+    textAt('sound', soundEnabled ? 'Sound on' : 'Sound off');
+});
+uiElement('ledger').addEventListener('click', () => {
+    textAt('ledger-total', gbp.format(game.cash) + ' available · ' + integer.format(game.impressions) + ' billable gazes');
+    uiElement('ledger-items').replaceChildren(...game.ledger.map(entry => {
+        const row = document.createElement('tr');
+        for (const value of ['M' + entry.month, entry.label, gbp.format(entry.amount)]) row.insertCell().textContent = value;
+        return row;
+    }));
+    ledgerDialog.showModal();
+});
+
+render();
+setInterval(() => {
+    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    for (let n = 0; n < speed; n++) game.step();
+    render();
+}, 100);
+
+</script>
+</body>
+</html>

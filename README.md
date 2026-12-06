@@ -6,11 +6,16 @@ keep the estate operating while the Authority records public attention.
 
 **[Play PixelBoard 99](https://cambridgemonorail.github.io/pixelboard99/)**
 
-Romsey Retail Park starts paused. Lay cable from the green comms cabinet,
-then build a screen beside the run. Press Play to advance time. The Contract
-terms panel lists the targets, and **How to play** explains the controls.
-Use **Estate file → New contract** to try King's Cross Concourse or The Legacy
-Estate. Each playthrough lives in its browser tab.
+**The Replacement Bench** is a five-minute Romsey shift. Programme the
+entrance display, preview a full 15-second cycle, and keep the Authority's
+seating and advertising counts within contract terms. Share airtime on one
+display or add a second beside the benches. Fast forward runs the shift at
+four times normal speed. New work orders pause the shift so you can investigate
+a stale programme or a panel on the wrong input. The closing report shows the
+observed totals, contractual limits and distance from each target.
+
+The original sandbox estates are still playable via **Open the other estates**
+or [directly here](https://cambridgemonorail.github.io/pixelboard99/estate.html).
 
 Open `index.html` directly for offline play. To rebuild it from the TypeScript
 sources and HTML template, run `node build.mjs` with Node 24 or newer. The
@@ -18,3 +23,5 @@ build uses no external dependencies and makes no network requests during play.
 
 Qwen4 FP8 drafted the simulation, renderer and cable traversal. The
 implementation and copy were reviewed, revised and playtested before release.
+
+Run `node --test bench-contract.test.mjs` for the notice rules, preview and contract checks.

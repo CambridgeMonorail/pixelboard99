@@ -3,60 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixelBoard 99 · Display Operations</title>
+<title>PixelBoard 99 · Romsey Bench Contract</title>
 <style>
-:root{color-scheme:light;--ink:#202526;--paper:#d0cec1;--light:#f5f0dd;--shadow:#67695e;--blue:#18376a;--navy:#101e39;--teal:#9af0cd;--charcoal:#121e1b}
-*{box-sizing:border-box}body{margin:0;background:#233731;color:var(--ink);font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;color:#696b61}button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #e59c34;outline-offset:2px}
-.desktop{max-width:1520px;margin:0 auto;padding:20px}.system{background:var(--paper);border:2px solid;border-color:var(--light) #555b51 #555b51 var(--light);box-shadow:5px 6px 0 #14221b}
-.system-title,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff8dd;background:linear-gradient(90deg,#132e60,#26518a);padding:7px 10px}
-.system-title{margin:2px;font-weight:700;letter-spacing:.04em}.system-title span:last-child,.bar small{font:11px ui-monospace,monospace;color:#d3e2ff}.mark{background:#f2cf70;color:#152743;display:inline-block;padding:2px 6px;margin-right:8px}
-.workspace{padding:13px}.mast{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:2px 0 14px}.mast h1{font:900 clamp(29px,4vw,52px)/.95 Impact,"Arial Black",sans-serif;letter-spacing:.015em;margin:0;color:#1b3130}.mast h1 em{color:#465c47;font-style:normal}.mast p{margin:6px 0 0;color:#425044}.clock-control{display:flex;align-items:center;gap:5px}.clock-control span{color:#2b3a30;font:700 12px ui-monospace,monospace;margin-right:5px;white-space:nowrap}
-.btn,.picker{background:#dcdbcc;border:2px solid;border-color:#fbf7e5 #6e7469 #6e7469 #fbf7e5;min-height:34px;padding:5px 9px}.btn[aria-pressed=true],.btn:active{border-color:#697265 #faf5df #faf5df #697265;background:#b3c0a7}.primary{background:#f0d380}.tools{display:flex;flex-wrap:wrap;gap:5px;border-block:1px solid #7f8473;padding:8px 0;margin-bottom:10px}.tool{min-width:92px;font-size:12px;font-weight:700}.tool b{color:#2c5b4e;margin-right:4px}.separator{width:1px;background:#777e6f;margin:2px 5px}.selects{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.selects label{font-size:12px}.picker{max-width:100%;min-height:33px}.hidden,[hidden]{display:none!important}
-.columns{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:10px;align-items:start}.window{border:2px solid;border-color:#f7f2e4 #777b6d #777b6d #f7f2e4;background:#c5c8b7;min-width:0}.bar{font-size:12px;font-weight:700;padding:6px 8px}.canvas-wrap{background:#14281e;border:3px inset #949f86;position:relative;margin:5px;overflow:hidden}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;padding:6px 9px;color:#364139;font:11px ui-monospace,monospace}.legend i{display:inline-block;width:8px;height:8px;margin-right:4px;background:var(--chip);outline:1px solid #4a5144}.notice{margin:0;min-height:34px;border-top:1px solid #87927e;padding:8px 9px;background:#e2e2d0;font-size:12px}.notice[data-error=true]{background:#f2d0b1;color:#67271f}
-.side{display:grid;gap:9px}.console{background:#172924;color:#aef0d6;margin:6px;padding:8px 9px;font:12px/1.5 ui-monospace,monospace;border:2px inset #9caa94}.console dl{display:grid;grid-template-columns:1fr auto;gap:4px 9px;margin:0}.console dd{margin:0;text-align:right;color:#fff1bd}.objective,.pane{padding:9px 10px;font-size:12px;line-height:1.45}.objective strong{display:block;margin-bottom:3px}.progress{display:block;width:100%;height:10px;margin-top:7px;accent-color:#5a8f68}.pane p{margin:0 0 6px}.pane .btn{min-height:29px}.row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.row select{flex:1}.notes{margin:0;padding:8px 10px 8px 25px;font-size:12px;line-height:1.4;max-height:150px;overflow:auto}.notes li+li{margin-top:5px}.foot{padding:9px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#39473c;font-size:11px}
-dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b #fff8e1;padding:0;width:min(510px,calc(100% - 30px));color:var(--ink);box-shadow:6px 7px #1c302a}dialog::backdrop{background:#0e251ccc}.dialog-body{padding:12px}.dialog-body p{margin:0 0 10px}.ledger-list{max-height:300px;overflow:auto}.ledger-list table{width:100%;border-collapse:collapse;font-size:12px}.ledger-list td{padding:5px;border-bottom:1px solid #b3baaa}.ledger-list td:last-child{text-align:right}
-@media(max-width:800px){.desktop{padding:8px}.workspace{padding:8px}.columns{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .window:last-child{grid-column:1/-1}.mast{align-items:start;flex-direction:column}.clock-control{flex-wrap:wrap}}@media(max-width:440px){.side{grid-template-columns:1fr}.tools{gap:4px}.tool{min-width:unset}}
+:root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
+.app{max-width:1380px;margin:18px auto;padding:2px;background:var(--paper);border:2px solid;border-color:#f8f4de #697663 #697663 #f8f4de;box-shadow:5px 6px #22382f}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,var(--blue));color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}.bar small{font:11px ui-monospace,monospace}.content{padding:13px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.heading h1{margin:0;font:900 clamp(26px,5vw,48px)/.98 Impact,'Arial Black',sans-serif;color:#203d33}.heading p{margin:6px 0 0;line-height:1.35;max-width:680px}.clock{text-align:right;white-space:nowrap;font:bold 26px ui-monospace,monospace;color:#274c38}.clock small{display:block;font:11px Tahoma,sans-serif}.columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:10px}.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}.body{padding:9px 10px}.body p{margin:6px 0;line-height:1.35}.map{padding:4px;background:#233b30}.map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls,.metrics{display:flex;gap:6px;flex-wrap:wrap}.controls{padding:8px}.btn,select{background:#e5e2d0;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}.primary{background:var(--yellow);font-weight:bold}.metrics{background:#21372e;color:#f9e8b8;padding:8px;justify-content:space-between;font:12px ui-monospace,monospace}.metrics span{white-space:nowrap}.right{display:grid;gap:9px;align-content:start}.slots{display:grid;gap:5px}.slots label{display:grid;grid-template-columns:78px 1fr;gap:3px;align-items:center;font:12px ui-monospace,monospace}.slots select{width:100%;font:13px Tahoma,sans-serif}.now{background:#253a32;color:#aee4c5;padding:6px 8px;font:12px ui-monospace,monospace}.brief{font-size:12px}.log{padding:0 0 0 19px;margin:7px 0;line-height:1.4;min-height:38px}.log li+li{margin-top:4px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px}.footer a{min-height:unset}dialog{width:min(510px,calc(100% - 24px));padding:0;border:3px solid;border-color:#f8f4de #697663 #697663 #f8f4de;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#1a3328d9}.report{line-height:1.7}[hidden]{display:none!important}
+@media(max-width:820px){.app{margin:4px}.content{padding:7px}.columns{grid-template-columns:1fr}.heading{align-items:start}.clock{font-size:20px}.metrics{justify-content:flex-start}.metrics span{margin-right:8px}}@media(max-width:420px){.heading{flex-direction:column}.clock small{display:inline}}
 </style>
 </head>
 <body>
-<div class="desktop"><main class="system">
-<header class="system-title"><span><b class="mark">PB</b>PIXELBOARD SYSTEMS LTD.</span><span>DISPLAY OPERATIONS / 1999</span></header>
-<div class="workspace">
-<header class="mast"><div><h1>PIXELBOARD <em>99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
-<nav class="tools" aria-label="Venue tools">
-<button class="btn tool" data-tool="inspect" aria-pressed="true"><b>1</b> Inspect</button>
-<button class="btn tool" data-tool="screen" aria-pressed="false"><b>2</b> Build screen</button>
-<button class="btn tool" data-tool="cable" aria-pressed="false"><b>3</b> Lay cable</button>
-<button class="btn tool" data-tool="repair" aria-pressed="false"><b>4</b> Repair</button>
-<button class="btn tool" data-tool="remove" aria-pressed="false"><b>5</b> Remove</button>
-<span class="separator" aria-hidden="true"></span>
-<button id="hire" class="btn tool">Hire engineer</button><button id="ledger" class="btn tool">Ledger</button>
-<div id="screen-options" class="selects" hidden><label for="display">Display</label><select id="display" class="picker"></select><label for="player">Player</label><select id="player" class="picker"></select></div>
-<div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
-</nav>
+<main class="app">
+<div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
+<div class="content">
+<header class="heading"><div><h1>The Replacement Bench</h1><p>A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
 <div class="columns">
-<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Romsey Retail Park</span><small>ESTATE PLAN</small></div><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Trunking</span><span><i style="--chip:#83dec0"></i>Conduit / Online</span><span><i style="--chip:#a76047"></i>Fault</span><span id="coordinate">Tile —</span></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p></section>
-<aside class="side" aria-label="Operations">
-<section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt>Available funds</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong>Contract terms</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
-<section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
-<section class="window"><div class="bar">Incident register</div><ol class="notes" id="incidents"></ol></section>
-</aside>
+<div class="panel">
+  <div class="bar">Estate plan <small>PUBLIC REALM</small></div>
+  <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
+  <div class="metrics"><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="cash">Funds £850</span></div>
+  <div class="controls"><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
-<footer class="foot"><div><label for="scenario">Estate file </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">New contract</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
+<div class="right">
+<section class="panel"><div class="bar">Entrance display · Online</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench display · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
+<section class="panel"><div class="bar">Network work orders</div><div class="body"><p class="brief" id="next-step">First, test the current programme. See which bench people reach before you start the shift.</p><div id="work-order" hidden><p id="fault" role="status"></p><div class="controls"><button class="btn" data-service="refresh">Replace cached programme</button><button class="btn" data-service="input">Select signage input</button><button class="btn" data-service="restart">Restart player</button></div><p id="service-feedback" role="status"></p></div></div></section>
+<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Direct at least 95 people to the replacement, deliver 110 paid views, and send at most 34 people to the original.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
 </div>
-</main></div>
-<dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
-<dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
-<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="" download="pixelboard99.html">Download a standalone copy</a></p></div></dialog>
+</div>
+<footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
+</div>
+</main>
+<dialog id="report"><div class="bar">End of shift report</div><div class="body"><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
 <script>
-                                                           
-                                                        
-                                  
-                                             
-                                       
-                                 
-                                                                                                                            
-                                                       
+
+
+
+
+
+
+
+
 
 const DISPLAY_OPTIONS                                                              = {
   budget: { name: '43″ consumer TV', cost: 250, watts: 110 },
@@ -81,14 +67,14 @@ const TICKS_PER_MONTH = 100;
 const MONTHS = 12;
 const GAZE_RATE = 0.02;
 const LEDGER_MAX = 60;
-                                               
-                            
+
+
 const shop = (x       , y       , name       , color       )      => ({ x, y, name, color });
 const across = (y       )       => [{ x:0, y },{ x:15, y }];
 const down = (x       )       => [{ x, y:0 },{ x, y:15 }];
 const SCENARIO_DATA                  
-                                                                              
-                                                                                   
+
+
    = {
   romsey: {
     cabinet:{ x:8, y:8 }, routes:[across(7), across(8)],
@@ -322,7 +308,7 @@ class Simulation {
     }
   }
 
-          moveVisitors()      {
+  moveVisitors()      {
     for (let i=0; i<this.visitors.length; i++) {
       const visitor = this.visitors[i];
       const [, end] = this.visitorRoutes.get(visitor.id) ;
@@ -509,7 +495,7 @@ class VenueRenderer {
     this.ctx.imageSmoothingEnabled = false;
   }
 
-          iso(x        , y        )                   {
+  iso(x        , y        )                   {
     return [this.OX + (x - y) * 32, this.OY + (x + y) * 16];
   }
 
@@ -763,7 +749,7 @@ class VenueRenderer {
     }
 
     // Draw tiles back-to-front for depth
-                                                         
+
     const drawables             = [];
 
     // Ground layer first
@@ -886,273 +872,387 @@ class VenueRenderer {
 }
 
 ;
-                                                                 
 
-function uiElement                       (id        )    {
-    const element = document.getElementById(id);
-    if (!element) throw new Error('Missing interface element ' + id);
-    return element     ;
-}
 
-const mapCanvas = uiElement                   ('map');
-const venueRenderer = new VenueRenderer(mapCanvas);
-const scenarioPicker = uiElement                   ('scenario');
-const displayPicker = uiElement                   ('display');
-const playerPicker = uiElement                   ('player');
-const cablePicker = uiElement                   ('cable');
-const notice = uiElement('notice');
-const inspector = uiElement('inspector');
-const ledgerDialog = uiElement                   ('ledger-dialog');
-const outcomeDialog = uiElement                   ('outcome-dialog');
-const helpDialog = uiElement                   ('help-dialog');
-const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
-const integer = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-const tools         = ['inspect', 'screen', 'cable', 'repair', 'remove'];
-const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
-const contractBriefings                         = {
-    romsey: 'A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.',
-    kings: 'The concourse clock has been authorised to show two times. One is for passengers. The other is for the clock contractor.',
-    legacy: 'The approved screen schedule is printed on the back of a screen. Access is restricted while the schedule is running.'
+
+
+
+
+
+
+const SHIFT_SECONDS = 300;
+const SLOT_SECONDS = 5;
+const TRIAL_SECONDS = 15;
+const SECOND_SCREEN_COST = 450;
+const TARGET = {correct: 95, paid: 110, wrong: 34};
+const NOTICES                         = {
+  replacement: 'Replacement bench →',
+  original: 'Original bench →',
+  paid: 'Paid notice · Half a Kitchen',
+  safety: 'Keep route clear'
 };
 
-let game = new Simulation();
-let speed = 0;
-let tool       = 'inspect';
-let hover               = null;
-let selection               = null;
-let audio                      = null;
-let soundEnabled = false;
-let inspectorKey = '';
-
-function addOption(select                   , key        , label        ) {
-    select.add(new Option(label, key));
-}
-for (const [key, value] of Object.entries(SCENARIO_OPTIONS)) addOption(scenarioPicker, key, value);
-for (const [key, value] of Object.entries(DISPLAY_OPTIONS)) addOption(displayPicker, key, value.name + ' · ' + gbp.format(value.cost));
-for (const [key, value] of Object.entries(PLAYER_OPTIONS)) addOption(playerPicker, key, value.name + ' · ' + gbp.format(value.cost));
-for (const [key, value] of Object.entries(CABLE_OPTIONS)) addOption(cablePicker, key, value.name + ' · ' + gbp.format(value.cost) + '/tile');
-
-function textAt(id        , text        ) { uiElement(id).textContent = text; }
-
-function tone(frequency        ) {
-    if (!soundEnabled || !audio) return;
-    const start = audio.currentTime;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.type = 'square';
-    oscillator.frequency.setValueAtTime(frequency, start);
-    oscillator.frequency.setValueAtTime(frequency * 1.5, start + 0.045);
-    gain.gain.setValueAtTime(0.035, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + 0.13);
+// The two screens encounter different audiences. A paid notice near the
+// benches leaves people waiting for a direction to follow the old sign.
+function assessNotice(audience          , notice        , position                )          {
+  if (audience === 'waiting') {
+    if (notice === 'replacement') return 'correct';
+    if (notice === 'original' || (notice === 'paid' && position === 'bench')) return 'wrong';
+  }
+  return notice === 'paid' ? 'paid' : 'pass';
 }
 
-function report(message        , error = false) {
-    notice.textContent = message;
-    notice.dataset.error = String(error);
+function shiftTimeLabel(secondsLeft        )         {
+  const clamped = Math.max(0, Math.floor(secondsLeft));
+  const minutes = Math.floor(clamped / 60);
+  const seconds = clamped % 60;
+  return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
 }
 
-function changeTool(next      ) {
-    tool = next;
-    for (const button of document.querySelectorAll                   ('[data-tool]')) {
-        button.setAttribute('aria-pressed', String(button.dataset.tool === tool));
-    }
-    uiElement('screen-options').hidden = tool !== 'screen';
-    uiElement('cable-options').hidden = tool !== 'cable';
-    const hints                       = {
-        inspect: 'Select a tile to review the equipment docket.',
-        screen: 'Mount a display on a clear tile beside the cabinet or a connected cable.',
-        cable: 'Lay cable outward from the comms cabinet. Each segment must touch the run.',
-        repair: 'Select a faulty display for an intervention.',
-        remove: 'Select a cable or display to decommission it.'
+class BenchContract {
+  programme            = ['paid', 'original', 'safety'];
+  benchProgramme                   = null;
+  elapsed = 0;
+  cash = 850;
+  counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
+  last             = [];
+  orders              = [];
+  closed = false;
+
+  buyScreen()          {
+    if (this.closed || this.benchProgramme || this.cash < SECOND_SCREEN_COST) return false;
+    this.cash -= SECOND_SCREEN_COST;
+    this.benchProgramme = ['replacement', 'safety', 'replacement'];
+    return true;
+  }
+
+  activeNotice(position                , seconds = this.elapsed)         {
+    const slots = position === 'bench' ? this.benchProgramme : this.programme;
+    return slots?.[Math.floor(seconds / SLOT_SECONDS) % 3] ?? 'safety';
+  }
+
+  sample(second        )             {
+    // Every observation represents a distinct visitor. The fixed pattern
+    // keeps Test Programme and repeated contracts comparable.
+    const lobbyAudience           = second % 2 === 0 ? 'waiting' : 'shopping';
+    const response = (audience          , screen                )           => {
+      const notice = this.activeNotice(screen, second);
+      return {audience, screen, notice, outcome: assessNotice(audience, notice, screen)};
     };
-    report(hints[tool]);
-}
+    const lobby = response(lobbyAudience, 'entrance');
+    const benchAudience           = second % 5 === 4 ? 'shopping' : 'waiting';
+    const approaching = response(benchAudience, this.benchProgramme ? 'bench' : 'entrance');
+    // Directions carry from the entrance to the benches. The advertiser
+    // only pays for people who saw the screen at its installed location.
+    if (!this.benchProgramme && approaching.outcome === 'paid') approaching.outcome = 'pass';
+    return [lobby, approaching];
+  }
 
-function changeSpeed(next        ) {
-    speed = game.outcome === 'playing' ? next : 0;
-    for (const button of document.querySelectorAll                   ('[data-speed]')) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === speed));
+  trial()                          {
+    const counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
+    for (let s = 0; s < TRIAL_SECONDS; s++) {
+      for (const reaction of this.sample(s)) counts[reaction.outcome]++;
     }
-}
+    return counts;
+  }
 
-function selectTile(point       , act         ) {
-    selection = point;
-    const { x, y } = point;
-    if (act && game.outcome === 'playing' && tool !== 'inspect') {
-        const balance = game.cash;
-        const actions                                                 = {
-            screen: () => game.build(x, y, displayPicker.value               , playerPicker.value              ),
-            cable: () => game.lay(x, y, cablePicker.value             ),
-            repair: () => game.repair(x, y),
-            remove: () => game.remove(x, y)
-        };
-        const message = actions[tool]();
-        tone(balance !== game.cash ? 390 : 260);
-        report(message);
-    }
-    render();
-}
+  resolve(action                             )          {
+    const order = this.orders[0];
+    if (!order || this.closed) return false;
+    if (action !== (order.kind === 'cache' ? 'refresh' : 'input')) return false;
+    this.orders.shift();
+    return true;
+  }
 
-function makeParagraph(text        ) {
-    const p = document.createElement('p');
-    p.textContent = text;
-    return p;
-}
-
-function populateInspector() {
-    if (!selection) {
-        if (inspectorKey) inspector.replaceChildren(makeParagraph('Select equipment on the plan for status and playlist controls.'));
-        inspectorKey = '';
-        return;
-    }
-    const { x, y } = selection;
-    const screen = game.screens.find(item => item.x === x && item.y === y);
-    const cable = game.cables.get(x + ',' + y);
-    const kind = game.grid[y][x];
-    const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
-    if (key === inspectorKey) return;
-    inspectorKey = key;
-    if (!screen) {
-        const details = cable ? CABLE_OPTIONS[cable].name
-            : kind === 'cabinet' ? 'Comms cabinet. This is the source of every cable run.'
-            : kind === 'shop' ? 'Tenant unit. The lease excludes your display equipment.'
-            : kind === 'entrance' ? 'Public entrance. Keep clear.'
-            : 'Clear ' + (kind === 'grass' ? 'service ground.' : 'concourse tile.');
-        inspector.replaceChildren(makeParagraph(details));
-        return;
-    }
-    const title = document.createElement('strong');
-    title.textContent = DISPLAY_OPTIONS[screen.kind].name;
-    const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
-    const select = document.createElement('select');
-    select.className = 'picker';
-    select.setAttribute('aria-label', 'Display playlist');
-    for (const [value, label] of Object.entries(contentOptions)) addOption(select, value, label);
-    select.value = screen.content;
-    select.disabled = game.outcome !== 'playing';
-    select.addEventListener('change', () => {
-        report(game.setContent(x, y, select.value               ));
-        render();
+  tick()       {
+    if (this.closed) return;
+    if (this.elapsed === 44) this.orders.push({kind:'cache',screen:'entrance'});
+    if (this.elapsed === 144) this.orders.push({kind:'input',screen:this.benchProgramme ? 'bench' : 'entrance'});
+    this.last = this.sample(this.elapsed).map(reaction => {
+      const order = this.orders.find(item => item.screen === reaction.screen);
+      if (!order) return reaction;
+      if (order.kind === 'input') return {...reaction, outcome:'pass'};
+      return {...reaction, notice:'original', outcome:assessNotice(reaction.audience,'original',reaction.screen)};
     });
-    inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+    for (const reaction of this.last) {
+      this.counts[reaction.outcome]++;
+      if (reaction.outcome === 'paid') this.cash += 2;
+    }
+    this.elapsed++;
+    this.closed = this.elapsed >= SHIFT_SECONDS;
+  }
+
+  report() {
+    const checks = [
+      { label: 'People directed to the replacement bench', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
+      { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
+      { label: 'People sent to the original bench', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
+    ];
+    return {passed: checks.every(check => check.met), checks};
+  }
+}
+
+;
+function element                       (id        )    {
+  const target = document.getElementById(id);
+  if (!target) throw new Error('Missing ' + id);
+  return target     ;
+}
+
+const plan = element                   ('plan');
+const renderer = new VenueRenderer(plan);
+const context = plan.getContext('2d') ;
+const clock = element('clock');
+const startButton = element                   ('start');
+const pauseButton = element                   ('pause');
+const speedButton = element                   ('speed');
+const buyButton = element                   ('buy');
+const reportDialog = element                   ('report');
+const gbp = new Intl.NumberFormat('en-GB', {style:'currency', currency:'GBP', maximumFractionDigits:0});
+const entranceDisplay = { x: 6, y: 7 };
+const benchDisplay = { x: 11, y: 8 };
+const oldBench = { x: 10, y: 9 };
+const newBench = { x: 12, y: 9 };
+
+let contract = new BenchContract();
+let world = new Simulation();
+let running = false;
+let practice = false;
+let fast = false;
+let tested = false;
+let practiceSeconds = 0;
+let tenths = 0;
+
+const notices                          = {
+  correct: 'Customer seated on replacement bench. Previous bench remains in position.',
+  wrong: 'Original bench occupied in error. No penalty applies under standing orders.',
+  paid: 'Half a Kitchen confirms receipt of the required attention.',
+  pass: 'Customer proceeded without requiring a seating determination.'
+};
+
+function put(id        , value        ) { element(id).textContent = value; }
+
+function makeScreen(point       )         {
+  return {...point, kind:'commercial', player:'industrial', content:'balanced', fault:'', connected:true, glare:false};
+}
+
+function reset() {
+  contract = new BenchContract();
+  world = new Simulation();
+  world.screens = [makeScreen(entranceDisplay)];
+  world.cables.set('7,8','conduit');
+  world.cables.set('6,8','conduit');
+  running = practice = fast = tested = false;
+  tenths = practiceSeconds = 0;
+  reportDialog.close();
+  put('test-result','');
+  put('service-feedback','');
+  programmeUI();
+  render();
+}
+
+function programmeUI() {
+  const boxes                                       = [
+    ['entrance',contract.programme], ['bench',contract.benchProgramme]
+  ];
+  for (const [position, programme] of boxes) {
+    const container = element(position);
+    container.hidden = !programme;
+    container.replaceChildren();
+    if (!programme) continue;
+    for (const [slot, value] of programme.entries()) {
+      const label = document.createElement('label');
+      label.textContent = 'Slot ' + (slot + 1);
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', (position === 'entrance' ? 'Entrance' : 'Bench') + ' slot ' + (slot + 1));
+      for (const [key,name] of Object.entries(NOTICES)) select.add(new Option(name,key,false,key === value));
+      select.addEventListener('change', () => {
+        programme[slot] = select.value          ;
+        put('test-result','Programme revised. Run another test to see the effect.');
+        render();
+      });
+      label.append(select);
+      container.append(label);
+    }
+  }
+  element('bench-now').hidden = !contract.benchProgramme;
+  buyButton.hidden = Boolean(contract.benchProgramme);
+  put('bench-caption',contract.benchProgramme ? 'Online. Waiting customers receive this programme at the benches.' :
+    '£450 to put directions at the benches and sell more time at the entrance.');
+}
+
+function tag(point       , text        , fill        , drawSeat         ) {
+  const [x,y] = renderer.iso(point.x,point.y);
+  if (drawSeat) {
+    context.fillStyle = '#57483d';
+    context.fillRect(x-12,y-5,24,5);
+    context.fillRect(x-9,y,3,5);
+    context.fillRect(x+7,y,3,5);
+    context.fillStyle = fill;
+    context.fillRect(x-12,y-7,24,3);
+  }
+  context.font = 'bold 12px monospace';
+  const width = context.measureText(text).width;
+  context.fillStyle = '#203930';
+  context.fillRect(x-width/2-4,y+9,width+8,17);
+  context.textAlign = 'center';
+  context.fillStyle = fill;
+  context.fillText(text,x,y+21);
+}
+
+function redrawMap() {
+  for (const [index, screen] of world.screens.entries()) {
+    const position = index === 0 ? 'entrance' : 'bench';
+    screen.fault = contract.closed ? '' : contract.orders.find(item => item.screen === position)?.kind === 'input' ? 'No signage input' : '';
+  }
+  renderer.draw(world,null,null);
+  tag(entranceDisplay,'ENTRANCE DISPLAY','#b4f1cf',false);
+  tag(oldBench,'ORIGINAL','#f3b197',true);
+  tag(newBench,'REPLACEMENT','#f9db8e',true);
+  if (contract.benchProgramme) tag(benchDisplay,'BENCH DISPLAY','#b4f1cf',false);
+  const reaction = contract.last.find(item => item.outcome === 'correct' || item.outcome === 'wrong');
+  if (reaction) {
+    const seat = reaction.outcome === 'correct' ? newBench : oldBench;
+    const [x,y] = renderer.iso(seat.x,seat.y);
+    context.fillStyle = '#c89a75';
+    context.fillRect(x-3,y-18,6,6);
+    context.fillStyle = reaction.outcome === 'correct' ? '#f8db8e' : '#e68874';
+    context.fillRect(x-4,y-12,8,7);
+    context.fillRect(x+2,y-6,6,2);
+  }
 }
 
 function render() {
-    venueRenderer.draw(game, hover, selection);
-    textAt('venue', game.scenarioName);
-    textAt('period', 'Month ' + game.month + ' / 12');
-    textAt('funds', gbp.format(game.cash));
-    textAt('awareness', integer.format(game.awareness) + '%');
-    textAt('uptime', game.screens.length ? integer.format(game.uptime) + '%' : '—');
-    textAt('revenue', gbp.format(game.monthRevenue));
-    textAt('power', integer.format(game.powerUsed) + ' / ' + integer.format(game.powerLimit) + ' W');
-    textAt('engineers', String(game.engineers));
-    textAt('briefing', contractBriefings[game.scenarioId] || contractBriefings.romsey);
-    textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
-    uiElement                     ('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
-    const at = hover || selection;
-    textAt('coordinate', at ? 'Tile ' + (at.x + 1) + ',' + (at.y + 1) : 'Tile —');
-    const incidents = uiElement('incidents');
-    const latestEvents = game.events.slice(0, 5);
-    const incidentKey = JSON.stringify(latestEvents);
-    if (incidents.dataset.current !== incidentKey) {
-        incidents.dataset.current = incidentKey;
-        incidents.replaceChildren(...latestEvents.map(message => {
-            const item = document.createElement('li');
-            item.textContent = message;
-            return item;
-        }));
-    }
-    populateInspector();
-    if (game.outcome !== 'playing' && speed) {
-        changeSpeed(0);
-        tone(game.outcome === 'won' ? 540 : 140);
-        textAt('outcome-title', game.outcome === 'won' ? 'Contract discharged' : 'Contract suspended');
-        textAt('outcome-text', game.outcome === 'won'
-            ? 'The Authority is satisfied that the general public has been exposed to sufficient information.'
-            : (game.events[0] || 'The contract terms were not met.') + ' The equipment will remain on the inventory.');
-        outcomeDialog.showModal();
-    }
-}
-
-function restart() {
-    game = new Simulation(scenarioPicker.value, 42);
-    hover = selection = null;
-    inspectorKey = 'restart';
-    changeSpeed(0);
-    changeTool('inspect');
-    report('Lay cable out from the green comms cabinet, then mount a screen beside the run.');
-    render();
-}
-
-for (const button of document.querySelectorAll                   ('[data-tool]')) {
-    button.addEventListener('click', () => changeTool(button.dataset.tool        ));
-}
-for (const button of document.querySelectorAll                   ('[data-speed]')) {
-    button.addEventListener('click', () => changeSpeed(Number(button.dataset.speed)));
-}
-
-mapCanvas.addEventListener('pointermove', event => {
-    hover = venueRenderer.tileAt(event.clientX, event.clientY);
-    render();
-});
-mapCanvas.addEventListener('pointerleave', () => { hover = null; render(); });
-mapCanvas.addEventListener('click', event => {
-    const hit = venueRenderer.tileAt(event.clientX, event.clientY);
-    if (hit) selectTile(hit, true);
-});
-mapCanvas.addEventListener('keydown', event => {
-    const start = selection || game.cabinet;
-    const moves                                   = {
-        ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
-    };
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        selectTile(start, true);
-    } else if (moves[event.key]) {
-        event.preventDefault();
-        const [dx, dy] = moves[event.key];
-        const clamp = (value        ) => Math.min(15, Math.max(0, value));
-        hover = null;
-        selectTile({ x: clamp(start.x + dx), y: clamp(start.y + dy) }, false);
-    }
-});
-document.addEventListener('keydown', event => {
-    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
-    const next = tools[Number(event.key) - 1];
-    if (next) changeTool(next);
-});
-uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
-uiElement('restart').addEventListener('click', restart);
-uiElement('help').addEventListener('click', () => helpDialog.showModal());
-uiElement('sound').addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    if (soundEnabled) {
-        audio ||= new AudioContext();
-        audio.resume().then(() => tone(330)).catch(() => {});
-    }
-    uiElement('sound').setAttribute('aria-pressed', String(soundEnabled));
-    textAt('sound', soundEnabled ? 'Sound on' : 'Sound off');
-});
-uiElement('ledger').addEventListener('click', () => {
-    textAt('ledger-total', gbp.format(game.cash) + ' available · ' + integer.format(game.impressions) + ' billable gazes');
-    uiElement('ledger-items').replaceChildren(...game.ledger.map(entry => {
-        const row = document.createElement('tr');
-        for (const value of ['M' + entry.month, entry.label, gbp.format(entry.amount)]) row.insertCell().textContent = value;
-        return row;
+  const remaining = SHIFT_SECONDS - contract.elapsed;
+  clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
+  put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
+  startButton.disabled = running || (contract.closed && !practice);
+  startButton.textContent = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
+  pauseButton.disabled = !running;
+  speedButton.setAttribute('aria-pressed',String(fast));
+  speedButton.textContent = fast ? 'Normal speed' : 'Fast forward ×4';
+  buyButton.disabled = contract.closed || contract.cash < SECOND_SCREEN_COST;
+  put('correct','Replacement ' + contract.counts.correct + ' / ' + TARGET.correct);
+  put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
+  put('wrong','Original ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
+  put('cash','Funds ' + gbp.format(contract.cash));
+  const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
+  for (const position of ['entrance','bench']         ) {
+    const fault = contract.closed ? undefined : contract.orders.find(item => item.screen === position);
+    put(position + '-now',fault?.kind === 'input' ? 'PLAYER ONLINE · DISPLAY ON WRONG INPUT' :
+      fault?.kind === 'cache' ? 'ON AIR FROM CACHE  ' + NOTICES.original :
+        'ON AIR  ' + NOTICES[contract.activeNotice(position,time)]);
+  }
+  const order = contract.closed ? undefined : contract.orders[0];
+  element('work-order').hidden = !order;
+  const name = order?.screen === 'bench' ? 'Bench player' : 'Entrance player';
+  put('fault',!order ? '' : order.kind === 'cache'
+    ? name + ' · Online. Still airing the notice approved when there was only one bench. The approval has outlived the bench.'
+    : name + ' · Online. The panel is waiting on the input reserved for the ribbon inspection. No ribbon signal is present.');
+  put('next-step',order ? 'The shift pauses for a new fault. Fix it here or resume and count the affected views.' :
+    practice ? 'Practice is off the clock. The signed report stays as filed.' :
+    contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
+    running ? 'Watch the players and public observations. New work orders pause the shift.' :
+    !tested ? 'First, test the current programme. See which bench people reach before you start the shift.' :
+    contract.elapsed === 0 ? 'Change the slots and test again, or start the shift when the programme is ready.' :
+      'Resume the shift when the displays are ready.');
+  if (contract.last.length) {
+    element('observations').replaceChildren(...contract.last.map(reaction => {
+      const item = document.createElement('li');
+      item.textContent = (reaction.screen === 'bench' ? 'Bench display · ' : 'Entrance display · ') + notices[reaction.outcome];
+      return item;
     }));
-    ledgerDialog.showModal();
-});
+  }
+  redrawMap();
+}
 
-render();
-setInterval(() => {
-    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
-    for (let n = 0; n < speed; n++) game.step();
+function showReport() {
+  running = false;
+  const {passed,checks} = contract.report();
+  put('decision',passed ? 'Contract discharged. The distinction between the benches has been established.' :
+    'Contract retained for further action. The original bench will remain available during any appeal.');
+  element('checks').replaceChildren(...checks.map(check => {
+    const row = document.createElement('li');
+    const margin = check.limit ? check.target - check.value : check.value - check.target;
+    const comparison = check.limit ? 'maximum ' : 'target ';
+    const note = margin < 0 ? Math.abs(margin) + (check.limit ? ' over limit' : ' short') :
+      margin === 0 ? 'exactly on ' + (check.limit ? 'limit' : 'target') :
+        margin + (check.limit ? ' under limit' : ' above target');
+    row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
+    return row;
+  }));
+  reportDialog.showModal();
+}
+
+element('test').addEventListener('click',() => {
+  running = false;
+  tested = true;
+  const test = contract.trial();
+  put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
+  render();
+});
+for (const button of document.querySelectorAll                   ('[data-service]')) {
+  button.addEventListener('click',() => {
+    const kind = contract.orders[0]?.kind;
+    const action = button.dataset.service                               ;
+    const resolved = contract.resolve(action);
+    put('test-result',!resolved ? 'The programme test represents the scheduled content. See the work order for the current fault.' : '');
+    put('service-feedback',resolved ? '' :
+      kind === 'cache' ? 'The input is correct. The player is running the local copy. Replace that copy.' :
+        'The player is responding. Change the panel input to see its output.');
+    if (resolved) {
+      put('test-result',kind === 'cache'
+        ? 'The current programme has replaced the authorised obsolete programme. Resume when ready.'
+        : 'Signage input restored. The ribbon inspection input has been left available. Resume when ready.');
+    }
     render();
-}, 100);
+  });
+}
+buyButton.addEventListener('click',() => {
+  if (!contract.buyScreen()) return;
+  world.screens.push(makeScreen(benchDisplay));
+  world.cables.set('9,8','conduit');
+  world.cables.set('10,8','conduit');
+  put('test-result','Bench display commissioned. Run a test to review the split.');
+  programmeUI();
+  render();
+});
+startButton.addEventListener('click',() => { running = true; render(); });
+pauseButton.addEventListener('click',() => { running = false; render(); });
+speedButton.addEventListener('click',() => { fast = !fast; render(); });
+element('again').addEventListener('click',reset);
+element('reset').addEventListener('click',reset);
+element('practice').addEventListener('click',() => {
+  practice = running = true;
+  practiceSeconds = contract.elapsed;
+  reportDialog.close();
+  render();
+});
+if (location.protocol === 'file:') element('estate-link').hidden = true;
+
+reset();
+setInterval(() => {
+  if (!running) return;
+  world.moveVisitors();
+  tenths += fast ? 4 : 1;
+  if (tenths < 10) { redrawMap(); return; }
+  tenths -= 10;
+  if (practice) {
+    practiceSeconds++;
+    contract.last = contract.sample(practiceSeconds);
+  } else {
+    const previous = contract.orders[0];
+    contract.tick();
+    if (contract.closed) showReport();
+    else if (!previous && contract.orders[0]) {
+      running = false;
+      put('service-feedback','');
+      element('work-order').hidden = false;
+      element('work-order').scrollIntoView({block:'nearest'});
+    }
+  }
+  render();
+},100);
 
 </script>
 </body>

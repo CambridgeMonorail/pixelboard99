@@ -271,7 +271,7 @@ class Simulation {
     }
   }
 
-  private moveVisitors():void {
+  moveVisitors():void {
     for (let i=0; i<this.visitors.length; i++) {
       const visitor = this.visitors[i];
       const [, end] = this.visitorRoutes.get(visitor.id)!;

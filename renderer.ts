@@ -15,7 +15,7 @@ class VenueRenderer {
     this.ctx.imageSmoothingEnabled = false;
   }
 
-  private iso(x: number, y: number): [number, number] {
+  iso(x: number, y: number): [number, number] {
     return [this.OX + (x - y) * 32, this.OY + (x + y) * 16];
   }
 
