@@ -15,12 +15,15 @@
 <main class="app">
 <div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
-<header class="heading"><div><h1>The Replacement Bench</h1><p>A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
-<div class="columns">
+<header class="heading"><div><h1>The Replacement Bench</h1><p>People collecting a shop order need somewhere to wait. Your job is to use the entrance screen to send them to the new collection seat. The old seat is still there. Its removal has been approved in principle.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
+<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01</div><div class="body">
+<p id="tutorial-instruction" role="status"></p>
+<div class="controls"><button class="btn primary" id="tutorial-action"></button><button class="btn" id="tutorial-skip">Skip induction</button></div>
+</div></section><div class="columns" style="margin-top:10px">
 <div class="panel">
   <div class="bar">Estate plan <small>PUBLIC REALM</small></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
-  <div class="metrics"><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="cash">Funds £850</span></div>
+  <div class="metrics"><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
   <div class="controls"><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
 <div class="right">
@@ -32,11 +35,11 @@
 <p id="register" class="now"></p>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
-<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="refresh-player">Replace cached programme</button><button class="btn" id="dispatch">Send engineer · £65</button></div>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
 </div>
 <p id="service-feedback" role="status"></p>
 </div></section>
-<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Direct at least 95 people to the replacement, deliver 110 paid views, and send at most 34 people to the original.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
+<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Send at least 95 customers to the new collection seat, deliver 110 paid views, and send at most 34 customers to the old seat.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
 </div>
 </div>
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
@@ -889,17 +892,19 @@ class VenueRenderer {
 
 
 
+
 const SHIFT_SECONDS = 300;
 const SLOT_SECONDS = 5;
 const TRIAL_SECONDS = 15;
 const SECOND_SCREEN_COST = 450;
 const CALLOUT_COST = 65;
 const CALLOUT_SECONDS = 12;
+const CONDUIT_SURCHARGE = 45;
 const ASSET_NAMES                                = {entrance:'RP-01 · Entrance',bench:'RP-02 · Benches'};
 const TARGET = {correct: 95, paid: 110, wrong: 34};
 const NOTICES                         = {
-  replacement: 'Replacement bench →',
-  original: 'Original bench →',
+  replacement: 'Order collection · new seat →',
+  original: 'Order collection · old seat →',
   paid: 'Paid notice · Half a Kitchen',
   safety: 'Keep route clear'
 };
@@ -921,16 +926,26 @@ function shiftTimeLabel(secondsLeft        )         {
   return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
 }
 
+function activeSlot(seconds        )         {
+  return Math.floor(Math.max(seconds, 0) / SLOT_SECONDS) % 3;
+}
+
 class BenchContract {
-  programme            = ['paid', 'original', 'safety'];
+  programme            = ['original', 'paid', 'safety'];
   benchProgramme                   = null;
   benchSignalChecked = false;
   benchCommissioned = false;
-  visit                                                 = null;
+  visit                                                              = null;
+  windowsDeferred = false;
+  rebooted = false;
+  protectedRun = false;
+  calmAdvert = false;
+  serviceCharges = 0;
   visits = 0;
   lastService = '';
   elapsed = 0;
   cash = 850;
+  attentionSeconds = 0;
   counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
   last             = [];
   orders              = [];
@@ -955,18 +970,42 @@ class BenchContract {
     return true;
   }
 
-  dispatch(screen                )          {
-    if (this.closed || this.visit || this.cash < CALLOUT_COST ||
-        !this.orders.some(item => item.screen === screen && item.kind !== 'cache')) return false;
-    this.cash -= CALLOUT_COST;
+  faultFor(screen                )                        {
+    return this.orders.find(order => order.kind === 'rodent' || order.screen === screen);
+  }
+
+  dispatch(screen                , action            )          {
+    const order = this.faultFor(screen);
+    const cost = CALLOUT_COST + (action === 'protect' ? CONDUIT_SURCHARGE : 0);
+    if (this.closed || this.visit || this.cash < cost || !order || order.kind === 'windows') return false;
+    if ((order.kind === 'spill') !== (action === 'clean')) return false;
+    this.cash -= cost;
+    this.serviceCharges += cost;
     this.visits++;
-    this.visit = {screen, arrival:this.elapsed + CALLOUT_SECONDS};
+    this.visit = {order, arrival:this.elapsed + CALLOUT_SECONDS, action};
     return true;
+  }
+
+  recoverWindows(defer         )          {
+    const order = this.orders.find(ticket => ticket.kind === 'windows');
+    if (!order || this.closed) return false;
+    this.orders = this.orders.filter(ticket => ticket !== order);
+    this.rebooted = true;
+    this.windowsDeferred ||= defer;
+    this.lastService = defer
+      ? 'Restart complete. Further restarts will be undertaken after the public has left.'
+      : 'Restart complete. A further restart has been retained on the programme of works.';
+    return true;
+  }
+
+  testCustomer()           {
+    const notice = this.programme[0];
+    return {audience:'waiting', screen:'entrance', notice, outcome:assessNotice('waiting',notice,'entrance')};
   }
 
   activeNotice(position                , seconds = this.elapsed)         {
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
-    return slots?.[Math.floor(seconds / SLOT_SECONDS) % 3] ?? 'safety';
+    return slots?.[activeSlot(seconds)] ?? 'safety';
   }
 
   sample(second        )             {
@@ -994,38 +1033,38 @@ class BenchContract {
     return counts;
   }
 
-  refresh(screen                )          {
-    if (this.closed) return false;
-    const index = this.orders.findIndex(order => order.screen === screen && order.kind === 'cache');
-    if (index < 0) return false;
-    this.orders.splice(index,1);
-    this.lastService = ASSET_NAMES[screen] + ' · Obsolete programme withdrawn. Its approval remains on file.';
-    return true;
-  }
-
   tick()       {
     if (this.closed) return;
     if (this.visit && this.elapsed + 1 >= this.visit.arrival) {
-      const {screen} = this.visit;
-      const power = this.orders.some(order => order.screen === screen && order.kind === 'power');
-      this.orders = this.orders.filter(order => order.screen !== screen || order.kind === 'cache');
-      this.lastService = ASSET_NAMES[screen] + (power
-        ? ' · Power restored. The socket has been removed from the list of things to turn off.'
-        : ' · Signage input restored. The ribbon input has been left available.');
+      const {order, action} = this.visit;
+      this.orders = this.orders.filter(ticket => ticket !== order);
+      if (action === 'protect') this.protectedRun = true;
+      this.lastService = action === 'clean'
+        ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
+        : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
+          : 'Cable patched. The animal has been advised of the revised route.';
       this.visit = null;
     }
-    if (this.elapsed === 44) this.orders.push({kind:'cache',screen:'entrance'});
-    if (this.elapsed === 144) this.orders.push({kind:'input',screen:this.benchCommissioned ? 'bench' : 'entrance'});
-    if (this.elapsed === 224) this.orders.push({kind:'power',screen:'entrance'});
-    this.last = this.sample(this.elapsed).map(reaction => {
-      const order = this.orders.find(item => item.screen === reaction.screen);
-      if (!order) return reaction;
-      if (order.kind !== 'cache') return {...reaction, outcome:'pass'};
-      return {...reaction, notice:'original', outcome:assessNotice(reaction.audience,'original',reaction.screen)};
-    });
+    if (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred)) {
+      this.orders.push({kind:'windows',screen:'entrance'});
+    }
+    if (this.elapsed === 119 || (this.elapsed === 234 && !this.protectedRun &&
+        !this.orders.some(ticket => ticket.kind === 'rodent'))) {
+      this.orders.push({kind:'rodent',screen:'entrance'});
+    }
+    const paidScreen = this.programme.includes('paid') ? 'entrance' :
+      this.benchCommissioned && this.benchProgramme?.includes('paid') ? 'bench' : null;
+    if (paidScreen && (this.elapsed === 189 || (this.elapsed === 274 && !this.calmAdvert &&
+        !this.orders.some(ticket => ticket.kind === 'spill')))) {
+      this.orders.push({kind:'spill',screen:paidScreen});
+    }
+    this.last = this.sample(this.elapsed).map(reaction =>
+      this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);
     for (const reaction of this.last) {
       this.counts[reaction.outcome]++;
-      if (reaction.outcome === 'paid') this.cash += 2;
+      if (reaction.outcome === 'paid') this.attentionSeconds += this.calmAdvert ? 2 : 4;
+      else if (reaction.outcome === 'correct' || reaction.outcome === 'wrong') this.attentionSeconds++;
+      if (reaction.outcome === 'paid') this.cash += this.calmAdvert ? 1 : 2;
     }
     this.elapsed++;
     this.closed = this.elapsed >= SHIFT_SECONDS;
@@ -1033,9 +1072,9 @@ class BenchContract {
 
   report() {
     const checks = [
-      { label: 'People directed to the replacement bench', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
+      { label: 'Customers sent to the new collection seat', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
-      { label: 'People sent to the original bench', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
+      { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
     return {passed: checks.every(check => check.met), checks};
   }
@@ -1069,6 +1108,7 @@ let running = false;
 let practice = false;
 let fast = false;
 let tested = false;
+let tutorial                                  = 'inspect';
 let inspected                       = null;
 let practiceSeconds = 0;
 let tenths = 0;
@@ -1095,6 +1135,8 @@ function reset() {
   running = practice = fast = tested = false;
   tenths = practiceSeconds = 0;
   inspected = null;
+  tutorial = 'inspect';
+  contract.last = [contract.testCustomer()];
   reportDialog.close();
   put('test-result','');
   put('service-feedback','');
@@ -1155,12 +1197,20 @@ function redrawMap() {
   for (const [index, screen] of world.screens.entries()) {
     const position = index === 0 ? 'entrance' : 'bench';
     screen.connected = index === 0 || contract.benchCommissioned;
-    screen.fault = contract.closed ? '' : contract.orders.some(item => item.screen === position && item.kind !== 'cache') ? 'Panel blank' : '';
+    screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
-  tag(entranceDisplay,'ENTRANCE DISPLAY','#b4f1cf',false);
-  tag(oldBench,'ORIGINAL','#f3b197',true);
-  tag(newBench,'REPLACEMENT','#f9db8e',true);
+  tag(entranceDisplay,'ENTRANCE DISPLAY',tutorial === 'inspect' ? '#f9db8e' : '#b4f1cf',false);
+  if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
+    const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
+    context.fillStyle = '#224cc7';
+    context.fillRect(x-9,y-18,18,10);
+    context.fillStyle = '#eee';
+    context.fillRect(x-6,y-15,10,1);
+    context.fillRect(x-6,y-12,6,1);
+  }
+  tag(oldBench,'OLD SEAT','#f3b197',true);
+  tag(newBench,'NEW SEAT','#f9db8e',true);
   if (contract.benchProgramme) tag(benchDisplay,'BENCH DISPLAY','#b4f1cf',false);
   const reaction = contract.last.find(item => item.outcome === 'correct' || item.outcome === 'wrong');
   if (reaction) {
@@ -1178,26 +1228,33 @@ function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
-  startButton.disabled = running || (contract.closed && !practice);
+  startButton.disabled = tutorial !== 'done' || running || (contract.closed && !practice);
   startButton.textContent = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
   speedButton.textContent = fast ? 'Normal speed' : 'Fast forward ×4';
   buyButton.disabled = contract.closed || contract.cash < SECOND_SCREEN_COST;
-  put('correct','Replacement ' + contract.counts.correct + ' / ' + TARGET.correct);
+  put('correct','New seat ' + contract.counts.correct + ' / ' + TARGET.correct);
   put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
-  put('wrong','Original ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
+  put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
+  put('dwell','Attention ' + contract.attentionSeconds + ' s');
+  element('opening').hidden = tutorial === 'done';
+  put('tutorial-instruction',tutorial === 'inspect' ? 'A shopper followed the sign and sat on the old seat. Please inspect the sign.' :
+    tutorial === 'edit' ? 'The screen points to the old seat. In Entrance slot 1, choose Order collection · new seat. Then test on the next customer.' :
+    'The customer is waiting at the new collection seat. Half a Kitchen requests its paid slot. Share the entrance display or install and commission a second player.');
+  put('tutorial-action',tutorial === 'inspect' ? 'Inspect entrance display' :
+    tutorial === 'edit' ? 'Test on the next customer' : 'Continue to shift controls');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench']         ) {
-    const fault = contract.closed ? undefined : contract.orders.find(item => item.screen === position);
-    put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'power' ? 'PLAYER OFFLINE · NO HEARTBEAT' : fault?.kind === 'input' ? 'PLAYER ONLINE · DISPLAY ON WRONG INPUT' :
-      fault?.kind === 'cache' ? 'ON AIR FROM CACHE  ' + NOTICES.original :
+    const fault = contract.closed ? undefined : contract.faultFor(position);
+    put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'windows' ? 'WINDOWS · BLUE SCREEN' : fault?.kind === 'rodent' ? 'NETWORK LINK LOST · STANDBY NOTICE' :
+      fault?.kind === 'spill' ? 'PLAYER ONLINE · PANEL OBSCURED' :
         'ON AIR  ' + NOTICES[contract.activeNotice(position,time)]);
   }
-  const order = contract.closed ? undefined : contract.orders.find(item => item.screen === inspected);
+  const order = contract.closed ? undefined : inspected ? contract.faultFor(inspected) : undefined;
   const assetState = (position               ) => {
-    const fault = contract.orders.find(item => item.screen === position);
+    const fault = contract.faultFor(position);
     if (position === 'bench' && !contract.benchProgramme) return 'not installed';
     if (position === 'bench' && !contract.benchCommissioned) return 'awaiting commissioning';
     return fault && !contract.closed ? 'attention required' : 'on air';
@@ -1208,17 +1265,21 @@ function render() {
   element('work-order').hidden = !inspected;
   element('check-signal').hidden = !installing || contract.benchSignalChecked;
   element('commission').hidden = !installing || !contract.benchSignalChecked;
-  element('refresh-player').hidden = order?.kind !== 'cache';
-  const dispatch = element                   ('dispatch');
-  dispatch.hidden = !order || order.kind === 'cache';
-  dispatch.disabled = Boolean(contract.visit) || contract.cash < CALLOUT_COST;
+  for (const id of ['reboot','defer','patch','protect','clean','calm']) {
+    const button = element                   (id);
+    button.hidden = order?.kind !== (id === 'reboot' || id === 'defer' ? 'windows' :
+      id === 'patch' || id === 'protect' ? 'rodent' : 'spill');
+    button.disabled = id === 'calm' ? contract.calmAdvert :
+      ['patch','protect','clean'].includes(id) &&
+        (Boolean(contract.visit) || contract.cash < CALLOUT_COST + (id === 'protect' ? CONDUIT_SURCHARGE : 0));
+  }
   put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
-    ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. No acceptance check on file. Check the player and panel signal.'
-    : order?.kind === 'cache' ? 'Heartbeat present. The panel is airing the notice approved when there was only one bench.'
-    : order?.kind === 'power' ? 'No heartbeat. The caretaker turned off the socket marked Switch Off After The Meeting. The meeting was last Tuesday.'
-    : order?.kind === 'input' ? 'Heartbeat present. Panel photograph shows the ribbon inspection input. No ribbon signal is present.'
+    ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. Check the player and panel signal.'
+    : order?.kind === 'windows' ? 'Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
+    : order?.kind === 'rodent' ? 'Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
+    : order?.kind === 'spill' ? 'Heartbeat present. Preview clear. A customer has returned the promotional film to the screen.'
     : 'Heartbeat present. Panel showing the scheduled programme.'));
-  if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.screen] + ' · Engineer en route. '
+  if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
   else put('service-feedback',contract.lastService);
   put('next-step',contract.orders.length && !contract.closed ? 'Inspect the player marked attention required. The clock advances only while the shift runs.' :
@@ -1240,7 +1301,7 @@ function render() {
 function showReport() {
   running = false;
   const {passed,checks} = contract.report();
-  put('decision',passed ? 'Contract discharged. The distinction between the benches has been established.' :
+  put('decision',passed ? 'Contract discharged. The collection queue is now seated in the approved location.' :
     'Contract retained for further action. The original bench will remain available during any appeal.');
   element('checks').replaceChildren(...checks.map(check => {
     const row = document.createElement('li');
@@ -1253,8 +1314,10 @@ function showReport() {
     return row;
   }));
   const visits = document.createElement('li');
-  visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.visits * CALLOUT_COST) + ' charged.';
-  element('checks').append(visits);
+  visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
+  const attention = document.createElement('li');
+  attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
+  element('checks').append(visits,attention);
   reportDialog.showModal();
 }
 
@@ -1277,12 +1340,33 @@ plan.addEventListener('click', event => {
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
 element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
-element('refresh-player').addEventListener('click', () => {
-  if (inspected) contract.refresh(inspected);
+element('tutorial-action').addEventListener('click', () => {
+  if (tutorial === 'inspect') {
+    inspected = 'entrance';
+    tutorial = 'edit';
+    render();
+    element('entrance').querySelector('select')?.focus();
+    return;
+  }
+  if (tutorial === 'edit') {
+    const reaction = contract.testCustomer();
+    contract.last = [reaction];
+    if (reaction.outcome === 'correct') tutorial = 'choose';
+    put('test-result',reaction.outcome === 'correct' ? 'The next customer reached the replacement bench.' : 'The next customer still has no direction to the replacement bench. Amend Entrance slot 1.');
+  } else tutorial = 'done';
   render();
 });
-element('dispatch').addEventListener('click', () => {
-  if (inspected) contract.dispatch(inspected);
+element('tutorial-skip').addEventListener('click', () => { tutorial = 'done'; render(); });
+for (const id of ['reboot','defer']) element(id).addEventListener('click', () => {
+  contract.recoverWindows(id === 'defer'); render();
+});
+for (const action of ['patch','protect','clean']         ) element(action).addEventListener('click', () => {
+  if (inspected) contract.dispatch(inspected,action);
+  render();
+});
+element('calm').addEventListener('click', () => {
+  contract.calmAdvert = true;
+  contract.lastService = 'Calmer film approved. The kitchen will now be approached at walking pace.';
   render();
 });
 buyButton.addEventListener('click',() => {

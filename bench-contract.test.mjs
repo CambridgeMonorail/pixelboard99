@@ -5,8 +5,8 @@ import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
 const script = readFileSync(new URL('bench-contract.ts', import.meta.url), 'utf8');
-const { BenchContract, assessNotice, shiftTimeLabel, SHIFT_SECONDS } = runInNewContext(
-  stripTypeScriptTypes(script) + '\n;({ BenchContract, assessNotice, shiftTimeLabel, SHIFT_SECONDS });'
+const { BenchContract, assessNotice, shiftTimeLabel, activeSlot, SHIFT_SECONDS } = runInNewContext(
+  stripTypeScriptTypes(script) + '\n;({ BenchContract, assessNotice, shiftTimeLabel, activeSlot, SHIFT_SECONDS });'
 );
 
 test('notices follow the audience and placement rules', () => {
@@ -28,8 +28,12 @@ function finish(contract) {
   for (let s = 0; s < SHIFT_SECONDS; s++) {
     contract.tick();
     for (const order of contract.orders) {
-      if (order.kind === 'cache') contract.refresh(order.screen);
-      else contract.dispatch(order.screen);
+      if (order.kind === 'windows') contract.recoverWindows(true);
+      else if (order.kind === 'rodent') contract.dispatch(order.screen,'protect');
+      else {
+        contract.calmAdvert = true;
+        contract.dispatch(order.screen,'clean');
+      }
     }
   }
   return contract.report();
@@ -69,26 +73,37 @@ test('the shift clock clamps and pads the display', () => {
   assert.deepEqual([300, 61, 9.9, -1].map(shiftTimeLabel), ['05:00','01:01','00:09','00:00']);
 });
 
-test('cache and input faults require different actions and affect the programme', () => {
+test('opening customer and playlist slots respond without consuming contract time', () => {
   const contract = new BenchContract();
-  contract.programme = ['replacement','replacement','replacement'];
+  assert.equal(contract.testCustomer().outcome,'wrong');
+  contract.programme[0] = 'replacement';
+  assert.equal(contract.testCustomer().outcome,'correct');
+  assert.equal(contract.elapsed,0);
+  assert.deepEqual([-1,0,4.9,5,10,15].map(activeSlot),[0,0,0,1,2,0]);
+});
+
+test('three faults demand separate responses and affect the correct assets', () => {
+  const contract = new BenchContract();
+  contract.buyScreen();
+  contract.checkBenchSignal();
+  contract.commissionBench();
   for (let s=0; s<45; s++) contract.tick();
-  assert.equal(contract.orders[0].kind,'cache');
-  assert(contract.last.some(view => view.outcome === 'wrong'));
-  assert.equal(contract.refresh('bench'),false);
-  assert.equal(contract.refresh('entrance'),true);
-  for (let s=45; s<145; s++) contract.tick();
-  assert.equal(contract.orders[0].kind,'input');
-  assert(contract.last.every(view => view.outcome === 'pass'));
-  assert.equal(contract.refresh('entrance'),false);
-  assert.equal(contract.dispatch('bench'),false);
-  const before = contract.cash;
-  assert.equal(contract.dispatch('entrance'),true);
-  assert.equal(contract.dispatch('entrance'),false);
-  assert.equal(contract.cash,before-65);
-  for (let s=0; s<11; s++) contract.tick();
-  assert.equal(contract.orders.length,1);
-  contract.tick();
-  assert.equal(contract.orders.length,0);
-  assert.equal(contract.visits,1);
+  assert.equal(contract.faultFor('entrance').kind,'windows');
+  assert.equal(contract.faultFor('bench'),undefined);
+  assert.equal(contract.dispatch('entrance','patch'),false);
+  assert.equal(contract.recoverWindows(true),true);
+  for (let s=45; s<120; s++) contract.tick();
+  assert.equal(contract.faultFor('entrance').kind,'rodent');
+  assert.equal(contract.faultFor('bench').kind,'rodent');
+  assert.equal(contract.dispatch('bench','clean'),false);
+  assert.equal(contract.dispatch('entrance','protect'),true);
+  assert.equal(contract.serviceCharges,110);
+  for (let s=120; s<132; s++) contract.tick();
+  assert.equal(contract.faultFor('bench'),undefined);
+  assert.equal(contract.protectedRun,true);
+  for (let s=132; s<190; s++) contract.tick();
+  assert.equal(contract.faultFor('entrance').kind,'spill');
+  assert.equal(contract.faultFor('bench'),undefined);
+  assert.equal(contract.dispatch('entrance','clean'),true);
+  assert.equal(contract.serviceCharges,175);
 });

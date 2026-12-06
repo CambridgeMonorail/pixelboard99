@@ -4,7 +4,8 @@ type ScreenPosition = 'entrance' | 'bench';
 type Outcome = 'correct' | 'wrong' | 'paid' | 'pass';
 type Reaction = {audience: Audience; screen: ScreenPosition; notice: Notice; outcome: Outcome};
 type Programme = [Notice, Notice, Notice];
-type WorkOrder = {kind:'cache'|'input'|'power'; screen:ScreenPosition};
+type WorkOrder = {kind:'windows'|'rodent'|'spill'; screen:ScreenPosition};
+type SiteAction = 'patch'|'protect'|'clean';
 
 const SHIFT_SECONDS = 300;
 const SLOT_SECONDS = 5;
@@ -12,11 +13,12 @@ const TRIAL_SECONDS = 15;
 const SECOND_SCREEN_COST = 450;
 const CALLOUT_COST = 65;
 const CALLOUT_SECONDS = 12;
+const CONDUIT_SURCHARGE = 45;
 const ASSET_NAMES: Record<ScreenPosition,string> = {entrance:'RP-01 · Entrance',bench:'RP-02 · Benches'};
 const TARGET = {correct: 95, paid: 110, wrong: 34};
 const NOTICES: Record<Notice, string> = {
-  replacement: 'Replacement bench →',
-  original: 'Original bench →',
+  replacement: 'Order collection · new seat →',
+  original: 'Order collection · old seat →',
   paid: 'Paid notice · Half a Kitchen',
   safety: 'Keep route clear'
 };
@@ -38,16 +40,26 @@ function shiftTimeLabel(secondsLeft: number): string {
   return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
 }
 
+function activeSlot(seconds: number): number {
+  return Math.floor(Math.max(seconds, 0) / SLOT_SECONDS) % 3;
+}
+
 class BenchContract {
-  programme: Programme = ['paid', 'original', 'safety'];
+  programme: Programme = ['original', 'paid', 'safety'];
   benchProgramme: Programme | null = null;
   benchSignalChecked = false;
   benchCommissioned = false;
-  visit: {screen:ScreenPosition; arrival:number} | null = null;
+  visit: {order:WorkOrder; arrival:number; action:SiteAction} | null = null;
+  windowsDeferred = false;
+  rebooted = false;
+  protectedRun = false;
+  calmAdvert = false;
+  serviceCharges = 0;
   visits = 0;
   lastService = '';
   elapsed = 0;
   cash = 850;
+  attentionSeconds = 0;
   counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
   last: Reaction[] = [];
   orders: WorkOrder[] = [];
@@ -72,18 +84,42 @@ class BenchContract {
     return true;
   }
 
-  dispatch(screen: ScreenPosition): boolean {
-    if (this.closed || this.visit || this.cash < CALLOUT_COST ||
-        !this.orders.some(item => item.screen === screen && item.kind !== 'cache')) return false;
-    this.cash -= CALLOUT_COST;
+  faultFor(screen: ScreenPosition): WorkOrder | undefined {
+    return this.orders.find(order => order.kind === 'rodent' || order.screen === screen);
+  }
+
+  dispatch(screen: ScreenPosition, action: SiteAction): boolean {
+    const order = this.faultFor(screen);
+    const cost = CALLOUT_COST + (action === 'protect' ? CONDUIT_SURCHARGE : 0);
+    if (this.closed || this.visit || this.cash < cost || !order || order.kind === 'windows') return false;
+    if ((order.kind === 'spill') !== (action === 'clean')) return false;
+    this.cash -= cost;
+    this.serviceCharges += cost;
     this.visits++;
-    this.visit = {screen, arrival:this.elapsed + CALLOUT_SECONDS};
+    this.visit = {order, arrival:this.elapsed + CALLOUT_SECONDS, action};
     return true;
+  }
+
+  recoverWindows(defer: boolean): boolean {
+    const order = this.orders.find(ticket => ticket.kind === 'windows');
+    if (!order || this.closed) return false;
+    this.orders = this.orders.filter(ticket => ticket !== order);
+    this.rebooted = true;
+    this.windowsDeferred ||= defer;
+    this.lastService = defer
+      ? 'Restart complete. Further restarts will be undertaken after the public has left.'
+      : 'Restart complete. A further restart has been retained on the programme of works.';
+    return true;
+  }
+
+  testCustomer(): Reaction {
+    const notice = this.programme[0];
+    return {audience:'waiting', screen:'entrance', notice, outcome:assessNotice('waiting',notice,'entrance')};
   }
 
   activeNotice(position: ScreenPosition, seconds = this.elapsed): Notice {
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
-    return slots?.[Math.floor(seconds / SLOT_SECONDS) % 3] ?? 'safety';
+    return slots?.[activeSlot(seconds)] ?? 'safety';
   }
 
   sample(second: number): Reaction[] {
@@ -111,38 +147,38 @@ class BenchContract {
     return counts;
   }
 
-  refresh(screen: ScreenPosition): boolean {
-    if (this.closed) return false;
-    const index = this.orders.findIndex(order => order.screen === screen && order.kind === 'cache');
-    if (index < 0) return false;
-    this.orders.splice(index,1);
-    this.lastService = ASSET_NAMES[screen] + ' · Obsolete programme withdrawn. Its approval remains on file.';
-    return true;
-  }
-
   tick(): void {
     if (this.closed) return;
     if (this.visit && this.elapsed + 1 >= this.visit.arrival) {
-      const {screen} = this.visit;
-      const power = this.orders.some(order => order.screen === screen && order.kind === 'power');
-      this.orders = this.orders.filter(order => order.screen !== screen || order.kind === 'cache');
-      this.lastService = ASSET_NAMES[screen] + (power
-        ? ' · Power restored. The socket has been removed from the list of things to turn off.'
-        : ' · Signage input restored. The ribbon input has been left available.');
+      const {order, action} = this.visit;
+      this.orders = this.orders.filter(ticket => ticket !== order);
+      if (action === 'protect') this.protectedRun = true;
+      this.lastService = action === 'clean'
+        ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
+        : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
+          : 'Cable patched. The animal has been advised of the revised route.';
       this.visit = null;
     }
-    if (this.elapsed === 44) this.orders.push({kind:'cache',screen:'entrance'});
-    if (this.elapsed === 144) this.orders.push({kind:'input',screen:this.benchCommissioned ? 'bench' : 'entrance'});
-    if (this.elapsed === 224) this.orders.push({kind:'power',screen:'entrance'});
-    this.last = this.sample(this.elapsed).map(reaction => {
-      const order = this.orders.find(item => item.screen === reaction.screen);
-      if (!order) return reaction;
-      if (order.kind !== 'cache') return {...reaction, outcome:'pass'};
-      return {...reaction, notice:'original', outcome:assessNotice(reaction.audience,'original',reaction.screen)};
-    });
+    if (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred)) {
+      this.orders.push({kind:'windows',screen:'entrance'});
+    }
+    if (this.elapsed === 119 || (this.elapsed === 234 && !this.protectedRun &&
+        !this.orders.some(ticket => ticket.kind === 'rodent'))) {
+      this.orders.push({kind:'rodent',screen:'entrance'});
+    }
+    const paidScreen = this.programme.includes('paid') ? 'entrance' :
+      this.benchCommissioned && this.benchProgramme?.includes('paid') ? 'bench' : null;
+    if (paidScreen && (this.elapsed === 189 || (this.elapsed === 274 && !this.calmAdvert &&
+        !this.orders.some(ticket => ticket.kind === 'spill')))) {
+      this.orders.push({kind:'spill',screen:paidScreen});
+    }
+    this.last = this.sample(this.elapsed).map(reaction =>
+      this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);
     for (const reaction of this.last) {
       this.counts[reaction.outcome]++;
-      if (reaction.outcome === 'paid') this.cash += 2;
+      if (reaction.outcome === 'paid') this.attentionSeconds += this.calmAdvert ? 2 : 4;
+      else if (reaction.outcome === 'correct' || reaction.outcome === 'wrong') this.attentionSeconds++;
+      if (reaction.outcome === 'paid') this.cash += this.calmAdvert ? 1 : 2;
     }
     this.elapsed++;
     this.closed = this.elapsed >= SHIFT_SECONDS;
@@ -150,9 +186,9 @@ class BenchContract {
 
   report() {
     const checks = [
-      { label: 'People directed to the replacement bench', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
+      { label: 'Customers sent to the new collection seat', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
-      { label: 'People sent to the original bench', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
+      { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
     return {passed: checks.every(check => check.met), checks};
   }

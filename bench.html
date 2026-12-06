@@ -15,12 +15,15 @@
 <main class="app">
 <div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
-<header class="heading"><div><h1>The Replacement Bench</h1><p>A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
-<div class="columns">
+<header class="heading"><div><h1>The Replacement Bench</h1><p>People collecting a shop order need somewhere to wait. Your job is to use the entrance screen to send them to the new collection seat. The old seat is still there. Its removal has been approved in principle.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
+<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01</div><div class="body">
+<p id="tutorial-instruction" role="status"></p>
+<div class="controls"><button class="btn primary" id="tutorial-action"></button><button class="btn" id="tutorial-skip">Skip induction</button></div>
+</div></section><div class="columns" style="margin-top:10px">
 <div class="panel">
   <div class="bar">Estate plan <small>PUBLIC REALM</small></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
-  <div class="metrics"><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="cash">Funds £850</span></div>
+  <div class="metrics"><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
   <div class="controls"><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
 <div class="right">
@@ -32,11 +35,11 @@
 <p id="register" class="now"></p>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
-<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="refresh-player">Replace cached programme</button><button class="btn" id="dispatch">Send engineer · £65</button></div>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
 </div>
 <p id="service-feedback" role="status"></p>
 </div></section>
-<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Direct at least 95 people to the replacement, deliver 110 paid views, and send at most 34 people to the original.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
+<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Send at least 95 customers to the new collection seat, deliver 110 paid views, and send at most 34 customers to the old seat.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
 </div>
 </div>
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
