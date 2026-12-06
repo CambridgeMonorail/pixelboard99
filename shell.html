@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelBoard 99 · Display Operations</title>
+<style>
+:root{color-scheme:light;--ink:#202526;--paper:#d0cec1;--light:#f5f0dd;--shadow:#67695e;--blue:#18376a;--navy:#101e39;--teal:#9af0cd;--charcoal:#121e1b}
+*{box-sizing:border-box}body{margin:0;background:#233731;color:var(--ink);font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;color:#696b61}button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #e59c34;outline-offset:2px}
+.desktop{max-width:1520px;margin:0 auto;padding:20px}.system{background:var(--paper);border:2px solid;border-color:var(--light) #555b51 #555b51 var(--light);box-shadow:5px 6px 0 #14221b}
+.system-title,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff8dd;background:linear-gradient(90deg,#132e60,#26518a);padding:7px 10px}
+.system-title{margin:2px;font-weight:700;letter-spacing:.04em}.system-title span:last-child,.bar small{font:11px ui-monospace,monospace;color:#d3e2ff}.mark{background:#f2cf70;color:#152743;display:inline-block;padding:2px 6px;margin-right:8px}
+.workspace{padding:13px}.mast{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:2px 0 14px}.mast h1{font:900 clamp(29px,4vw,52px)/.95 Impact,"Arial Black",sans-serif;letter-spacing:.015em;margin:0;color:#1b3130}.mast h1 em{color:#465c47;font-style:normal}.mast p{margin:6px 0 0;color:#425044}.clock-control{display:flex;align-items:center;gap:5px}.clock-control span{color:#2b3a30;font:700 12px ui-monospace,monospace;margin-right:5px;white-space:nowrap}
+.btn,.picker{background:#dcdbcc;border:2px solid;border-color:#fbf7e5 #6e7469 #6e7469 #fbf7e5;min-height:34px;padding:5px 9px}.btn[aria-pressed=true],.btn:active{border-color:#697265 #faf5df #faf5df #697265;background:#b3c0a7}.primary{background:#f0d380}.tools{display:flex;flex-wrap:wrap;gap:5px;border-block:1px solid #7f8473;padding:8px 0;margin-bottom:10px}.tool{min-width:92px;font-size:12px;font-weight:700}.tool b{color:#2c5b4e;margin-right:4px}.separator{width:1px;background:#777e6f;margin:2px 5px}.selects{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.selects label{font-size:12px}.picker{max-width:100%;min-height:33px}.hidden,[hidden]{display:none!important}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:10px;align-items:start}.window{border:2px solid;border-color:#f7f2e4 #777b6d #777b6d #f7f2e4;background:#c5c8b7;min-width:0}.bar{font-size:12px;font-weight:700;padding:6px 8px}.canvas-wrap{background:#14281e;border:3px inset #949f86;position:relative;margin:5px;overflow:hidden}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}.legend{display:flex;flex-wrap:wrap;gap:9px 14px;padding:6px 9px;color:#364139;font:11px ui-monospace,monospace}.legend i{display:inline-block;width:8px;height:8px;margin-right:4px;background:var(--chip);outline:1px solid #4a5144}.notice{margin:0;min-height:34px;border-top:1px solid #87927e;padding:8px 9px;background:#e2e2d0;font-size:12px}.notice[data-error=true]{background:#f2d0b1;color:#67271f}
+.side{display:grid;gap:9px}.console{background:#172924;color:#aef0d6;margin:6px;padding:8px 9px;font:12px/1.5 ui-monospace,monospace;border:2px inset #9caa94}.console dl{display:grid;grid-template-columns:1fr auto;gap:4px 9px;margin:0}.console dd{margin:0;text-align:right;color:#fff1bd}.objective,.pane{padding:9px 10px;font-size:12px;line-height:1.45}.objective strong{display:block;margin-bottom:3px}.progress{display:block;width:100%;height:10px;margin-top:7px;accent-color:#5a8f68}.pane p{margin:0 0 6px}.pane .btn{min-height:29px}.row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.row select{flex:1}.notes{margin:0;padding:8px 10px 8px 25px;font-size:12px;line-height:1.4;max-height:150px;overflow:auto}.notes li+li{margin-top:5px}.foot{padding:9px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#39473c;font-size:11px}
+dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b #fff8e1;padding:0;width:min(510px,calc(100% - 30px));color:var(--ink);box-shadow:6px 7px #1c302a}dialog::backdrop{background:#0e251ccc}.dialog-body{padding:12px}.dialog-body p{margin:0 0 10px}.ledger-list{max-height:300px;overflow:auto}.ledger-list table{width:100%;border-collapse:collapse;font-size:12px}.ledger-list td{padding:5px;border-bottom:1px solid #b3baaa}.ledger-list td:last-child{text-align:right}
+@media(max-width:800px){.desktop{padding:8px}.workspace{padding:8px}.columns{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .window:last-child{grid-column:1/-1}.mast{align-items:start;flex-direction:column}.clock-control{flex-wrap:wrap}}@media(max-width:440px){.side{grid-template-columns:1fr}.tools{gap:4px}.tool{min-width:unset}}
+</style>
+</head>
+<body>
+<div class="desktop"><main class="system">
+<header class="system-title"><span><b class="mark">PB</b>PIXELBOARD SYSTEMS LTD.</span><span>DISPLAY OPERATIONS / 1999</span></header>
+<div class="workspace">
+<header class="mast"><div><h1>PIXELBOARD <em>99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
+<nav class="tools" aria-label="Venue tools">
+<button class="btn tool" data-tool="inspect" aria-pressed="true"><b>1</b> Inspect</button>
+<button class="btn tool" data-tool="screen" aria-pressed="false"><b>2</b> Build screen</button>
+<button class="btn tool" data-tool="cable" aria-pressed="false"><b>3</b> Lay cable</button>
+<button class="btn tool" data-tool="repair" aria-pressed="false"><b>4</b> Repair</button>
+<button class="btn tool" data-tool="remove" aria-pressed="false"><b>5</b> Remove</button>
+<span class="separator" aria-hidden="true"></span>
+<button id="hire" class="btn tool">Hire engineer</button><button id="ledger" class="btn tool">Ledger</button>
+<div id="screen-options" class="selects" hidden><label for="display">Display</label><select id="display" class="picker"></select><label for="player">Player</label><select id="player" class="picker"></select></div>
+<div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
+</nav>
+<div class="columns">
+<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Romsey Retail Park</span><small>ESTATE PLAN</small></div><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Trunking</span><span><i style="--chip:#83dec0"></i>Conduit / Online</span><span><i style="--chip:#a76047"></i>Fault</span><span id="coordinate">Tile —</span></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p></section>
+<aside class="side" aria-label="Operations">
+<section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt>Available funds</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong>Contract terms</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
+<section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
+<section class="window"><div class="bar">Incident register</div><ol class="notes" id="incidents"></ol></section>
+</aside>
+</div>
+<footer class="foot"><div><label for="scenario">Estate file </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">New contract</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
+</div>
+</main></div>
+<dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
+<dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
+<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="" download="pixelboard99.html">Download a standalone copy</a></p></div></dialog>
+<script>
+/* PIXELBOARD_SOURCES */
+</script>
+</body>
+</html>
