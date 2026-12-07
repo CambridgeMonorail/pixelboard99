@@ -33,6 +33,8 @@ test('ignoring the earlier entrance arrivals puts them on the old platform', () 
   const station = new StationContract();
   station.publish('concourse');
   while (station.elapsed < 4) station.tick();
+  assert.equal(station.missed,0);
+  while (station.elapsed < 7) station.tick();
   assert.equal(station.missed,2);
   assert.equal(station.directed,0);
   assert.equal(station.refunded,20);
@@ -76,12 +78,11 @@ test('an uncorrected junction sends people to the previous platform even after a
   while (!station.closed) station.tick();
   station.nextDeparture();
   station.publish('entrance');
-  while (station.elapsed < 4) station.tick();
-  assert.equal(station.missed,2);
+  while (station.elapsed < 5) station.tick();
+  assert.equal(station.missed,1);
   assert(station.switchOffJunction());
   assert(!station.junctionOn);
   assert(station.updateJunction());
-  station.tick();
-  station.tick();
+  while (station.elapsed < 9) station.tick();
   assert.equal(station.directed,1);
 });

@@ -1,5 +1,9 @@
 type StationBoard = 'entrance' | 'concourse';
 type Platform = 1|2;
+type StationPassenger = {
+  board:StationBoard; platform:Platform; entered:number; reached:boolean; place:number;
+};
+const STATION_WALK_SECONDS = 3;
 type Departure = {
   train:string; platform:Platform; advertSeconds:number; refund:number;
   arrivals:readonly [number, StationBoard][];
@@ -32,7 +36,8 @@ class StationContract {
   boards: Record<StationBoard,Platform> = {entrance:1,concourse:1};
   advertInterrupted = false;
   junction: {platform:Platform; readyAt:number; on:boolean}|null = null;
-  last: {board:StationBoard; platform:Platform}|null = null;
+  passengers: StationPassenger[] = [];
+  last: StationPassenger|null = null;
 
   get departure() { return DEPARTURES[this.round]; }
   get closed() { return this.elapsed >= STATION_DURATION; }
@@ -77,6 +82,7 @@ class StationContract {
     this.round++;
     this.elapsed = this.directed = this.missed = 0;
     this.last = null;
+    this.passengers = [];
     this.advertInterrupted = false;
     if (this.junction) this.junction.readyAt = 0;
     return true;
@@ -89,11 +95,22 @@ class StationContract {
     const arrival = this.departure.arrivals.find(([second]) => second === this.elapsed);
     if (arrival) {
       const [,board] = arrival;
-      const initial = board === 'concourse' && this.advertOn ? (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
-      // The junction is the last decision point for both routes.
-      const platform = this.junctionOn && this.junction ? this.junction.platform : initial;
-      this.last = {board,platform};
-      if (platform === this.departure.platform) this.directed++;
+      const initial = board === 'concourse' && this.advertOn ?
+        (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
+      this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0});
+    }
+    for (const passenger of this.passengers) {
+      if (passenger.reached) continue;
+      const walking = this.elapsed - passenger.entered;
+      if (walking === 1) {
+        if (this.junctionOn && this.junction) passenger.platform = this.junction.platform;
+        passenger.place = this.passengers.filter(other =>
+          other !== passenger && other.entered < passenger.entered && other.platform === passenger.platform).length;
+      }
+      if (walking < STATION_WALK_SECONDS) continue;
+      passenger.reached = true;
+      this.last = passenger;
+      if (passenger.platform === this.departure.platform) this.directed++;
       else this.missed++;
     }
     if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,

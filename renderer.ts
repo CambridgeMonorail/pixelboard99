@@ -190,7 +190,7 @@ class VenueRenderer {
     c.fillRect(cx - 3, cy - 2, 6, 4);
   }
 
-  private drawVisitor(cx: number, cy: number, dx: number, dy: number, jacket: string) {
+  drawVisitor(cx: number, cy: number, dx: number, dy: number, jacket: string) {
     const c = this.ctx;
     // Shadow
     c.fillStyle = 'rgba(20,30,20,0.35)';

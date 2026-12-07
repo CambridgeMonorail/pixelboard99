@@ -1,0 +1,123 @@
+const STATION_MAP = {
+  entrance:{x:7,y:3.6},
+  concourse:{x:10,y:4},
+  junction:{x:8.5,y:6.3},
+  platforms:{1:{x:7,y:9},2:{x:10,y:9}}
+} as const;
+
+class StationMap {
+  private readonly context:CanvasRenderingContext2D;
+  private readonly scenery:HTMLCanvasElement;
+
+  private readonly renderer:VenueRenderer;
+  private readonly canvas:HTMLCanvasElement;
+
+  constructor(renderer:VenueRenderer,canvas:HTMLCanvasElement) {
+    this.renderer = renderer;
+    this.canvas = canvas;
+    this.context = canvas.getContext('2d')!;
+    this.drawScenery();
+    this.scenery = document.createElement('canvas');
+    this.scenery.width = canvas.width;
+    this.scenery.height = canvas.height;
+    this.scenery.getContext('2d')!.drawImage(canvas,0,0);
+  }
+
+  private surface(x:number,y:number,w:number,d:number,colour:string,lift = 0) {
+    const c = this.context;
+    c.beginPath();
+    for (const [i,[gx,gy]] of [[x,y],[x+w,y],[x+w,y+d],[x,y+d]].entries()) {
+      const [px,py] = this.renderer.iso(gx,gy);
+      if (i) c.lineTo(px,py-lift);
+      else c.moveTo(px,py-lift);
+    }
+    c.closePath();
+    c.fillStyle = colour;
+    c.fill();
+  }
+
+  private wall(x1:number,y1:number,x2:number,y2:number,height:number,colour:string) {
+    const c = this.context;
+    const [ax,ay] = this.renderer.iso(x1,y1);
+    const [bx,by] = this.renderer.iso(x2,y2);
+    c.beginPath();
+    c.moveTo(ax,ay);
+    c.lineTo(bx,by);
+    c.lineTo(bx,by-height);
+    c.lineTo(ax,ay-height);
+    c.closePath();
+    c.fillStyle = colour;
+    c.fill();
+  }
+
+  private label(point:Point,text:string,active = false,offset = 17) {
+    const [x,y] = this.renderer.iso(point.x,point.y);
+    const c = this.context;
+    c.font = 'bold 17px monospace';
+    const w = c.measureText(text).width;
+    c.fillStyle = active ? '#efd182' : '#203930';
+    c.fillRect(x-w/2-5,y-offset-15,w+10,21);
+    c.fillStyle = active ? '#203930' : '#fff4cf';
+    c.textAlign = 'center';
+    c.fillText(text,x,y-offset);
+  }
+
+  private drawScenery() {
+    this.context.fillStyle = '#182c25';
+    this.context.fillRect(0,0,this.canvas.width,this.canvas.height);
+    this.surface(3,0,12,15,'#40554b');
+    this.surface(4,1,10,14,'#62655b');
+    for (const rail of [5.7,11.25]) {
+      this.surface(rail-.3,.8,1.15,14,'#3a3934');
+      for (let y=1;y<15;y+=.48) this.surface(rail-.24,y,1,.12,'#8c7d63');
+      for (const beam of [rail,rail+.53]) this.surface(beam,.8,.075,14.1,'#c3bead');
+    }
+    this.surface(6.65,1.1,4.5,13.65,'#a9a698',5);
+    for (let y=1.25;y<14.5;y+=.7) this.surface(6.7,y,4.4,.035,'#8e8d80',5);
+    for (const edge of [6.74,10.99]) this.surface(edge,2.8,.09,11.8,'#f2ce73',5);
+    this.wall(7.35,2.55,10.45,2.55,42,'#916d53');
+    this.wall(10.45,1.2,10.45,2.55,42,'#694e3e');
+    this.surface(7.3,1.12,3.2,1.51,'#594c43',42);
+    this.label({x:8.9,y:1.9},'TICKET HALL',false,49);
+    // Benches and the trolley bay leave the two walking routes unobstructed.
+    for (const y of [10.9,12.9]) this.surface(8.25,y,1.3,.27,'#624b36',9);
+    this.surface(8.1,5.1,1.6,.08,'#f7dda3',4);
+    this.label({x:8.55,y:12.15},'QUEUE THIS SIDE',false,5);
+  }
+
+  draw(station:StationContract,time:number) {
+    this.context.drawImage(this.scenery,0,0);
+    if (!station.closed) {
+      const track = station.departure.platform === 1 ? 5.6 : 11.2;
+      for (const y of [6.5,9.55,12.6]) {
+        this.wall(track+.84,y,track+.84,y+2.85,28,'#9d4839');
+        this.wall(track,y+2.85,track+.84,y+2.85,28,'#6e3530');
+        this.surface(track,y,.84,2.85,'#d3bd93',28);
+        for (let pane=0; pane<4; pane++) {
+          const [x,py] = this.renderer.iso(track+.84,y+.33+pane*.61);
+          this.context.fillStyle = '#384b51';
+          this.context.fillRect(x-4,py-21,8,5);
+        }
+      }
+    }
+    const map = STATION_MAP;
+    for (const passenger of station.passengers) {
+      const step = Math.min(STATION_WALK_SECONDS,Math.max(0,time-passenger.entered));
+      const firstLeg = step < 1;
+      const end = map.platforms[passenger.platform];
+      const queue = {x:end.x+(passenger.place%2)*.20,y:end.y+Math.floor(passenger.place/2)*.35};
+      const start = firstLeg ? map[passenger.board] : map.junction;
+      const target = firstLeg ? map.junction : queue;
+      const portion = firstLeg ? step : (step-1)/(STATION_WALK_SECONDS-1);
+      const [x,y] = this.renderer.iso(start.x+(target.x-start.x)*portion,start.y+(target.y-start.y)*portion);
+      const stride = passenger.reached ? 0 : Math.round(Math.sin(step*20));
+      this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
+    }
+    this.label(map.entrance,'A',station.boards.entrance === station.departure.platform);
+    this.label(map.concourse,'B',!station.advertOn && station.boards.concourse === station.departure.platform);
+    this.label(map.junction,station.junctionOn ? 'Junction → ' + station.junction?.platform : 'Junction',station.junctionOn);
+    for (const platform of [1,2] as const) {
+      this.label(map.platforms[platform],'Platform ' + platform,platform === station.departure.platform,35);
+    }
+  }
+}

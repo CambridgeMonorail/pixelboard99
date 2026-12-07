@@ -1,6 +1,9 @@
 const station = new StationContract();
 let stationRunning = false;
-let travellerNumber = 0;
+let segmentStarted = 0;
+let pausedFraction = 0;
+let walkFrame = 0;
+const reducedStationMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let stationTimer: number | undefined;
 
 function stationElement<T extends HTMLElement>(id: string): T {
@@ -16,33 +19,17 @@ function stationText(id: string, value: string) {
 
 const stationCanvas = stationElement<HTMLCanvasElement>('station-canvas');
 const stationRenderer = new VenueRenderer(stationCanvas);
-const stationWorld = new Simulation('kings');
-stationWorld.visitors = [];
-const stationContext = stationCanvas.getContext('2d')!;
-const boardPoints = {entrance:{x:4,y:8},concourse:{x:8,y:4}};
-const platformPoints = {1:{x:5,y:11},2:{x:11,y:7}};
-const junctionPoint = {x:8,y:8};
+const stationMap = new StationMap(stationRenderer,stationCanvas);
 
-function mapLabel(point:Point, label:string, active:boolean) {
-  const [x,y] = stationRenderer.iso(point.x,point.y);
-  const ctx = stationContext;
-  ctx.font = 'bold 20px monospace';
-  const width = ctx.measureText(label).width;
-  ctx.fillStyle = active ? '#efd182' : '#203930';
-  ctx.fillRect(x-width/2-5,y-32,width+10,26);
-  ctx.fillStyle = active ? '#203930' : '#fff4cf';
-  ctx.textAlign = 'center';
-  ctx.fillText(label,x,y-12);
+function drawStation(now = performance.now()) {
+  const fraction = reducedStationMotion.matches ? 0 : stationRunning ?
+    Math.max(0,Math.min(1,(now-segmentStarted)/1000)) : pausedFraction;
+  stationMap.draw(station,station.elapsed+fraction);
 }
 
-function drawStation() {
-  stationWorld.screens = [boardPoints.entrance,boardPoints.concourse,...(station.junctionOn ? [junctionPoint] : [])]
-    .map(point => ({...point,kind:'commercial',player:'industrial',content:'balanced',fault:'',connected:true,glare:false}));
-  stationRenderer.draw(stationWorld,null,null);
-  mapLabel(boardPoints.entrance,'A',station.boards.entrance === station.departure.platform);
-  mapLabel(boardPoints.concourse,'B',!station.advertOn && station.boards.concourse === station.departure.platform);
-  mapLabel(junctionPoint,'Junction',station.junctionOn);
-  for (const platform of [1,2] as const) mapLabel(platformPoints[platform],'Platform ' + platform,platform === station.departure.platform);
+function animateStation(now:number) {
+  drawStation(now);
+  if (stationRunning) walkFrame = requestAnimationFrame(animateStation);
 }
 
 function showStation() {
@@ -95,24 +82,6 @@ function showStation() {
   drawStation();
 }
 
-function showPassenger(board:StationBoard, platform:Platform) {
-  const passenger = document.createElement('span');
-  const start = boardPoints[board];
-  const end = platformPoints[platform];
-  const [startX,startY] = stationRenderer.iso(start.x,start.y);
-  const [endX,endY] = stationRenderer.iso(end.x,end.y);
-  travellerNumber++;
-  passenger.className = 'passenger';
-  passenger.style.setProperty('--start-x',startX/stationCanvas.width*100 + '%');
-  passenger.style.setProperty('--start-y',startY/stationCanvas.height*100 + '%');
-  passenger.style.setProperty('--end-x',(endX+(travellerNumber%6-2)*15)/stationCanvas.width*100 + '%');
-  passenger.style.setProperty('--end-y',(endY+Math.floor(travellerNumber/6)*12)/stationCanvas.height*100 + '%');
-  passenger.style.setProperty('--coat',board === 'entrance' ? '#d08166' : '#6ca5af');
-  stationElement('station-track').append(passenger);
-  stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
-    ' passenger heads to Platform ' + platform + (platform === station.departure.platform ? '.' : '. The old information is still winning.'));
-}
-
 const stationActions = {
   'update-entrance': () => station.publish('entrance'),
   'update-concourse': () => station.publish('concourse'),
@@ -125,27 +94,42 @@ for (const [id,act] of Object.entries(stationActions)) {
 }
 stationElement('next-departure').addEventListener('click',() => {
   if (!station.nextDeparture()) return;
-  for (const passenger of document.querySelectorAll('#station-track .passenger')) passenger.remove();
-  travellerNumber = 0;
+  pausedFraction = 0;
   stationText('station-event','The station has successfully moved the train back to where passengers were originally told to stand.');
   showStation();
   stationElement('station-toggle').focus();
 });
 stationElement('station-toggle').addEventListener('click',() => {
   stationRunning = !stationRunning;
-  if (stationRunning) stationTimer = window.setInterval(advanceStation,1000);
-  else clearInterval(stationTimer);
+  if (stationRunning) {
+    segmentStarted = performance.now()-pausedFraction*1000;
+    stationTimer = window.setTimeout(advanceStation,(1-pausedFraction)*1000);
+    if (!reducedStationMotion.matches) walkFrame = requestAnimationFrame(animateStation);
+  } else {
+    pausedFraction = Math.max(0,Math.min(1,(performance.now()-segmentStarted)/1000));
+    clearTimeout(stationTimer);
+    cancelAnimationFrame(walkFrame);
+  }
   showStation();
 });
 
 function advanceStation() {
   station.tick();
-  if (station.last) showPassenger(station.last.board,station.last.platform);
+  pausedFraction = 0;
+  segmentStarted = performance.now();
+  if (station.last) {
+    const {board,platform} = station.last;
+    stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
+      ' passenger reached Platform ' + platform + (platform === station.departure.platform ? '.' :
+        '. There is still no train. The queue is proceeding in good order.'));
+  }
   if (station.closed) {
     stationRunning = false;
-    clearInterval(stationTimer);
+    clearTimeout(stationTimer);
+    cancelAnimationFrame(walkFrame);
   }
   showStation();
   if (station.closed) stationElement('report-heading').focus();
+  else stationTimer = window.setTimeout(advanceStation,1000);
 }
 showStation();

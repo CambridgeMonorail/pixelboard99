@@ -25,8 +25,6 @@ h2{font-size:19px}
 .board strong{display:block;color:#e9d594;font:bold 13px/1.3 monospace}
 .track{position:relative;overflow:hidden;background:#233b30}
 .track canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
-.passenger{position:absolute;left:var(--end-x);top:var(--end-y);transform:translate(-50%,-100%);animation:arrive .8s ease both}
-.passenger::before{content:"";display:block;width:10px;height:14px;background:var(--coat);box-shadow:0 -5px 0 -1px #d1a17a,0 4px 0 -2px #334435}
 .platform small{display:block}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .btn{font:inherit}
@@ -37,8 +35,6 @@ h2{font-size:19px}
 #station-event{margin:7px 0 0}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr}}
-@keyframes arrive{from{left:var(--start-x);top:var(--start-y)}}
-@media(prefers-reduced-motion:reduce){.passenger{animation:none}}
 </style>
 </head>
 <body>
@@ -55,7 +51,7 @@ h2{font-size:19px}
 </div>
 <div class="track" id="station-track" aria-hidden="true"><canvas id="station-canvas" width="1120" height="660"></canvas></div>
 <div class="platforms"><div class="platform">Platform 1<small id="platform-1"></small></div><div class="platform">Platform 2<small id="platform-2"></small></div></div>
-<div class="body"><p id="junction"></p><p id="station-event" role="status">Both routes meet at the junction. Passengers follow a junction display if one is switched on.</p></div>
+<div class="body"><p id="junction"></p><p id="station-event" role="status">Watch passengers walk from the ticket hall via the junction. They count once they reach a platform.</p></div>
 </section>
 <section class="panel">
 <div class="bar">Job inbox · Platform change <span id="round-number"></span></div>
@@ -708,7 +704,7 @@ class VenueRenderer {
     c.fillRect(cx - 3, cy - 2, 6, 4);
   }
 
-          drawVisitor(cx        , cy        , dx        , dy        , jacket        ) {
+  drawVisitor(cx        , cy        , dx        , dy        , jacket        ) {
     const c = this.ctx;
     // Shadow
     c.fillStyle = 'rgba(20,30,20,0.35)';
@@ -915,6 +911,10 @@ class VenueRenderer {
 
 
 
+const STATION_WALK_SECONDS = 3;
+
+
+
 
 const STATION_DURATION = 28;
 const JUNCTION_COST = 30;
@@ -944,7 +944,8 @@ class StationContract {
   boards                                = {entrance:1,concourse:1};
   advertInterrupted = false;
   junction                                                       = null;
-  last                                               = null;
+  passengers                     = [];
+  last                        = null;
 
   get departure() { return DEPARTURES[this.round]; }
   get closed() { return this.elapsed >= STATION_DURATION; }
@@ -989,6 +990,7 @@ class StationContract {
     this.round++;
     this.elapsed = this.directed = this.missed = 0;
     this.last = null;
+    this.passengers = [];
     this.advertInterrupted = false;
     if (this.junction) this.junction.readyAt = 0;
     return true;
@@ -1001,11 +1003,22 @@ class StationContract {
     const arrival = this.departure.arrivals.find(([second]) => second === this.elapsed);
     if (arrival) {
       const [,board] = arrival;
-      const initial = board === 'concourse' && this.advertOn ? (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
-      // The junction is the last decision point for both routes.
-      const platform = this.junctionOn && this.junction ? this.junction.platform : initial;
-      this.last = {board,platform};
-      if (platform === this.departure.platform) this.directed++;
+      const initial = board === 'concourse' && this.advertOn ?
+        (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
+      this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0});
+    }
+    for (const passenger of this.passengers) {
+      if (passenger.reached) continue;
+      const walking = this.elapsed - passenger.entered;
+      if (walking === 1) {
+        if (this.junctionOn && this.junction) passenger.platform = this.junction.platform;
+        passenger.place = this.passengers.filter(other =>
+          other !== passenger && other.entered < passenger.entered && other.platform === passenger.platform).length;
+      }
+      if (walking < STATION_WALK_SECONDS) continue;
+      passenger.reached = true;
+      this.last = passenger;
+      if (passenger.platform === this.departure.platform) this.directed++;
       else this.missed++;
     }
     if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,
@@ -1014,9 +1027,137 @@ class StationContract {
 }
 
 ;
+const STATION_MAP = {
+  entrance:{x:7,y:3.6},
+  concourse:{x:10,y:4},
+  junction:{x:8.5,y:6.3},
+  platforms:{1:{x:7,y:9},2:{x:10,y:9}}
+}         ;
+
+class StationMap {
+                   context                         ;
+                   scenery                  ;
+
+                   renderer              ;
+                   canvas                  ;
+
+  constructor(renderer              ,canvas                  ) {
+    this.renderer = renderer;
+    this.canvas = canvas;
+    this.context = canvas.getContext('2d') ;
+    this.drawScenery();
+    this.scenery = document.createElement('canvas');
+    this.scenery.width = canvas.width;
+    this.scenery.height = canvas.height;
+    this.scenery.getContext('2d') .drawImage(canvas,0,0);
+  }
+
+          surface(x       ,y       ,w       ,d       ,colour       ,lift = 0) {
+    const c = this.context;
+    c.beginPath();
+    for (const [i,[gx,gy]] of [[x,y],[x+w,y],[x+w,y+d],[x,y+d]].entries()) {
+      const [px,py] = this.renderer.iso(gx,gy);
+      if (i) c.lineTo(px,py-lift);
+      else c.moveTo(px,py-lift);
+    }
+    c.closePath();
+    c.fillStyle = colour;
+    c.fill();
+  }
+
+          wall(x1       ,y1       ,x2       ,y2       ,height       ,colour       ) {
+    const c = this.context;
+    const [ax,ay] = this.renderer.iso(x1,y1);
+    const [bx,by] = this.renderer.iso(x2,y2);
+    c.beginPath();
+    c.moveTo(ax,ay);
+    c.lineTo(bx,by);
+    c.lineTo(bx,by-height);
+    c.lineTo(ax,ay-height);
+    c.closePath();
+    c.fillStyle = colour;
+    c.fill();
+  }
+
+          label(point      ,text       ,active = false,offset = 17) {
+    const [x,y] = this.renderer.iso(point.x,point.y);
+    const c = this.context;
+    c.font = 'bold 17px monospace';
+    const w = c.measureText(text).width;
+    c.fillStyle = active ? '#efd182' : '#203930';
+    c.fillRect(x-w/2-5,y-offset-15,w+10,21);
+    c.fillStyle = active ? '#203930' : '#fff4cf';
+    c.textAlign = 'center';
+    c.fillText(text,x,y-offset);
+  }
+
+          drawScenery() {
+    this.context.fillStyle = '#182c25';
+    this.context.fillRect(0,0,this.canvas.width,this.canvas.height);
+    this.surface(3,0,12,15,'#40554b');
+    this.surface(4,1,10,14,'#62655b');
+    for (const rail of [5.7,11.25]) {
+      this.surface(rail-.3,.8,1.15,14,'#3a3934');
+      for (let y=1;y<15;y+=.48) this.surface(rail-.24,y,1,.12,'#8c7d63');
+      for (const beam of [rail,rail+.53]) this.surface(beam,.8,.075,14.1,'#c3bead');
+    }
+    this.surface(6.65,1.1,4.5,13.65,'#a9a698',5);
+    for (let y=1.25;y<14.5;y+=.7) this.surface(6.7,y,4.4,.035,'#8e8d80',5);
+    for (const edge of [6.74,10.99]) this.surface(edge,2.8,.09,11.8,'#f2ce73',5);
+    this.wall(7.35,2.55,10.45,2.55,42,'#916d53');
+    this.wall(10.45,1.2,10.45,2.55,42,'#694e3e');
+    this.surface(7.3,1.12,3.2,1.51,'#594c43',42);
+    this.label({x:8.9,y:1.9},'TICKET HALL',false,49);
+    // Benches and the trolley bay leave the two walking routes unobstructed.
+    for (const y of [10.9,12.9]) this.surface(8.25,y,1.3,.27,'#624b36',9);
+    this.surface(8.1,5.1,1.6,.08,'#f7dda3',4);
+    this.label({x:8.55,y:12.15},'QUEUE THIS SIDE',false,5);
+  }
+
+  draw(station                ,time       ) {
+    this.context.drawImage(this.scenery,0,0);
+    if (!station.closed) {
+      const track = station.departure.platform === 1 ? 5.6 : 11.2;
+      for (const y of [6.5,9.55,12.6]) {
+        this.wall(track+.84,y,track+.84,y+2.85,28,'#9d4839');
+        this.wall(track,y+2.85,track+.84,y+2.85,28,'#6e3530');
+        this.surface(track,y,.84,2.85,'#d3bd93',28);
+        for (let pane=0; pane<4; pane++) {
+          const [x,py] = this.renderer.iso(track+.84,y+.33+pane*.61);
+          this.context.fillStyle = '#384b51';
+          this.context.fillRect(x-4,py-21,8,5);
+        }
+      }
+    }
+    const map = STATION_MAP;
+    for (const passenger of station.passengers) {
+      const step = Math.min(STATION_WALK_SECONDS,Math.max(0,time-passenger.entered));
+      const firstLeg = step < 1;
+      const end = map.platforms[passenger.platform];
+      const queue = {x:end.x+(passenger.place%2)*.20,y:end.y+Math.floor(passenger.place/2)*.35};
+      const start = firstLeg ? map[passenger.board] : map.junction;
+      const target = firstLeg ? map.junction : queue;
+      const portion = firstLeg ? step : (step-1)/(STATION_WALK_SECONDS-1);
+      const [x,y] = this.renderer.iso(start.x+(target.x-start.x)*portion,start.y+(target.y-start.y)*portion);
+      const stride = passenger.reached ? 0 : Math.round(Math.sin(step*20));
+      this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
+    }
+    this.label(map.entrance,'A',station.boards.entrance === station.departure.platform);
+    this.label(map.concourse,'B',!station.advertOn && station.boards.concourse === station.departure.platform);
+    this.label(map.junction,station.junctionOn ? 'Junction → ' + station.junction?.platform : 'Junction',station.junctionOn);
+    for (const platform of [1,2]         ) {
+      this.label(map.platforms[platform],'Platform ' + platform,platform === station.departure.platform,35);
+    }
+  }
+}
+
+;
 const station = new StationContract();
 let stationRunning = false;
-let travellerNumber = 0;
+let segmentStarted = 0;
+let pausedFraction = 0;
+let walkFrame = 0;
+const reducedStationMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let stationTimer                    ;
 
 function stationElement                       (id        )    {
@@ -1032,33 +1173,17 @@ function stationText(id        , value        ) {
 
 const stationCanvas = stationElement                   ('station-canvas');
 const stationRenderer = new VenueRenderer(stationCanvas);
-const stationWorld = new Simulation('kings');
-stationWorld.visitors = [];
-const stationContext = stationCanvas.getContext('2d') ;
-const boardPoints = {entrance:{x:4,y:8},concourse:{x:8,y:4}};
-const platformPoints = {1:{x:5,y:11},2:{x:11,y:7}};
-const junctionPoint = {x:8,y:8};
+const stationMap = new StationMap(stationRenderer,stationCanvas);
 
-function mapLabel(point      , label       , active        ) {
-  const [x,y] = stationRenderer.iso(point.x,point.y);
-  const ctx = stationContext;
-  ctx.font = 'bold 20px monospace';
-  const width = ctx.measureText(label).width;
-  ctx.fillStyle = active ? '#efd182' : '#203930';
-  ctx.fillRect(x-width/2-5,y-32,width+10,26);
-  ctx.fillStyle = active ? '#203930' : '#fff4cf';
-  ctx.textAlign = 'center';
-  ctx.fillText(label,x,y-12);
+function drawStation(now = performance.now()) {
+  const fraction = reducedStationMotion.matches ? 0 : stationRunning ?
+    Math.max(0,Math.min(1,(now-segmentStarted)/1000)) : pausedFraction;
+  stationMap.draw(station,station.elapsed+fraction);
 }
 
-function drawStation() {
-  stationWorld.screens = [boardPoints.entrance,boardPoints.concourse,...(station.junctionOn ? [junctionPoint] : [])]
-    .map(point => ({...point,kind:'commercial',player:'industrial',content:'balanced',fault:'',connected:true,glare:false}));
-  stationRenderer.draw(stationWorld,null,null);
-  mapLabel(boardPoints.entrance,'A',station.boards.entrance === station.departure.platform);
-  mapLabel(boardPoints.concourse,'B',!station.advertOn && station.boards.concourse === station.departure.platform);
-  mapLabel(junctionPoint,'Junction',station.junctionOn);
-  for (const platform of [1,2]         ) mapLabel(platformPoints[platform],'Platform ' + platform,platform === station.departure.platform);
+function animateStation(now       ) {
+  drawStation(now);
+  if (stationRunning) walkFrame = requestAnimationFrame(animateStation);
 }
 
 function showStation() {
@@ -1111,24 +1236,6 @@ function showStation() {
   drawStation();
 }
 
-function showPassenger(board             , platform         ) {
-  const passenger = document.createElement('span');
-  const start = boardPoints[board];
-  const end = platformPoints[platform];
-  const [startX,startY] = stationRenderer.iso(start.x,start.y);
-  const [endX,endY] = stationRenderer.iso(end.x,end.y);
-  travellerNumber++;
-  passenger.className = 'passenger';
-  passenger.style.setProperty('--start-x',startX/stationCanvas.width*100 + '%');
-  passenger.style.setProperty('--start-y',startY/stationCanvas.height*100 + '%');
-  passenger.style.setProperty('--end-x',(endX+(travellerNumber%6-2)*15)/stationCanvas.width*100 + '%');
-  passenger.style.setProperty('--end-y',(endY+Math.floor(travellerNumber/6)*12)/stationCanvas.height*100 + '%');
-  passenger.style.setProperty('--coat',board === 'entrance' ? '#d08166' : '#6ca5af');
-  stationElement('station-track').append(passenger);
-  stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
-    ' passenger heads to Platform ' + platform + (platform === station.departure.platform ? '.' : '. The old information is still winning.'));
-}
-
 const stationActions = {
   'update-entrance': () => station.publish('entrance'),
   'update-concourse': () => station.publish('concourse'),
@@ -1141,28 +1248,43 @@ for (const [id,act] of Object.entries(stationActions)) {
 }
 stationElement('next-departure').addEventListener('click',() => {
   if (!station.nextDeparture()) return;
-  for (const passenger of document.querySelectorAll('#station-track .passenger')) passenger.remove();
-  travellerNumber = 0;
+  pausedFraction = 0;
   stationText('station-event','The station has successfully moved the train back to where passengers were originally told to stand.');
   showStation();
   stationElement('station-toggle').focus();
 });
 stationElement('station-toggle').addEventListener('click',() => {
   stationRunning = !stationRunning;
-  if (stationRunning) stationTimer = window.setInterval(advanceStation,1000);
-  else clearInterval(stationTimer);
+  if (stationRunning) {
+    segmentStarted = performance.now()-pausedFraction*1000;
+    stationTimer = window.setTimeout(advanceStation,(1-pausedFraction)*1000);
+    if (!reducedStationMotion.matches) walkFrame = requestAnimationFrame(animateStation);
+  } else {
+    pausedFraction = Math.max(0,Math.min(1,(performance.now()-segmentStarted)/1000));
+    clearTimeout(stationTimer);
+    cancelAnimationFrame(walkFrame);
+  }
   showStation();
 });
 
 function advanceStation() {
   station.tick();
-  if (station.last) showPassenger(station.last.board,station.last.platform);
+  pausedFraction = 0;
+  segmentStarted = performance.now();
+  if (station.last) {
+    const {board,platform} = station.last;
+    stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
+      ' passenger reached Platform ' + platform + (platform === station.departure.platform ? '.' :
+        '. There is still no train. The queue is proceeding in good order.'));
+  }
   if (station.closed) {
     stationRunning = false;
-    clearInterval(stationTimer);
+    clearTimeout(stationTimer);
+    cancelAnimationFrame(walkFrame);
   }
   showStation();
   if (station.closed) stationElement('report-heading').focus();
+  else stationTimer = window.setTimeout(advanceStation,1000);
 }
 showStation();
 

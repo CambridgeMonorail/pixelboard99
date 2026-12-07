@@ -68,7 +68,8 @@ fast-forward.
 **[Platform Indifference](https://cambridgemonorail.github.io/signage-tycoon-99/platform-indifference.html)** is a short second contract at Middle Wittering Central. The 14:20 moves to
 Platform 2 while Half a Kitchen has paid for the concourse board. Update
 the entrance, decide what to do about the advert, and see who catches the
-train. The 14:28 then moves back to Platform 1. Your remaining cash, both
+train. Watch passengers walk through the junction and queue beside the
+tracks. The 14:28 then moves back to Platform 1. Your remaining cash, both
 boards and any hired junction display carry over. Get at least nine passengers
 onto each train. Both contracts are in the title screen’s **Contract Register**.
 
@@ -92,7 +93,8 @@ offline play or `estate.html` for the sandbox.
 
 Lower Grumbling and the station share the isometric renderer and contract interface
 styles. The station departure schedule and prices live in
-`station-contract.ts`, separate from drawing and browser controls.
+`station-contract.ts`, separate from drawing and browser controls. `station-map.ts` defines the
+station scenery and routes using the shared character renderer.
 
 Build and test with Node.js 24 or newer:
 

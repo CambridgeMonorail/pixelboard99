@@ -12,4 +12,4 @@ function build(template, output, sources) {
 }
 build('shell.html', 'estate.html', ['simulation.ts', 'renderer.ts', 'controls.ts']);
 build('bench.html', 'index.html', ['simulation.ts', 'renderer.ts', 'bench-contract.ts', 'bench-ui.ts']);
-build('station.html', 'platform-indifference.html', ['simulation.ts', 'renderer.ts', 'station-contract.ts', 'station.ts']);
+build('station.html', 'platform-indifference.html', ['simulation.ts', 'renderer.ts', 'station-contract.ts', 'station-map.ts', 'station.ts']);
