@@ -85,7 +85,24 @@ class StationMap {
     this.label({x:8.55,y:12.15},'QUEUE THIS SIDE',false,5);
   }
 
+  private static readonly zoom = 1.22;
+  private static readonly centre = {x:600,y:328};
+
+  cameraPoint(point:Point): [number,number] {
+    const [x,y] = this.renderer.iso(point.x,point.y);
+    const {zoom,centre} = StationMap;
+    return [this.canvas.width/2+(x-centre.x)*zoom,this.canvas.height/2+(y-centre.y)*zoom];
+  }
+
   draw(station:StationContract,time:number) {
+    const c = this.context;
+    const {zoom,centre} = StationMap;
+    c.fillStyle = '#182c25';
+    c.fillRect(0,0,this.canvas.width,this.canvas.height);
+    c.save();
+    c.translate(this.canvas.width/2,this.canvas.height/2);
+    c.scale(zoom,zoom);
+    c.translate(-centre.x,-centre.y);
     this.context.drawImage(this.scenery,0,0);
     if (!station.closed) {
       const track = station.departure.platform === 1 ? 5.6 : 11.2;
@@ -113,11 +130,9 @@ class StationMap {
       const stride = passenger.reached ? 0 : Math.round(Math.sin(step*20));
       this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
     }
-    this.label(map.entrance,'A',station.boards.entrance === station.departure.platform);
-    this.label(map.concourse,'B',!station.advertOn && station.boards.concourse === station.departure.platform);
-    this.label(map.junction,station.junctionOn ? 'Junction → ' + station.junction?.platform : 'Junction',station.junctionOn);
     for (const platform of [1,2] as const) {
       this.label(map.platforms[platform],'Platform ' + platform,platform === station.departure.platform,35);
     }
+    c.restore();
   }
 }

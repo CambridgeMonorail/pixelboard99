@@ -20,6 +20,22 @@ function stationText(id: string, value: string) {
 const stationCanvas = stationElement<HTMLCanvasElement>('station-canvas');
 const stationRenderer = new VenueRenderer(stationCanvas);
 const stationMap = new StationMap(stationRenderer,stationCanvas);
+const stationDevices = ['entrance','concourse','junction'] as const;
+let selectedDevice: typeof stationDevices[number]|null = null;
+for (const device of stationDevices) {
+  const pin = stationElement('pin-' + device);
+  const [x,y] = stationMap.cameraPoint(STATION_MAP[device]);
+  pin.style.left = x/stationCanvas.width*100 + '%';
+  pin.style.top = y/stationCanvas.height*100 + '%';
+  pin.addEventListener('click',() => {
+    selectedDevice = device;
+    showStation();
+    const control = stationElement<HTMLButtonElement>(device === 'junction' && !station.junction ?
+      'hire-junction' : 'update-' + device);
+    if (!control.disabled) control.focus({preventScroll:matchMedia('(min-width:821px)').matches});
+  });
+}
+
 
 function drawStation(now = performance.now()) {
   const fraction = reducedStationMotion.matches ? 0 : stationRunning ?
@@ -66,6 +82,13 @@ function showStation() {
   stationElement('update-junction').hidden = !junction || station.closed;
   stationElement<HTMLButtonElement>('update-junction').disabled = !!junction?.on && junction.platform === departure.platform;
   stationElement('off-junction').hidden = !junction?.on || station.closed;
+  for (const device of stationDevices) {
+    stationElement('pin-' + device).setAttribute('aria-pressed',String(selectedDevice === device));
+    stationElement('update-' + device).classList.toggle('selected-device',selectedDevice === device);
+  }
+  stationElement('hire-junction').classList.toggle('selected-device',selectedDevice === 'junction');
+  stationText('station-selection',selectedDevice ? 'Selected: ' + (selectedDevice === 'junction' ?
+    'junction display.' : selectedDevice + ' board.') : '');
   stationElement('station-report').hidden = !station.closed;
   stationElement('next-departure').hidden = station.final;
   stationElement('station-replay').hidden = !station.final;
@@ -95,6 +118,7 @@ for (const [id,act] of Object.entries(stationActions)) {
 stationElement('next-departure').addEventListener('click',() => {
   if (!station.nextDeparture()) return;
   pausedFraction = 0;
+  selectedDevice = null;
   stationText('station-event','The station has successfully moved the train back to where passengers were originally told to stand.');
   showStation();
   stationElement('station-toggle').focus();

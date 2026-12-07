@@ -18,7 +18,7 @@ const entranceDisplay = { x: 6, y: 7 };
 const benchDisplay = { x: 11, y: 8 };
 const oldBench = { x: 10, y: 9 };
 const newBench = { x: 12, y: 9 };
-const bakeryExit = { x: 5, y: 10 };
+const bakeryExit = { x: 5.8, y: 9.3 };
 const bakeryLine = { x: 7, y: 11 };
 const bakerySites = {shared:{x:7,y:8},install:{x:7,y:11}};
 type BakerySite = keyof typeof bakerySites;
@@ -150,6 +150,48 @@ function tag(point: Point, text: string, fill: string, drawSeat: boolean) {
   context.fillText(text,x,y+33);
 }
 
+function parkSurface(x:number,y:number,width:number,depth:number,colour:string,lift = 0) {
+  context.beginPath();
+  for (const [index,[gx,gy]] of [[x,y],[x+width,y],[x+width,y+depth],[x,y+depth]].entries()) {
+    const [px,py] = renderer.iso(gx,gy);
+    if (index) context.lineTo(px,py-lift);
+    else context.moveTo(px,py-lift);
+  }
+  context.closePath();
+  context.fillStyle = colour;
+  context.fill();
+}
+
+function parkSign(point:Point,text:string) {
+  const [x,y] = renderer.iso(point.x,point.y);
+  context.font = 'bold 13px monospace';
+  const width = context.measureText(text).width;
+  context.fillStyle = '#21372e';
+  context.fillRect(x-width/2-3,y-20,width+6,17);
+  context.fillStyle = '#fff0bd';
+  context.textAlign = 'center';
+  context.fillText(text,x,y-7);
+}
+
+function drawParkLandmarks() {
+  parkSurface(.6,10,3.9,4.45,'#545951');
+  parkSurface(1.55,8.6,1,1.75,'#545951');
+  for (let space=0; space<4; space++) {
+    parkSurface(.8,10.5+space*.92,2.3,.045,'#b2ab92');
+  }
+  for (const [space,colour] of [[0,'#a4584d'],[2,'#708da2']] as const) {
+    const y = 10.65+space*.92;
+    parkSurface(1.05,y,1.45,.56,'#313c38');
+    parkSurface(1.05,y,1.45,.56,colour,6);
+    parkSurface(1.35,y+.05,.7,.46,'#b9c5bc',9);
+  }
+  parkSign({x:2.07,y:9.75},'CAR PARK');
+  parkSurface(12.25,10.05,1.45,.65,'#815944');
+  parkSurface(12.25,10.05,1.45,.65,'#b3835c',14);
+  parkSign({x:14.1,y:11.45},'PARCEL HATCH');
+  if (tested || contract.cableDowntime) parkSign({x:4.7,y:8.9},'KEEP EXIT CLEAR');
+}
+
 function redrawMap() {
   for (const [index, screen] of world.screens.entries()) {
     const position = index === 0 ? 'entrance' : 'bench';
@@ -157,6 +199,7 @@ function redrawMap() {
     screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
+  drawParkLandmarks();
   if (tutorial === 'walking' && openingDestination) {
     context.beginPath();
     context.moveTo(...renderer.iso(entranceDisplay.x,entranceDisplay.y));
@@ -220,7 +263,7 @@ function redrawMap() {
       const queueProgress = cableOut ? hasDirections ? Math.min(1,(contract.cableDowntime % 3 + tenths/10)/3) : 0 : bakeryProgress;
       const fraction = Math.min(1,Math.max(0,queueProgress*1.4-i*.2));
       const [x,y] = renderer.iso(bakeryExit.x+(bakeryLine.x-bakeryExit.x)*fraction+i*.29,
-        bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction);
+        bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction-i*.21*(1-fraction));
       drawCustomer(x,y,'#f9ce82');
     }
   }
@@ -289,7 +332,8 @@ function render() {
   for (const site of ['shared','install'] as const) {
     const pin = element('site-' + site);
     const [x,y] = renderer.iso(bakerySites[site].x,bakerySites[site].y);
-    pin.style.left = (x/plan.width*100) + '%';
+    const pinOffset = site === 'shared' ? 32 : -27;
+    pin.style.left = ((x+pinOffset)/plan.width*100) + '%';
     pin.style.top = ((y-24)/plan.height*100) + '%';
     pin.hidden = !tested || bakeryActions;
     pin.setAttribute('aria-pressed',String(chosenBakerySite === site));
