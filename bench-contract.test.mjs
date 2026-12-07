@@ -118,3 +118,16 @@ test('the advert attracts two watchers but leaves the collection customer withou
   assert.equal(directions.filter(person => person.directed).length,1);
   assert.equal(directions.filter(person => person.misses).length,0);
 });
+
+test('the bakery ticket charges once and preserves the running playlist and clock', () => {
+  for (const [action, cost] of [['interrupt', 20], ['install', 75]]) {
+    const shift = new BenchContract();
+    const original = [...shift.programme];
+    assert.equal(shift.redirectBakeryQueue(action), true);
+    assert.equal(shift.redirectBakeryQueue(action), false);
+    assert.equal(shift.bakeryResolution, action);
+    assert.equal(shift.cash, 850 - cost);
+    assert.equal(shift.elapsed, 0);
+    assert.deepEqual([...shift.programme], original);
+  }
+});

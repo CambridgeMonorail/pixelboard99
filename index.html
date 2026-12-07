@@ -9,6 +9,9 @@
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
 .app{max-width:1380px;margin:18px auto;padding:2px;background:var(--paper);border:2px solid;border-color:#f8f4de #697663 #697663 #f8f4de;box-shadow:5px 6px #22382f}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,var(--blue));color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}.bar small{font:11px ui-monospace,monospace}.content{padding:13px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.heading h1{margin:0;font:900 clamp(26px,5vw,48px)/.98 Impact,'Arial Black',sans-serif;color:#203d33}.heading p{margin:6px 0 0;line-height:1.35;max-width:680px}.clock{text-align:right;white-space:nowrap;font:bold 26px ui-monospace,monospace;color:#274c38}.clock small{display:block;font:11px Tahoma,sans-serif}.columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:10px}.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}.body{padding:9px 10px}.body p{margin:6px 0;line-height:1.35}.map{padding:4px;background:#233b30}.map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls,.metrics{display:flex;gap:6px;flex-wrap:wrap}.controls{padding:8px}.btn,select{background:#e5e2d0;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}.primary{background:var(--yellow);font-weight:bold}.metrics{background:#21372e;color:#f9e8b8;padding:8px;justify-content:space-between;font:12px ui-monospace,monospace}.metrics span{white-space:nowrap}.columns.induction{grid-template-columns:1fr}.induction .map canvas{max-width:900px;margin:auto}.right{display:grid;gap:9px;align-content:start}.preview{margin:8px 0 12px;padding:8px;background:#eae4cf;border:1px solid #9c9c82}.preview-grid{display:grid;gap:4px;margin:7px 0;padding:0;list-style:none}.preview-grid li{border-left:4px solid #758778;padding:4px 7px;background:#f0eddc}.preview-grid li[data-state=watching]{border-color:#c38e30;background:#fae7ad}.preview-grid li[data-state=missed]{border-color:#aa553b}.preview-grid li[data-state=directed]{border-color:#3c795b}.slots{display:grid;gap:5px}.slots label{display:grid;grid-template-columns:78px 1fr;gap:3px;align-items:center;font:12px ui-monospace,monospace}.slots select{width:100%;font:13px Tahoma,sans-serif}.now{background:#253a32;color:#aee4c5;padding:6px 8px;font:12px ui-monospace,monospace}.brief{font-size:12px}.log{padding:0 0 0 19px;margin:7px 0;line-height:1.4;min-height:38px}.log li+li{margin-top:4px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px}.footer a{min-height:unset}dialog{width:min(510px,calc(100% - 24px));padding:0;border:3px solid;border-color:#f8f4de #697663 #697663 #f8f4de;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#1a3328d9}.report{line-height:1.7}[hidden]{display:none!important}
 @media(max-width:820px){.app{margin:4px}.content{padding:7px}.columns{grid-template-columns:1fr}.heading{align-items:start}.clock{font-size:20px}.metrics{justify-content:flex-start}.metrics span{margin-right:8px}}@media(max-width:420px){.heading{flex-direction:column}.clock small{display:inline}}
+.map-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:0;padding:8px 10px;list-style:none;background:#233b30;color:#fff7df;font-size:13px}
+.map-key b{display:inline-block;min-width:1.4em;text-align:center;background:#fff1bf;color:#233b30;margin-right:4px}
+#bakery-actions{padding-left:0}#bakery-heading{margin:0}
 </style>
 </head>
 <body>
@@ -24,6 +27,7 @@
 <div class="panel">
   <div class="bar">Estate plan <small>PUBLIC REALM</small></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
+  <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
@@ -32,6 +36,11 @@
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
 <p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
+<p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
+<div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-interrupt">Show queue directions · refund £20</button><button class="btn" id="bakery-install">Install queue display · £75</button></div>
+<p id="bakery-result" role="status"></p>
+</div></section>
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 <section class="panel"><div class="bar">Player register</div><div class="body">
 <p class="brief" id="next-step"></p>
@@ -955,6 +964,7 @@ class BenchContract {
   rebooted = false;
   protectedRun = false;
   calmAdvert = false;
+  bakeryResolution                             = null;
   serviceCharges = 0;
   visits = 0;
   lastService = '';
@@ -965,6 +975,14 @@ class BenchContract {
   last             = [];
   orders              = [];
   closed = false;
+
+  redirectBakeryQueue(action                       )          {
+    const cost = action === 'install' ? 75 : 20;
+    if (this.closed || this.bakeryResolution || this.cash < cost) return false;
+    this.cash -= cost;
+    this.bakeryResolution = action;
+    return true;
+  }
 
   buyScreen()          {
     if (this.closed || this.benchProgramme || this.cash < SECOND_SCREEN_COST) return false;
@@ -1116,6 +1134,10 @@ const entranceDisplay = { x: 6, y: 7 };
 const benchDisplay = { x: 11, y: 8 };
 const oldBench = { x: 10, y: 9 };
 const newBench = { x: 12, y: 9 };
+const bakeryExit = { x: 5, y: 10 };
+const bakeryLine = { x: 7, y: 11 };
+let bakeryProgress = 0;
+let bakeryFrame = 0;
 
 let contract = new BenchContract();
 let world = new Simulation();
@@ -1154,6 +1176,8 @@ function reset() {
   tenths = practiceSeconds = 0;
   inspected = null;
   cancelAnimationFrame(openingFrame);
+  cancelAnimationFrame(bakeryFrame);
+  bakeryProgress = 0;
   openingWalker = null;
   tutorial = 'choose';
   contract.last = [contract.testCustomer()];
@@ -1163,6 +1187,7 @@ function reset() {
   element('preview-air').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
+  put('bakery-result','');
   put('service-feedback','');
   programmeUI();
   render();
@@ -1208,13 +1233,13 @@ function tag(point       , text        , fill        , drawSeat         ) {
     context.fillStyle = fill;
     context.fillRect(x-12,y-7,24,3);
   }
-  context.font = 'bold 12px monospace';
+  context.font = 'bold 25px monospace';
   const width = context.measureText(text).width;
   context.fillStyle = '#203930';
-  context.fillRect(x-width/2-4,y+9,width+8,17);
+  context.fillRect(x-width/2-6,y+10,width+12,30);
   context.textAlign = 'center';
   context.fillStyle = fill;
-  context.fillText(text,x,y+21);
+  context.fillText(text,x,y+33);
 }
 
 function redrawMap() {
@@ -1224,7 +1249,18 @@ function redrawMap() {
     screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
-  tag(entranceDisplay,'ENTRANCE DISPLAY',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
+  if (tutorial === 'walking') {
+    context.beginPath();
+    context.moveTo(...renderer.iso(entranceDisplay.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(newBench.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(newBench.x,newBench.y));
+    context.strokeStyle = '#fff0ad';
+    context.lineWidth = 3;
+    context.setLineDash([7,5]);
+    context.stroke();
+    context.setLineDash([]);
+  }
+  tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
     const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
     context.fillStyle = '#224cc7';
@@ -1233,18 +1269,30 @@ function redrawMap() {
     context.fillRect(x-6,y-15,10,1);
     context.fillRect(x-6,y-12,6,1);
   }
-  tag(oldBench,'OLD SEAT','#f3b197',true);
-  tag(newBench,'NEW SEAT','#f9db8e',true);
-  if (contract.benchProgramme) tag(benchDisplay,'BENCH DISPLAY','#b4f1cf',false);
+  tag(oldBench,'B','#f3b197',true);
+  tag(newBench,'C','#f9db8e',true);
+  if (contract.benchProgramme) tag(benchDisplay,'RP-02','#b4f1cf',false);
+  if (tested) {
+    tag(bakeryExit,'D','#f8d184',false);
+    const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
+    context.fillStyle = '#fff2b0';
+    context.fillRect(lineX-27,lineY+6,54,3);
+    if (contract.bakeryResolution === 'install') {
+      context.fillStyle = '#233b30';
+      context.fillRect(lineX+20,lineY-27,24,18);
+      context.fillStyle = '#b4f1cf';
+      context.fillRect(lineX+23,lineY-24,18,10);
+    }
+    for (let i=0; i<3; i++) {
+      const fraction = Math.min(1,Math.max(0,bakeryProgress*1.4-i*.2));
+      const [x,y] = renderer.iso(bakeryExit.x+(bakeryLine.x-bakeryExit.x)*fraction+i*.29,
+        bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction);
+      drawCustomer(x,y,'#f9ce82');
+    }
+  }
   if (openingWalker) {
     const [x,y] = renderer.iso(openingWalker.x,openingWalker.y);
-    context.fillStyle = '#e3ad82';
-    context.fillRect(x-3,y-16,6,6);
-    context.fillStyle = '#f6d67a';
-    context.fillRect(x-4,y-10,8,7);
-    context.fillStyle = '#293a40';
-    context.fillRect(x-3,y-3,2,5);
-    context.fillRect(x+1,y-3,2,5);
+    drawCustomer(x,y,'#f6d67a');
   }
   const reaction = contract.last.find(item => item.outcome === 'correct' || item.outcome === 'wrong');
   if (reaction) {
@@ -1256,6 +1304,17 @@ function redrawMap() {
     context.fillRect(x-4,y-12,8,7);
     context.fillRect(x+2,y-6,6,2);
   }
+}
+
+function drawCustomer(x        ,y        ,coat        ) {
+  context.fillStyle = '#233b30';
+  context.fillRect(x-7,y-24,14,27);
+  context.fillStyle = '#e3ad82';
+  context.fillRect(x-4,y-22,8,8);
+  context.fillStyle = coat;
+  context.fillRect(x-5,y-14,10,10);
+  context.fillRect(x-4,y-3,3,5);
+  context.fillRect(x+1,y-3,3,5);
 }
 
 function render() {
@@ -1273,6 +1332,10 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
+  element('bakery-ticket').hidden = element('bakery-key').hidden = !tested;
+  const bakeryActions = !!contract.bakeryResolution || contract.closed;
+  element                   ('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
+  element                   ('bakery-install').disabled = bakeryActions || contract.cash < 75;
   const inducted = tutorial === 'done';
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
@@ -1357,6 +1420,13 @@ function showReport() {
   }));
   const visits = document.createElement('li');
   visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
+  if (contract.bakeryResolution) {
+    const bakery = document.createElement('li');
+    bakery.textContent = contract.bakeryResolution === 'install'
+      ? 'Bakery queue — three redirected. £75 display installed. Advert ran as booked.'
+      : 'Bakery queue — three redirected. £20 airtime refunded.';
+    element('checks').append(bakery);
+  }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
   element('checks').append(visits,attention);
@@ -1415,11 +1485,35 @@ element('try-directions').addEventListener('click', () => runPreview('replacemen
 
 element('test').addEventListener('click',() => {
   running = false;
+  const firstTest = !tested;
   tested = true;
   const test = contract.trial();
   put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
   render();
+  if (firstTest) element('bakery-heading').focus();
 });
+for (const action of ['interrupt','install']         ) {
+  element('bakery-' + action).addEventListener('click', () => {
+    if (!contract.redirectBakeryQueue(action)) return;
+    running = false;
+    put('bakery-result', action === 'install'
+      ? 'Queue display on air. Entrance advert running as booked.'
+      : 'Entrance screen showing queue directions. £20 airtime refunded.');
+    render();
+    const start = performance.now();
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900;
+    function moveQueue(now        ) {
+      bakeryProgress = duration ? Math.min(1,(now-start)/duration) : 1;
+      redrawMap();
+      if (bakeryProgress < 1) bakeryFrame = requestAnimationFrame(moveQueue);
+      else {
+        put('bakery-result',(action === 'install' ? 'Queue display installed. Advert kept. ' : 'Advert interrupted. £20 refunded. ') +
+          '3 customers reached the waiting line. The bakery confirms that the exit is now available for exiting.');
+      }
+    }
+    bakeryFrame = requestAnimationFrame(moveQueue);
+  });
+}
 for (const position of ['entrance','bench']         ) {
   element('inspect-' + position).addEventListener('click', () => { inspected = position; render(); });
 }

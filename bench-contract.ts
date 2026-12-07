@@ -65,6 +65,7 @@ class BenchContract {
   rebooted = false;
   protectedRun = false;
   calmAdvert = false;
+  bakeryResolution: 'interrupt'|'install'|null = null;
   serviceCharges = 0;
   visits = 0;
   lastService = '';
@@ -75,6 +76,14 @@ class BenchContract {
   last: Reaction[] = [];
   orders: WorkOrder[] = [];
   closed = false;
+
+  redirectBakeryQueue(action: 'interrupt'|'install'): boolean {
+    const cost = action === 'install' ? 75 : 20;
+    if (this.closed || this.bakeryResolution || this.cash < cost) return false;
+    this.cash -= cost;
+    this.bakeryResolution = action;
+    return true;
+  }
 
   buyScreen(): boolean {
     if (this.closed || this.benchProgramme || this.cash < SECOND_SCREEN_COST) return false;

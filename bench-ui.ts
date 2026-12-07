@@ -18,6 +18,10 @@ const entranceDisplay = { x: 6, y: 7 };
 const benchDisplay = { x: 11, y: 8 };
 const oldBench = { x: 10, y: 9 };
 const newBench = { x: 12, y: 9 };
+const bakeryExit = { x: 5, y: 10 };
+const bakeryLine = { x: 7, y: 11 };
+let bakeryProgress = 0;
+let bakeryFrame = 0;
 
 let contract = new BenchContract();
 let world = new Simulation();
@@ -56,6 +60,8 @@ function reset() {
   tenths = practiceSeconds = 0;
   inspected = null;
   cancelAnimationFrame(openingFrame);
+  cancelAnimationFrame(bakeryFrame);
+  bakeryProgress = 0;
   openingWalker = null;
   tutorial = 'choose';
   contract.last = [contract.testCustomer()];
@@ -65,6 +71,7 @@ function reset() {
   element('preview-air').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
+  put('bakery-result','');
   put('service-feedback','');
   programmeUI();
   render();
@@ -110,13 +117,13 @@ function tag(point: Point, text: string, fill: string, drawSeat: boolean) {
     context.fillStyle = fill;
     context.fillRect(x-12,y-7,24,3);
   }
-  context.font = 'bold 12px monospace';
+  context.font = 'bold 25px monospace';
   const width = context.measureText(text).width;
   context.fillStyle = '#203930';
-  context.fillRect(x-width/2-4,y+9,width+8,17);
+  context.fillRect(x-width/2-6,y+10,width+12,30);
   context.textAlign = 'center';
   context.fillStyle = fill;
-  context.fillText(text,x,y+21);
+  context.fillText(text,x,y+33);
 }
 
 function redrawMap() {
@@ -126,7 +133,18 @@ function redrawMap() {
     screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
-  tag(entranceDisplay,'ENTRANCE DISPLAY',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
+  if (tutorial === 'walking') {
+    context.beginPath();
+    context.moveTo(...renderer.iso(entranceDisplay.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(newBench.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(newBench.x,newBench.y));
+    context.strokeStyle = '#fff0ad';
+    context.lineWidth = 3;
+    context.setLineDash([7,5]);
+    context.stroke();
+    context.setLineDash([]);
+  }
+  tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
     const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
     context.fillStyle = '#224cc7';
@@ -135,18 +153,30 @@ function redrawMap() {
     context.fillRect(x-6,y-15,10,1);
     context.fillRect(x-6,y-12,6,1);
   }
-  tag(oldBench,'OLD SEAT','#f3b197',true);
-  tag(newBench,'NEW SEAT','#f9db8e',true);
-  if (contract.benchProgramme) tag(benchDisplay,'BENCH DISPLAY','#b4f1cf',false);
+  tag(oldBench,'B','#f3b197',true);
+  tag(newBench,'C','#f9db8e',true);
+  if (contract.benchProgramme) tag(benchDisplay,'RP-02','#b4f1cf',false);
+  if (tested) {
+    tag(bakeryExit,'D','#f8d184',false);
+    const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
+    context.fillStyle = '#fff2b0';
+    context.fillRect(lineX-27,lineY+6,54,3);
+    if (contract.bakeryResolution === 'install') {
+      context.fillStyle = '#233b30';
+      context.fillRect(lineX+20,lineY-27,24,18);
+      context.fillStyle = '#b4f1cf';
+      context.fillRect(lineX+23,lineY-24,18,10);
+    }
+    for (let i=0; i<3; i++) {
+      const fraction = Math.min(1,Math.max(0,bakeryProgress*1.4-i*.2));
+      const [x,y] = renderer.iso(bakeryExit.x+(bakeryLine.x-bakeryExit.x)*fraction+i*.29,
+        bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction);
+      drawCustomer(x,y,'#f9ce82');
+    }
+  }
   if (openingWalker) {
     const [x,y] = renderer.iso(openingWalker.x,openingWalker.y);
-    context.fillStyle = '#e3ad82';
-    context.fillRect(x-3,y-16,6,6);
-    context.fillStyle = '#f6d67a';
-    context.fillRect(x-4,y-10,8,7);
-    context.fillStyle = '#293a40';
-    context.fillRect(x-3,y-3,2,5);
-    context.fillRect(x+1,y-3,2,5);
+    drawCustomer(x,y,'#f6d67a');
   }
   const reaction = contract.last.find(item => item.outcome === 'correct' || item.outcome === 'wrong');
   if (reaction) {
@@ -158,6 +188,17 @@ function redrawMap() {
     context.fillRect(x-4,y-12,8,7);
     context.fillRect(x+2,y-6,6,2);
   }
+}
+
+function drawCustomer(x: number,y: number,coat: string) {
+  context.fillStyle = '#233b30';
+  context.fillRect(x-7,y-24,14,27);
+  context.fillStyle = '#e3ad82';
+  context.fillRect(x-4,y-22,8,8);
+  context.fillStyle = coat;
+  context.fillRect(x-5,y-14,10,10);
+  context.fillRect(x-4,y-3,3,5);
+  context.fillRect(x+1,y-3,3,5);
 }
 
 function render() {
@@ -175,6 +216,10 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
+  element('bakery-ticket').hidden = element('bakery-key').hidden = !tested;
+  const bakeryActions = !!contract.bakeryResolution || contract.closed;
+  element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
+  element<HTMLButtonElement>('bakery-install').disabled = bakeryActions || contract.cash < 75;
   const inducted = tutorial === 'done';
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
@@ -259,6 +304,13 @@ function showReport() {
   }));
   const visits = document.createElement('li');
   visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
+  if (contract.bakeryResolution) {
+    const bakery = document.createElement('li');
+    bakery.textContent = contract.bakeryResolution === 'install'
+      ? 'Bakery queue — three redirected. £75 display installed. Advert ran as booked.'
+      : 'Bakery queue — three redirected. £20 airtime refunded.';
+    element('checks').append(bakery);
+  }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
   element('checks').append(visits,attention);
@@ -317,11 +369,35 @@ element('try-directions').addEventListener('click', () => runPreview('replacemen
 
 element('test').addEventListener('click',() => {
   running = false;
+  const firstTest = !tested;
   tested = true;
   const test = contract.trial();
   put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
   render();
+  if (firstTest) element('bakery-heading').focus();
 });
+for (const action of ['interrupt','install'] as const) {
+  element('bakery-' + action).addEventListener('click', () => {
+    if (!contract.redirectBakeryQueue(action)) return;
+    running = false;
+    put('bakery-result', action === 'install'
+      ? 'Queue display on air. Entrance advert running as booked.'
+      : 'Entrance screen showing queue directions. £20 airtime refunded.');
+    render();
+    const start = performance.now();
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900;
+    function moveQueue(now: number) {
+      bakeryProgress = duration ? Math.min(1,(now-start)/duration) : 1;
+      redrawMap();
+      if (bakeryProgress < 1) bakeryFrame = requestAnimationFrame(moveQueue);
+      else {
+        put('bakery-result',(action === 'install' ? 'Queue display installed. Advert kept. ' : 'Advert interrupted. £20 refunded. ') +
+          '3 customers reached the waiting line. The bakery confirms that the exit is now available for exiting.');
+      }
+    }
+    bakeryFrame = requestAnimationFrame(moveQueue);
+  });
+}
 for (const position of ['entrance','bench'] as const) {
   element('inspect-' + position).addEventListener('click', () => { inspected = position; render(); });
 }
