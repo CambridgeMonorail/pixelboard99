@@ -18,40 +18,59 @@
 .preview-card[data-notice=paid]{background:#202261;color:#fff1bf;border:4px ridge #ffbe74}
 .preview-card[data-notice=paid] strong{font:900 clamp(24px,4vw,36px)/1.1 Impact,'Arial Black',sans-serif;letter-spacing:.05em}
 .preview-card[data-notice=paid] span{margin-top:5px}
+.desk-nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#c1c8b7}
+.desk-nav .btn[aria-pressed=true]{background:var(--yellow);font-weight:bold}
+.desk-nav .btn:focus-visible{outline:2px solid #1c345e;outline-offset:2px}
+.estate-view{align-self:start}
+@media(min-width:821px){.columns:not(.induction) .estate-view{position:sticky;top:8px}}
+#shift-controls{background:#d3d6c3}
+.estate-view .clock{color:inherit}
 </style>
 </head>
 <body>
 <main class="app">
 <div class="bar"><span>QUESTIONABLE SOFTWARE</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
-<header class="heading"><div><h1>Signage Tycoon ’99</h1><h2 class="contract-title">A Bench Too Far</h2><p>Send the next collection customer to the new waiting seat.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
+<header class="heading"><div><h1>Signage Tycoon ’99</h1><h2 class="contract-title">A Bench Too Far</h2><p>Send the next collection customer to the new waiting seat.</p></div></header>
 <section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
 <p id="tutorial-instruction" role="status">Entrance screen A still sends customers to old seat B. Which seat should it show?</p>
 <p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
 <div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
 </div></section><div class="columns induction" id="game-columns" style="margin-top:10px">
-<div class="panel">
-  <div class="bar">Estate plan <small>PUBLIC REALM</small></div>
+<div class="panel estate-view">
+  <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
+  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
-  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
 <div class="right" id="operations" hidden>
+<nav class="panel desk-nav" aria-label="Shift desk">
+<button class="btn" id="desk-playlist" aria-pressed="true" aria-controls="desk-playlist-view">Playlist</button>
+<button class="btn" id="desk-jobs" aria-pressed="false" aria-controls="desk-jobs-view">Job inbox</button>
+<button class="btn" id="desk-players" aria-pressed="false" aria-controls="desk-players-view">Players</button>
+<button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
+</nav>
+<div class="right" id="desk-playlist-view">
 <section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
 <p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+</div>
+<div class="right" id="desk-jobs-view" hidden>
+<p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
 <div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-interrupt">Show queue directions · refund £20</button><button class="btn" id="bakery-install">Install queue display · £75</button></div>
 <p id="bakery-result" role="status"></p>
 </div></section>
-<section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 <section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
 <p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can check the player by hand.</p>
 <div class="controls"><button class="btn primary" id="millennium-test">Pay Dave to test it · £40</button><button class="btn" id="millennium-declare">Declare it ready · £0</button></div>
 <p id="millennium-result" role="status"></p></div></section>
+</div>
+<div class="right" id="desk-players-view" hidden>
+<section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 <section class="panel"><div class="bar">Player register</div><div class="body">
 <p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
@@ -62,7 +81,10 @@
 </div>
 <p id="service-feedback" role="status"></p>
 </div></section>
+</div>
+<div class="right" id="desk-results-view" hidden>
 <section class="panel"><div class="bar">Public observations</div><div class="body"><p class="brief">Send at least 95 customers to the new collection seat, deliver 110 paid views, and send at most 34 customers to the old seat.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
+</div>
 </div>
 </div>
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
@@ -1170,6 +1192,18 @@ let openingWalker              = null;
 let openingFrame = 0;
 let previewTimer                    ;
 let inspected                       = null;
+const deskViews = ['playlist','jobs','players','results']         ;
+
+
+function openDesk(view          ) {
+  for (const item of deskViews) {
+    element('desk-' + item).setAttribute('aria-pressed',String(item === view));
+    element('desk-' + item + '-view').hidden = item !== view;
+  }
+}
+for (const view of deskViews) {
+  element('desk-' + view).addEventListener('click', () => openDesk(view));
+}
 let practiceSeconds = 0;
 let tenths = 0;
 
@@ -1195,6 +1229,7 @@ function reset() {
   running = practice = fast = tested = false;
   tenths = practiceSeconds = 0;
   inspected = null;
+  openDesk('playlist');
   cancelAnimationFrame(openingFrame);
   cancelAnimationFrame(bakeryFrame);
   bakeryProgress = 0;
@@ -1358,6 +1393,10 @@ function render() {
   element                   ('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element                   ('bakery-install').disabled = bakeryActions || contract.cash < 75;
   element('millennium-memo').hidden = !contract.millennium;
+  element('desk-inbox-empty').hidden = tested || Boolean(contract.millennium);
+  put('desk-jobs',contract.millennium === 'pending' ? 'Job inbox · fax' :
+    tested && !contract.bakeryResolution ? 'Job inbox · bakery' : 'Job inbox');
+  put('desk-players',contract.orders.length && !contract.closed ? 'Players · fault' : 'Players');
   element                   ('millennium-test').disabled = contract.millennium !== 'pending' || contract.cash < 40;
   element                   ('millennium-declare').disabled = contract.millennium !== 'pending';
   const inducted = tutorial === 'done';
@@ -1524,7 +1563,10 @@ element('test').addEventListener('click',() => {
   const test = contract.trial();
   put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
   render();
-  if (firstTest) element('bakery-heading').focus();
+  if (firstTest) {
+    openDesk('jobs');
+    element('bakery-heading').focus();
+  }
 });
 for (const action of ['interrupt','install']         ) {
   element('bakery-' + action).addEventListener('click', () => {
@@ -1554,8 +1596,11 @@ for (const position of ['entrance','bench']         ) {
 plan.addEventListener('click', event => {
   const tile = renderer.tileAt(event.clientX,event.clientY);
   if (!tile) return;
+  if (tutorial !== 'done') return;
   if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
   else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
+  else return;
+  openDesk('players');
   render();
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
@@ -1602,6 +1647,7 @@ function walkToNewSeat() {
 
 function openPlaylist() {
   tutorial = 'done';
+  openDesk('playlist');
   programmeUI();
   render();
   element('try-ad').focus();
@@ -1681,6 +1727,7 @@ setInterval(() => {
     contract.tick();
     if (!hadMemo && contract.millennium === 'pending') {
       running = false;
+      openDesk('jobs');
       render();
       element('millennium-heading').focus();
     }
@@ -1688,7 +1735,10 @@ setInterval(() => {
     else if (contract.orders.length > previous) {
       running = false;
       put('service-feedback','');
-      element('register').scrollIntoView({block:'nearest'});
+      const latest = contract.orders.at(-1);
+      if (latest) inspected = latest.screen;
+      openDesk('players');
+      element('desk-players').focus();
     }
   }
   render();

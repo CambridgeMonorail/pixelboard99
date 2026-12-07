@@ -34,6 +34,18 @@ let openingWalker:Point | null = null;
 let openingFrame = 0;
 let previewTimer: number | undefined;
 let inspected:ScreenPosition | null = null;
+const deskViews = ['playlist','jobs','players','results'] as const;
+type DeskView = typeof deskViews[number];
+
+function openDesk(view: DeskView) {
+  for (const item of deskViews) {
+    element('desk-' + item).setAttribute('aria-pressed',String(item === view));
+    element('desk-' + item + '-view').hidden = item !== view;
+  }
+}
+for (const view of deskViews) {
+  element('desk-' + view).addEventListener('click', () => openDesk(view));
+}
 let practiceSeconds = 0;
 let tenths = 0;
 
@@ -59,6 +71,7 @@ function reset() {
   running = practice = fast = tested = false;
   tenths = practiceSeconds = 0;
   inspected = null;
+  openDesk('playlist');
   cancelAnimationFrame(openingFrame);
   cancelAnimationFrame(bakeryFrame);
   bakeryProgress = 0;
@@ -222,6 +235,10 @@ function render() {
   element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element<HTMLButtonElement>('bakery-install').disabled = bakeryActions || contract.cash < 75;
   element('millennium-memo').hidden = !contract.millennium;
+  element('desk-inbox-empty').hidden = tested || Boolean(contract.millennium);
+  put('desk-jobs',contract.millennium === 'pending' ? 'Job inbox · fax' :
+    tested && !contract.bakeryResolution ? 'Job inbox · bakery' : 'Job inbox');
+  put('desk-players',contract.orders.length && !contract.closed ? 'Players · fault' : 'Players');
   element<HTMLButtonElement>('millennium-test').disabled = contract.millennium !== 'pending' || contract.cash < 40;
   element<HTMLButtonElement>('millennium-declare').disabled = contract.millennium !== 'pending';
   const inducted = tutorial === 'done';
@@ -388,7 +405,10 @@ element('test').addEventListener('click',() => {
   const test = contract.trial();
   put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
   render();
-  if (firstTest) element('bakery-heading').focus();
+  if (firstTest) {
+    openDesk('jobs');
+    element('bakery-heading').focus();
+  }
 });
 for (const action of ['interrupt','install'] as const) {
   element('bakery-' + action).addEventListener('click', () => {
@@ -418,8 +438,11 @@ for (const position of ['entrance','bench'] as const) {
 plan.addEventListener('click', event => {
   const tile = renderer.tileAt(event.clientX,event.clientY);
   if (!tile) return;
+  if (tutorial !== 'done') return;
   if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
   else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
+  else return;
+  openDesk('players');
   render();
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
@@ -466,6 +489,7 @@ function walkToNewSeat() {
 
 function openPlaylist() {
   tutorial = 'done';
+  openDesk('playlist');
   programmeUI();
   render();
   element('try-ad').focus();
@@ -545,6 +569,7 @@ setInterval(() => {
     contract.tick();
     if (!hadMemo && contract.millennium === 'pending') {
       running = false;
+      openDesk('jobs');
       render();
       element('millennium-heading').focus();
     }
@@ -552,7 +577,10 @@ setInterval(() => {
     else if (contract.orders.length > previous) {
       running = false;
       put('service-feedback','');
-      element('register').scrollIntoView({block:'nearest'});
+      const latest = contract.orders.at(-1);
+      if (latest) inspected = latest.screen;
+      openDesk('players');
+      element('desk-players').focus();
     }
   }
   render();
