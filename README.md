@@ -6,8 +6,9 @@ keep the estate operating while the Authority records public attention.
 
 **[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
-The title screen offers **How to play** and **Play A Bench Too Far**, a
-five-minute Romsey shift. The opening ticket sits beside the map on desktop.
+The landing page introduces the job and shows how directions and adverts
+share a screen. **Play** opens **A Bench Too Far**, the five-minute Romsey
+shift. **How to play** shows the controls. The opening ticket sits beside the map on desktop.
 Change the entrance screen so Jean waits where staff bring her parcel.
 Watch her follow the message, then open the playlist. Try Half a Kitchen
 and the directions with the same three shoppers to see who stops, how long
