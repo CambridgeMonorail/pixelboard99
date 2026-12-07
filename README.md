@@ -4,7 +4,7 @@ A playable, in-memory prototype of a late-1990s British digital-signage
 management game. Commission screens, run cables, manage playlists, and
 keep the estate operating while the Authority records public attention.
 
-**[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/pixelboard99/)**
+**[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
 **A Bench Too Far** is a five-minute Romsey shift. Programme the
 entrance display, preview a full 15-second cycle, and keep the Authority's
@@ -18,7 +18,7 @@ that need an on-site visit. The closing report shows the
 observed totals, contractual limits and distance from each target.
 
 The original sandbox estates are still playable via **Open the other estates**
-or [directly here](https://cambridgemonorail.github.io/pixelboard99/estate.html).
+or [directly here](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html).
 
 Open `index.html` directly for offline play. To rebuild it from the TypeScript
 sources and HTML template, run `node build.mjs` with Node 24 or newer. The
