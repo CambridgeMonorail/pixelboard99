@@ -6,13 +6,16 @@ keep the estate operating while the Authority records public attention.
 
 **[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
-**A Bench Too Far** is a five-minute Romsey shift. Send the first collection
+The title screen offers **How to play** and **Play A Bench Too Far**, a
+five-minute Romsey shift. The opening ticket sits beside the map on desktop.
+Send the first collection
 customer to the new waiting seat, then open the playlist. Try Half a Kitchen
 and the directions with the same three shoppers to see who stops, how long
 they watch and who misses the sign. The preview leaves the shift totals alone.
 
 The estate map stays beside the shift desk on desktop. The clock, speed
-controls and live totals sit above the map.
+controls and live totals sit above the map. Use **▶** to start or resume,
+**Ⅱ** to pause and **»** to toggle 4× speed. Opening **How to play** pauses the shift.
 
 - **Playlist** edits and tests the 15-second entrance programme.
 - **Job inbox** opens for the bakery ticket and Graham's Millennium fax.

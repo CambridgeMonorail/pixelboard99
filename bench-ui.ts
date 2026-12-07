@@ -220,10 +220,13 @@ function render() {
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
   startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || (contract.closed && !practice);
-  startButton.textContent = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
+  const playLabel = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
+  startButton.title = playLabel;
+  startButton.setAttribute('aria-label',playLabel);
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
-  speedButton.textContent = fast ? 'Normal speed' : 'Fast forward ×4';
+  speedButton.title = fast ? 'Return to normal speed' : 'Fast forward ×4';
+  put('speed-label',fast ? '4×' : '1×');
   buyButton.disabled = contract.closed || contract.cash < SECOND_SCREEN_COST;
   put('correct','New seat ' + contract.counts.correct + ' / ' + TARGET.correct);
   put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
@@ -295,7 +298,7 @@ function render() {
   put('next-step',contract.orders.length && !contract.closed ? 'Inspect the player marked attention required. The clock advances only while the shift runs.' :
     practice ? 'Practice is off the clock. The signed report stays as filed.' :
     contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
-    running ? 'Watch the player register. New faults pause the shift.' :
+    running ? 'New faults pause the shift.' :
     !tested ? 'Test the entrance programme first. Open the player register to check its status.' :
     contract.elapsed === 0 ? 'Revise and test the slots, or start the shift when ready.' : 'Resume the shift when ready.');
   if (contract.last.length) {
@@ -550,6 +553,20 @@ element('practice').addEventListener('click',() => {
   practiceSeconds = contract.elapsed;
   reportDialog.close();
   render();
+});
+const guide = element<HTMLDialogElement>('game-guide');
+for (const id of ['title-help','game-help']) {
+  element(id).addEventListener('click',() => {
+    running = false;
+    render();
+    guide.showModal();
+  });
+}
+element('enter-game').addEventListener('click',() => {
+  element('title-screen').hidden = true;
+  element('game-screen').hidden = false;
+  render();
+  element('ticket-new').focus();
 });
 if (location.protocol === 'file:') element('estate-link').hidden = true;
 

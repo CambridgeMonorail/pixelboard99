@@ -25,25 +25,52 @@
 @media(min-width:821px){.columns:not(.induction) .estate-view{position:sticky;top:8px}}
 #shift-controls{background:#d3d6c3}
 .estate-view .clock{color:inherit}
+.app:has(#title-screen:not([hidden])){max-width:900px;margin:clamp(12px,10vh,110px) auto}
+.title-body{padding:clamp(20px,6vw,68px);background:#203930;color:#fff4d2}
+.title-body h1{font:900 clamp(42px,8vw,92px)/.95 Impact,'Arial Black',sans-serif;margin:15px 0}
+.title-body p{max-width:52ch;line-height:1.5}
+.title-body .controls{padding:12px 0 0}
+.session-bar h1{font:inherit;margin:0}
+.session-bar .btn{padding:2px 8px}
+.columns.induction{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
+.induction .map canvas{max-width:none}
+#opening{align-self:start}
+#opening .bar{flex-wrap:wrap}
+#shift-controls{display:flex;align-items:center;gap:5px;padding:3px 6px}
+#shift-controls .btn{min-width:36px;min-height:30px;padding:1px 6px;font:bold 15px ui-monospace,monospace}
+#shift-controls .btn[aria-pressed=true]{background:var(--yellow)}
+#shift-controls .btn:focus-visible{outline:2px solid #1c345e;outline-offset:1px}
+.clock{font-size:18px}
+.clock small{display:inline;margin-left:6px}
+@media(max-width:820px){.columns.induction{grid-template-columns:1fr}.induction #opening{grid-row:1}}
 </style>
 </head>
 <body>
 <main class="app">
-<div class="bar"><span>QUESTIONABLE SOFTWARE</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
+<section id="title-screen">
+<div class="bar">QUESTIONABLE SOFTWARE</div>
+<div class="title-body">
+<h1>Signage Tycoon ’99</h1>
+<p>Build an empire. One moderately visible screen at a time.</p>
+<p>Your first shift is at Romsey Retail Park. Fix the collection sign, fit the paid advert around the directions, and keep the screens working until closing.</p>
+<div class="controls"><button type="button" id="enter-game" class="btn primary">Play A Bench Too Far</button><button type="button" id="title-help" class="btn">How to play</button></div>
+</div></section>
+<div id="game-screen" hidden>
+<header class="bar session-bar"><h1>A Bench Too Far · Romsey Retail Park</h1><button class="btn" id="game-help">How to play</button></header>
 <div class="content">
-<header class="heading"><div><h1>Signage Tycoon ’99</h1><h2 class="contract-title">A Bench Too Far</h2><p>Send the next collection customer to the new waiting seat.</p></div></header>
-<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
-<p id="tutorial-instruction" role="status">Entrance screen A still sends customers to old seat B. Which seat should it show?</p>
-<p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
-<div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
-</div></section><div class="columns induction" id="game-columns" style="margin-top:10px">
+<div class="columns induction" id="game-columns">
 <div class="panel estate-view">
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
-  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
+  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
+<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
+<p id="tutorial-instruction" role="status">Entrance screen A still sends customers to old seat B. Which seat should it show?</p>
+<p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
+<div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
+</div></section>
 <div class="right" id="operations" hidden>
 <nav class="panel desk-nav" aria-label="Shift desk">
 <button class="btn" id="desk-playlist" aria-pressed="true" aria-controls="desk-playlist-view">Playlist</button>
@@ -89,7 +116,12 @@
 </div>
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
 </div>
+</div>
 </main>
+<dialog id="game-guide" aria-labelledby="guide-title"><div class="bar" id="guide-title">Shift induction</div><div class="body">
+<ol><li>Change the entrance sign and send a customer to the new waiting seat.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Press ▶ to run the shift, Ⅱ to pause, or » to toggle 4× speed.</li><li>Read jobs as they arrive. A fault pauses the clock and opens the affected player.</li></ol>
+<p>Your certificate is issued at closing. Closing the tab ends the shift.</p>
+<form method="dialog"><button class="btn primary">Close instructions</button></form></div></dialog>
 <dialog id="report"><div class="bar">National Display Provision Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
 <script>
 /* GAME_SOURCES */
