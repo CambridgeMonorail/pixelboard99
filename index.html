@@ -30,6 +30,7 @@
 .title-body h1{font:900 clamp(42px,8vw,92px)/.95 Impact,'Arial Black',sans-serif;margin:15px 0}
 .title-body p{max-width:52ch;line-height:1.5}
 .title-body .controls{padding:12px 0 0}
+.title-body .btn{color:#203930}
 .session-bar h1{font:inherit;margin:0}
 .session-bar .btn{padding:2px 8px}
 .columns.induction{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
@@ -43,6 +44,14 @@
 .clock{font-size:18px}
 .clock small{display:inline;margin-left:6px}
 @media(max-width:820px){.columns.induction{grid-template-columns:1fr}.induction #opening{grid-row:1}}
+.title-art{position:relative;min-height:192px;margin:18px 0 8px;max-width:510px;overflow:hidden;background:linear-gradient(#26375d 0 67%,#756750 67%);border:4px ridge #b9b28a}
+.art-case{position:absolute;top:14%;left:10%;width:51%;height:54%;background:#beb894;box-shadow:8px 8px #756d56,0 9px #181f29;padding:9px}
+.art-screen{height:100%;display:grid;place-content:center;text-align:center;background:repeating-linear-gradient(#142d28 0 3px,#193a30 3px 5px);color:#c5f6ab;font:bold clamp(12px,2.4vw,20px) monospace;line-height:1.3}
+.art-plinth{position:absolute;top:70%;left:24%;width:23%;height:19%;background:#888372;box-shadow:6px 6px #484333}
+.art-cable{position:absolute;left:47%;top:75%;width:29%;height:13%;border:5px solid #211e1c;border-top:0;border-right:0}
+.art-rat{position:absolute;left:73%;top:65%;width:19%;height:22%;background:#b5a696;clip-path:polygon(0 66%,15% 46%,23% 19%,43% 19%,43% 0,57% 0,64% 31%,87% 39%,100% 67%,96% 91%,23% 91%,23% 82%,0 82%)}
+.art-rat::after{content:"";position:absolute;left:30%;top:42%;width:7%;height:13%;background:#211e1c}
+.art-tail{position:absolute;left:89%;top:80%;width:10%;height:11%;border:4px solid #d4a28c;border-left:0;border-bottom:0}
 </style>
 </head>
 <body>
@@ -52,6 +61,9 @@
 <div class="title-body">
 <h1>Signage Tycoon ’99</h1>
 <p>Build an empire. One moderately visible screen at a time.</p>
+<div class="title-art" role="img" aria-label="A CRT promises rodent resistance in principle while Keith bites its cable.">
+<div class="art-plinth"></div><div class="art-cable"></div><div class="art-case"><div class="art-screen" aria-hidden="true">RODENT RESISTANT*<br>*IN PRINCIPLE</div></div><div class="art-tail"></div><div class="art-rat"></div>
+</div>
 <p>Your first shift is at Romsey Retail Park. Fix the collection sign, fit the paid advert around the directions, and keep the screens working until closing.</p>
 <div class="controls"><button type="button" id="enter-game" class="btn primary">Play A Bench Too Far</button><button type="button" id="title-help" class="btn">How to play</button></div>
 </div></section>
@@ -103,9 +115,9 @@
 <p id="register" class="now"></p>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
-<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
 </div>
-<p id="service-feedback" role="status"></p>
+<p id="queue-feedback" hidden></p><p id="service-feedback" role="status"></p>
 </div></section>
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 </div>
@@ -1030,7 +1042,18 @@ class BenchContract {
   protectedRun = false;
   calmAdvert = false;
   bakeryResolution                             = null;
+  temporaryArrow = false;
+  cableDowntime = 0;
+  bakeryDirected = 0;
+  bakeryMissed = 0;
   serviceCharges = 0;
+
+  placeTemporaryArrow()          {
+    if (this.closed || this.temporaryArrow || this.bakeryResolution === 'install' ||
+      !this.orders.some(order => order.kind === 'rodent')) return false;
+    this.temporaryArrow = true;
+    return true;
+  }
   visits = 0;
   lastService = '';
   elapsed = 0;
@@ -1144,6 +1167,7 @@ class BenchContract {
       const {order, action} = this.visit;
       this.orders = this.orders.filter(ticket => ticket !== order);
       if (action === 'protect') this.protectedRun = true;
+      if (order.kind === 'rodent') this.temporaryArrow = false;
       this.lastService = action === 'clean'
         ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
         : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
@@ -1164,6 +1188,13 @@ class BenchContract {
     if (paidScreen && (this.elapsed === 189 || (this.elapsed === 274 && !this.calmAdvert &&
         !this.orders.some(ticket => ticket.kind === 'spill')))) {
       this.orders.push({kind:'spill',screen:paidScreen});
+    }
+    if (this.orders.some(order => order.kind === 'rodent')) {
+      this.cableDowntime++;
+      if (this.cableDowntime % 3 === 0) {
+        if (this.temporaryArrow || this.bakeryResolution === 'install') this.bakeryDirected++;
+        else this.bakeryMissed++;
+      }
     }
     this.last = this.sample(this.elapsed).map(reaction =>
       this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);
@@ -1360,7 +1391,7 @@ function redrawMap() {
   tag(oldBench,'B','#f3b197',true);
   tag(newBench,'C','#f9db8e',true);
   if (contract.benchProgramme) tag(benchDisplay,'RP-02','#b4f1cf',false);
-  if (tested) {
+  if (tested || contract.cableDowntime) {
     tag(bakeryExit,'D','#f8d184',false);
     const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
     context.fillStyle = '#fff2b0';
@@ -1371,8 +1402,16 @@ function redrawMap() {
       context.fillStyle = '#b4f1cf';
       context.fillRect(lineX+23,lineY-24,18,10);
     }
+    const cableOut = contract.orders.some(order => order.kind === 'rodent');
+    const hasDirections = contract.temporaryArrow || contract.bakeryResolution === 'install';
+    if (cableOut && contract.temporaryArrow) {
+      context.fillStyle = '#fff2b0';
+      context.font = 'bold 22px monospace';
+      context.fillText('→',lineX-20,lineY-8);
+    }
     for (let i=0; i<3; i++) {
-      const fraction = Math.min(1,Math.max(0,bakeryProgress*1.4-i*.2));
+      const queueProgress = cableOut ? hasDirections ? Math.min(1,(contract.cableDowntime % 3 + tenths/10)/3) : 0 : bakeryProgress;
+      const fraction = Math.min(1,Math.max(0,queueProgress*1.4-i*.2));
       const [x,y] = renderer.iso(bakeryExit.x+(bakeryLine.x-bakeryExit.x)*fraction+i*.29,
         bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction);
       drawCustomer(x,y,'#f9ce82');
@@ -1423,7 +1462,8 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
-  element('bakery-ticket').hidden = element('bakery-key').hidden = !tested;
+  element('bakery-ticket').hidden = !tested;
+  element('bakery-key').hidden = !tested && !contract.cableDowntime;
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element                   ('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element                   ('bakery-install').disabled = bakeryActions || contract.cash < 75;
@@ -1465,6 +1505,13 @@ function render() {
   put('register',ASSET_NAMES.entrance + ' — ' + assetState('entrance') + ' | ' + ASSET_NAMES.bench + ' — ' + assetState('bench'));
   element                   ('inspect-bench').disabled = !contract.benchProgramme;
   const installing = !contract.closed && inspected === 'bench' && !contract.benchCommissioned;
+  const cableOut = contract.orders.some(ticket => ticket.kind === 'rodent');
+  element('temporary-arrow').hidden = order?.kind !== 'rodent' || contract.bakeryResolution === 'install';
+  element                   ('temporary-arrow').disabled = contract.temporaryArrow || contract.closed;
+  element('queue-feedback').hidden = !cableOut;
+  put('queue-feedback',(contract.bakeryResolution === 'install' ? 'Bakery display is running saved directions.' :
+    contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' : 'Bakery customers are gathering by the fire exit.') +
+    ' Cable outage so far: ' + contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed.');
   element('work-order').hidden = !inspected;
   element('check-signal').hidden = !installing || contract.benchSignalChecked;
   element('commission').hidden = !installing || !contract.benchSignalChecked;
@@ -1527,6 +1574,14 @@ function showReport() {
   }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
+  if (contract.cableDowntime) {
+    const cable = document.createElement('li');
+    cable.textContent = 'Shared cable offline for ' + contract.cableDowntime + ' s. Bakery customers during the outage: ' +
+      contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed. ' + (contract.protectedRun
+        ? 'Keith has not signed the handover.'
+        : 'Keith has been informed that the temporary repair is temporary.');
+    element('checks').append(cable);
+  }
   const filing = document.createElement('li');
   filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
     '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
@@ -1694,6 +1749,10 @@ element('tutorial-action').addEventListener('click', () => {
 element('tutorial-skip').addEventListener('click',openPlaylist);
 for (const id of ['reboot','defer']) element(id).addEventListener('click', () => {
   contract.recoverWindows(id === 'defer'); render();
+});
+element('temporary-arrow').addEventListener('click',() => {
+  contract.placeTemporaryArrow();
+  render();
 });
 for (const action of ['patch','protect','clean']         ) element(action).addEventListener('click', () => {
   if (inspected) contract.dispatch(inspected,action);

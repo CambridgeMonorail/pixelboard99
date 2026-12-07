@@ -67,7 +67,18 @@ class BenchContract {
   protectedRun = false;
   calmAdvert = false;
   bakeryResolution: 'interrupt'|'install'|null = null;
+  temporaryArrow = false;
+  cableDowntime = 0;
+  bakeryDirected = 0;
+  bakeryMissed = 0;
   serviceCharges = 0;
+
+  placeTemporaryArrow(): boolean {
+    if (this.closed || this.temporaryArrow || this.bakeryResolution === 'install' ||
+      !this.orders.some(order => order.kind === 'rodent')) return false;
+    this.temporaryArrow = true;
+    return true;
+  }
   visits = 0;
   lastService = '';
   elapsed = 0;
@@ -181,6 +192,7 @@ class BenchContract {
       const {order, action} = this.visit;
       this.orders = this.orders.filter(ticket => ticket !== order);
       if (action === 'protect') this.protectedRun = true;
+      if (order.kind === 'rodent') this.temporaryArrow = false;
       this.lastService = action === 'clean'
         ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
         : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
@@ -201,6 +213,13 @@ class BenchContract {
     if (paidScreen && (this.elapsed === 189 || (this.elapsed === 274 && !this.calmAdvert &&
         !this.orders.some(ticket => ticket.kind === 'spill')))) {
       this.orders.push({kind:'spill',screen:paidScreen});
+    }
+    if (this.orders.some(order => order.kind === 'rodent')) {
+      this.cableDowntime++;
+      if (this.cableDowntime % 3 === 0) {
+        if (this.temporaryArrow || this.bakeryResolution === 'install') this.bakeryDirected++;
+        else this.bakeryMissed++;
+      }
     }
     this.last = this.sample(this.elapsed).map(reaction =>
       this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);

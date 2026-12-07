@@ -145,3 +145,21 @@ test('Millennium testing trades £40 for avoiding the Windows outage', () => {
     assert.equal(shift.orders.some(order => order.kind === 'windows'), !paidTest);
   }
 });
+
+test('bakery fallback directs customers during a shared cable outage', () => {
+  for (const choice of ['install', 'interrupt']) {
+    const shift = new BenchContract();
+    shift.redirectBakeryQueue(choice);
+    while (shift.elapsed < 15) shift.tick();
+    shift.answerMillennium(true);
+    while (shift.elapsed < 122) shift.tick();
+    assert.equal(shift.cableDowntime, 3);
+    assert.equal(shift.bakeryMissed, choice === 'install' ? 0 : 1);
+    assert.equal(shift.placeTemporaryArrow(), choice === 'interrupt');
+    assert.equal(shift.dispatch('entrance','protect'), true);
+    while (shift.visit) shift.tick();
+    assert.equal(shift.temporaryArrow,false);
+    assert.equal(shift.protectedRun,true);
+    assert.equal(shift.bakeryDirected,choice === 'install' ? 4 : 3);
+  }
+});

@@ -170,7 +170,7 @@ function redrawMap() {
   tag(oldBench,'B','#f3b197',true);
   tag(newBench,'C','#f9db8e',true);
   if (contract.benchProgramme) tag(benchDisplay,'RP-02','#b4f1cf',false);
-  if (tested) {
+  if (tested || contract.cableDowntime) {
     tag(bakeryExit,'D','#f8d184',false);
     const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
     context.fillStyle = '#fff2b0';
@@ -181,8 +181,16 @@ function redrawMap() {
       context.fillStyle = '#b4f1cf';
       context.fillRect(lineX+23,lineY-24,18,10);
     }
+    const cableOut = contract.orders.some(order => order.kind === 'rodent');
+    const hasDirections = contract.temporaryArrow || contract.bakeryResolution === 'install';
+    if (cableOut && contract.temporaryArrow) {
+      context.fillStyle = '#fff2b0';
+      context.font = 'bold 22px monospace';
+      context.fillText('→',lineX-20,lineY-8);
+    }
     for (let i=0; i<3; i++) {
-      const fraction = Math.min(1,Math.max(0,bakeryProgress*1.4-i*.2));
+      const queueProgress = cableOut ? hasDirections ? Math.min(1,(contract.cableDowntime % 3 + tenths/10)/3) : 0 : bakeryProgress;
+      const fraction = Math.min(1,Math.max(0,queueProgress*1.4-i*.2));
       const [x,y] = renderer.iso(bakeryExit.x+(bakeryLine.x-bakeryExit.x)*fraction+i*.29,
         bakeryExit.y+(bakeryLine.y-bakeryExit.y)*fraction);
       drawCustomer(x,y,'#f9ce82');
@@ -233,7 +241,8 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
-  element('bakery-ticket').hidden = element('bakery-key').hidden = !tested;
+  element('bakery-ticket').hidden = !tested;
+  element('bakery-key').hidden = !tested && !contract.cableDowntime;
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element<HTMLButtonElement>('bakery-install').disabled = bakeryActions || contract.cash < 75;
@@ -275,6 +284,13 @@ function render() {
   put('register',ASSET_NAMES.entrance + ' — ' + assetState('entrance') + ' | ' + ASSET_NAMES.bench + ' — ' + assetState('bench'));
   element<HTMLButtonElement>('inspect-bench').disabled = !contract.benchProgramme;
   const installing = !contract.closed && inspected === 'bench' && !contract.benchCommissioned;
+  const cableOut = contract.orders.some(ticket => ticket.kind === 'rodent');
+  element('temporary-arrow').hidden = order?.kind !== 'rodent' || contract.bakeryResolution === 'install';
+  element<HTMLButtonElement>('temporary-arrow').disabled = contract.temporaryArrow || contract.closed;
+  element('queue-feedback').hidden = !cableOut;
+  put('queue-feedback',(contract.bakeryResolution === 'install' ? 'Bakery display is running saved directions.' :
+    contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' : 'Bakery customers are gathering by the fire exit.') +
+    ' Cable outage so far: ' + contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed.');
   element('work-order').hidden = !inspected;
   element('check-signal').hidden = !installing || contract.benchSignalChecked;
   element('commission').hidden = !installing || !contract.benchSignalChecked;
@@ -337,6 +353,14 @@ function showReport() {
   }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
+  if (contract.cableDowntime) {
+    const cable = document.createElement('li');
+    cable.textContent = 'Shared cable offline for ' + contract.cableDowntime + ' s. Bakery customers during the outage: ' +
+      contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed. ' + (contract.protectedRun
+        ? 'Keith has not signed the handover.'
+        : 'Keith has been informed that the temporary repair is temporary.');
+    element('checks').append(cable);
+  }
   const filing = document.createElement('li');
   filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
     '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
@@ -504,6 +528,10 @@ element('tutorial-action').addEventListener('click', () => {
 element('tutorial-skip').addEventListener('click',openPlaylist);
 for (const id of ['reboot','defer']) element(id).addEventListener('click', () => {
   contract.recoverWindows(id === 'defer'); render();
+});
+element('temporary-arrow').addEventListener('click',() => {
+  contract.placeTemporaryArrow();
+  render();
 });
 for (const action of ['patch','protect','clean'] as const) element(action).addEventListener('click', () => {
   if (inspected) contract.dispatch(inspected,action);

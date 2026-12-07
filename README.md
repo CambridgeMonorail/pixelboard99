@@ -20,7 +20,9 @@ controls and live totals sit above the map. Use **▶** to start or resume,
 - **Playlist** edits and tests the 15-second entrance programme.
 - **Job inbox** opens for the bakery ticket and Graham's Millennium fax.
 - **Players** commissions the optional bench display and opens on the
-  affected player when a fault pauses the shift.
+  affected player when a fault pauses the shift. During Keith's cable outage,
+  an installed bakery display keeps its saved directions. If you used the
+  entrance display, put out a temporary arrow while Dave is travelling.
 - **Shift results** shows targets and recent observations. The closing
   Certificate of Adequacy records the outcome and any outstanding work.
 
