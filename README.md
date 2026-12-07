@@ -40,7 +40,11 @@ you’ve tested the programme, press **▶** to start the shift.
    The bakery wants its queue moved. Each has a reason it must happen now.
 2. **Decide what goes on screen.** The entrance display repeats three
    five-second slots. Share those slots or spend money on a second display.
-3. **Watch what happens.** Customers follow the directions they see.
+3. **Watch what happens.** The parcel queue grows when directions are off
+   screen. Select screen A to edit the playlist or replace the rest of
+   an advert with directions. A commissioned bench display can serve the
+   queue while the entrance keeps selling airtime.
+   Customers follow the directions they see.
    Advertisers count the people who stop and look. Sometimes it’s the same
    person.
 4. **Keep the estate working.** When Keith the Rat chews the shared cable,

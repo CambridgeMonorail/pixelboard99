@@ -82,6 +82,18 @@ class BenchContract {
   bakeryMissed = 0;
   serviceCharges = 0;
   advertReceipts = 0;
+  foregoneReceipts = 0;
+  directionsUntil = 0;
+  collectionQueue: number[] = [];
+  queueDirected = 0;
+  queueLeft = 0;
+
+  interruptAdvert(): boolean {
+    if (this.closed || !this.elapsed || this.faultFor('entrance') ||
+      this.activeNotice('entrance',this.elapsed,true) !== 'paid') return false;
+    this.directionsUntil = (Math.floor(this.elapsed / SLOT_SECONDS) + 1) * SLOT_SECONDS;
+    return true;
+  }
 
   placeTemporaryArrow(): boolean {
     if (this.closed || this.arrowReadyAt !== null || this.bakeryResolution === 'install' ||
@@ -166,17 +178,18 @@ class BenchContract {
     return {audience:'waiting', screen:'entrance', notice, outcome:assessNotice('waiting',notice,'entrance')};
   }
 
-  activeNotice(position: ScreenPosition, seconds = this.elapsed): Notice {
+  activeNotice(position: ScreenPosition, seconds = this.elapsed, live = false): Notice {
+    if (live && position === 'entrance' && seconds < this.directionsUntil) return 'replacement';
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
     return slots?.[activeSlot(seconds)] ?? 'safety';
   }
 
-  sample(second: number): Reaction[] {
+  sample(second: number, live = false): Reaction[] {
     // Every observation represents a distinct visitor. The fixed pattern
     // keeps Test Programme and repeated contracts comparable.
     const lobbyAudience: Audience = second % 2 === 0 ? 'waiting' : 'shopping';
     const response = (audience: Audience, screen: ScreenPosition): Reaction => {
-      const notice = this.activeNotice(screen, second);
+      const notice = this.activeNotice(screen, second, live);
       return {audience, screen, notice, outcome: assessNotice(audience, notice, screen)};
     };
     const lobby = response(lobbyAudience, 'entrance');
@@ -232,7 +245,20 @@ class BenchContract {
         else this.bakeryMissed++;
       }
     }
-    this.last = this.sample(this.elapsed).map(reaction =>
+    if (this.elapsed % 2 === 0) this.collectionQueue.push(this.elapsed);
+    const queueScreen = this.benchCommissioned ? 'bench' : 'entrance';
+    if (!this.faultFor(queueScreen) && this.activeNotice(queueScreen,this.elapsed,true) === 'replacement') {
+      this.queueDirected += this.collectionQueue.splice(0,2).length;
+    }
+    const waiting = this.collectionQueue.filter(arrival => this.elapsed - arrival < 7);
+    this.queueLeft += this.collectionQueue.length - waiting.length;
+    this.collectionQueue = waiting;
+
+    if (this.elapsed < this.directionsUntil && !this.faultFor('entrance')) {
+      const lost = this.sample(this.elapsed).filter(reaction => reaction.screen === 'entrance' && reaction.outcome === 'paid').length;
+      this.foregoneReceipts += lost * (this.calmAdvert ? 1 : 2);
+    }
+    this.last = this.sample(this.elapsed,true).map(reaction =>
       this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);
     for (const reaction of this.last) {
       this.counts[reaction.outcome]++;

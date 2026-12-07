@@ -178,3 +178,39 @@ test('dispatching the temporary arrow promptly keeps the cheaper site within tol
   assert.equal(shift.bakeryMissed,1);
   assert.equal(shift.report().checks.at(-1).met,true);
 });
+
+test('a live advert interruption serves the queue at the cost of remaining views', () => {
+  const shared = new BenchContract();
+  const interrupted = new BenchContract();
+  for (const shift of [shared,interrupted]) {
+    shift.programme = ['replacement','paid','paid'];
+    while (shift.elapsed < 11) shift.tick();
+    assert.equal(shift.collectionQueue.length,3);
+  }
+  const planned = JSON.stringify(interrupted.trial());
+  assert.equal(interrupted.interruptAdvert(),true);
+  assert.equal(interrupted.interruptAdvert(),false);
+  assert.equal(JSON.stringify(interrupted.trial()),planned);
+  while (shared.elapsed < 15) {
+    shared.tick();
+    interrupted.tick();
+  }
+  assert.equal(interrupted.collectionQueue.length,0);
+  assert(interrupted.queueLeft < shared.queueLeft);
+  assert.equal(shared.advertReceipts - interrupted.advertReceipts,interrupted.foregoneReceipts);
+  assert(interrupted.foregoneReceipts > 0);
+});
+
+test('a commissioned directions display serves the queue while entrance adverts run', () => {
+  const shift = new BenchContract();
+  shift.programme = ['paid','paid','paid'];
+  shift.buyScreen();
+  shift.checkBenchSignal();
+  shift.commissionBench();
+  shift.benchProgramme = ['replacement','replacement','replacement'];
+  while (shift.elapsed < 15) shift.tick();
+  assert.equal(shift.collectionQueue.length,0);
+  assert.equal(shift.queueDirected,8);
+  assert.equal(shift.queueLeft,0);
+  assert(shift.advertReceipts > 0);
+});

@@ -96,6 +96,7 @@ function reset() {
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
+  put('interrupt-feedback','');
   programmeUI();
   render();
 }
@@ -166,6 +167,22 @@ function redrawMap() {
     context.setLineDash([7,5]);
     context.stroke();
     context.setLineDash([]);
+  }
+  const waiting = contract.collectionQueue.length;
+  if (waiting) {
+    const screen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
+    const [lineX,lineY] = renderer.iso(screen.x,screen.y);
+    for (let index=0; index<waiting; index++) {
+      drawCustomer(lineX-17-index*10,lineY+8+index*6,'#ecac72');
+    }
+    if (waiting >= 3) {
+      context.fillStyle = '#382c1b';
+      context.fillRect(lineX-105,lineY+34,83,22);
+      context.fillStyle = '#ffe5a0';
+      context.font = 'bold 13px monospace';
+      context.textAlign = 'center';
+      context.fillText(waiting + ' waiting',lineX-63,lineY+49);
+    }
   }
   tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
@@ -251,6 +268,14 @@ function render() {
   put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
+  const queued = contract.collectionQueue.length;
+  put('live-queue','Parcel queue ' + queued);
+  element('live-queue').dataset.busy = String(queued >= 3);
+  element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
+  element<HTMLButtonElement>('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
+    Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
+  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. ' +
+    (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
   element('bakery-key').hidden = !tested && !contract.cableDowntime;
@@ -308,7 +333,7 @@ function render() {
     const fault = contract.closed ? undefined : contract.faultFor(position);
     put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'windows' ? 'WINDOWS · BLUE SCREEN' : fault?.kind === 'rodent' ? 'NETWORK LINK LOST · STANDBY NOTICE' :
       fault?.kind === 'spill' ? 'PLAYER ONLINE · PANEL OBSCURED' :
-        'ON AIR  ' + NOTICES[contract.activeNotice(position,time)]);
+        'ON AIR  ' + NOTICES[contract.activeNotice(position,practice ? time : contract.elapsed,!practice && !contract.closed)]);
   }
   const order = contract.closed ? undefined : inspected ? contract.faultFor(inspected) : undefined;
   const assetState = (position:ScreenPosition) => {
@@ -382,6 +407,12 @@ function showReport() {
     row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
     return row;
   }));
+  const queueResult = document.createElement('li');
+  queueResult.textContent = 'Parcel queue — ' + contract.queueDirected + ' shown directions, ' +
+    contract.queueLeft + ' left without directions, ' + contract.collectionQueue.length + ' still waiting at closing. ' +
+    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting slots.' +
+    (contract.queueLeft ? ' Half a Kitchen has asked whether departures qualify as repeat visits.' : '');
+  element('checks').append(queueResult);
   const budget = document.createElement('li');
   const spending = STARTING_FUNDS + contract.advertReceipts - contract.cash;
   budget.textContent = 'Budget — ' + gbp.format(STARTING_FUNDS) + ' opening funds, ' +
@@ -523,19 +554,29 @@ for (const control of ['interrupt','install'] as const) {
 for (const position of ['entrance','bench'] as const) {
   element('inspect-' + position).addEventListener('click', () => { inspected = position; render(); });
 }
+element('edit-entrance').addEventListener('click',() => {
+  openDesk('playlist');
+  element('entrance').querySelector('select')?.focus();
+});
+element('interrupt-ad').addEventListener('click',() => {
+  if (!contract.interruptAdvert()) return;
+  put('interrupt-feedback','Directions on screen for the rest of this advert slot. The usual playlist resumes at the next slot.');
+  render();
+});
 plan.addEventListener('click', event => {
   const tile = renderer.tileAt(event.clientX,event.clientY);
   if (!tile) return;
+  const bounds = plan.getBoundingClientRect();
+  const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
+  const localX = (event.clientX-bounds.left)*plan.width/bounds.width;
+  const localY = (event.clientY-bounds.top)*plan.height/bounds.height;
+  const entranceHit = Math.abs(localX-x) <= 22 && localY >= y-29 && localY <= y+40;
   if (tutorial === 'choose') {
-    const bounds = plan.getBoundingClientRect();
-    const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
-    const localX = (event.clientX-bounds.left)*plan.width/bounds.width;
-    const localY = (event.clientY-bounds.top)*plan.height/bounds.height;
-    if (Math.abs(localX-x) <= 22 && localY >= y-29 && localY <= y+40) inspectOpeningScreen();
+    if (entranceHit) inspectOpeningScreen();
     return;
   }
   if (tutorial !== 'done') return;
-  if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
+  if (entranceHit) inspected = 'entrance';
   else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
   else return;
   openDesk('players');

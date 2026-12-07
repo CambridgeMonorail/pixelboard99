@@ -65,6 +65,7 @@
 .site-pin[aria-pressed=true]{background:#f2d283;outline:2px solid #21372e}
 #bakery-sites{margin:8px 0;padding:8px 10px;border:1px solid #8f9680}
 #bakery-sites label{display:block;margin:4px 0}
+#live-queue[data-busy=true]{background:#f2d283;color:#21372e;padding:0 4px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -93,7 +94,7 @@
 <div class="panel estate-view">
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
-  <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
+  <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span><span id="live-queue">Parcel queue 0</span></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
@@ -140,6 +141,11 @@
 <p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
 <p id="register" class="now"></p>
+<div id="entrance-controls" hidden>
+<p id="live-queue-detail"></p>
+<div class="controls"><button class="btn" id="edit-entrance">Edit entrance playlist</button><button class="btn" id="interrupt-ad">Show directions for the rest of this advert</button></div>
+<p id="interrupt-feedback" role="status"></p>
+</div>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
 <div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow · 5 s</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
@@ -1084,6 +1090,18 @@ class BenchContract {
   bakeryMissed = 0;
   serviceCharges = 0;
   advertReceipts = 0;
+  foregoneReceipts = 0;
+  directionsUntil = 0;
+  collectionQueue           = [];
+  queueDirected = 0;
+  queueLeft = 0;
+
+  interruptAdvert()          {
+    if (this.closed || !this.elapsed || this.faultFor('entrance') ||
+      this.activeNotice('entrance',this.elapsed,true) !== 'paid') return false;
+    this.directionsUntil = (Math.floor(this.elapsed / SLOT_SECONDS) + 1) * SLOT_SECONDS;
+    return true;
+  }
 
   placeTemporaryArrow()          {
     if (this.closed || this.arrowReadyAt !== null || this.bakeryResolution === 'install' ||
@@ -1168,17 +1186,18 @@ class BenchContract {
     return {audience:'waiting', screen:'entrance', notice, outcome:assessNotice('waiting',notice,'entrance')};
   }
 
-  activeNotice(position                , seconds = this.elapsed)         {
+  activeNotice(position                , seconds = this.elapsed, live = false)         {
+    if (live && position === 'entrance' && seconds < this.directionsUntil) return 'replacement';
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
     return slots?.[activeSlot(seconds)] ?? 'safety';
   }
 
-  sample(second        )             {
+  sample(second        , live = false)             {
     // Every observation represents a distinct visitor. The fixed pattern
     // keeps Test Programme and repeated contracts comparable.
     const lobbyAudience           = second % 2 === 0 ? 'waiting' : 'shopping';
     const response = (audience          , screen                )           => {
-      const notice = this.activeNotice(screen, second);
+      const notice = this.activeNotice(screen, second, live);
       return {audience, screen, notice, outcome: assessNotice(audience, notice, screen)};
     };
     const lobby = response(lobbyAudience, 'entrance');
@@ -1234,7 +1253,20 @@ class BenchContract {
         else this.bakeryMissed++;
       }
     }
-    this.last = this.sample(this.elapsed).map(reaction =>
+    if (this.elapsed % 2 === 0) this.collectionQueue.push(this.elapsed);
+    const queueScreen = this.benchCommissioned ? 'bench' : 'entrance';
+    if (!this.faultFor(queueScreen) && this.activeNotice(queueScreen,this.elapsed,true) === 'replacement') {
+      this.queueDirected += this.collectionQueue.splice(0,2).length;
+    }
+    const waiting = this.collectionQueue.filter(arrival => this.elapsed - arrival < 7);
+    this.queueLeft += this.collectionQueue.length - waiting.length;
+    this.collectionQueue = waiting;
+
+    if (this.elapsed < this.directionsUntil && !this.faultFor('entrance')) {
+      const lost = this.sample(this.elapsed).filter(reaction => reaction.screen === 'entrance' && reaction.outcome === 'paid').length;
+      this.foregoneReceipts += lost * (this.calmAdvert ? 1 : 2);
+    }
+    this.last = this.sample(this.elapsed,true).map(reaction =>
       this.faultFor(reaction.screen) ? {...reaction, outcome:'pass'} : reaction);
     for (const reaction of this.last) {
       this.counts[reaction.outcome]++;
@@ -1363,6 +1395,7 @@ function reset() {
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
+  put('interrupt-feedback','');
   programmeUI();
   render();
 }
@@ -1433,6 +1466,22 @@ function redrawMap() {
     context.setLineDash([7,5]);
     context.stroke();
     context.setLineDash([]);
+  }
+  const waiting = contract.collectionQueue.length;
+  if (waiting) {
+    const screen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
+    const [lineX,lineY] = renderer.iso(screen.x,screen.y);
+    for (let index=0; index<waiting; index++) {
+      drawCustomer(lineX-17-index*10,lineY+8+index*6,'#ecac72');
+    }
+    if (waiting >= 3) {
+      context.fillStyle = '#382c1b';
+      context.fillRect(lineX-105,lineY+34,83,22);
+      context.fillStyle = '#ffe5a0';
+      context.font = 'bold 13px monospace';
+      context.textAlign = 'center';
+      context.fillText(waiting + ' waiting',lineX-63,lineY+49);
+    }
   }
   tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
@@ -1518,6 +1567,14 @@ function render() {
   put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
+  const queued = contract.collectionQueue.length;
+  put('live-queue','Parcel queue ' + queued);
+  element('live-queue').dataset.busy = String(queued >= 3);
+  element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
+  element                   ('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
+    Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
+  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. ' +
+    (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
   element('bakery-key').hidden = !tested && !contract.cableDowntime;
@@ -1575,7 +1632,7 @@ function render() {
     const fault = contract.closed ? undefined : contract.faultFor(position);
     put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'windows' ? 'WINDOWS · BLUE SCREEN' : fault?.kind === 'rodent' ? 'NETWORK LINK LOST · STANDBY NOTICE' :
       fault?.kind === 'spill' ? 'PLAYER ONLINE · PANEL OBSCURED' :
-        'ON AIR  ' + NOTICES[contract.activeNotice(position,time)]);
+        'ON AIR  ' + NOTICES[contract.activeNotice(position,practice ? time : contract.elapsed,!practice && !contract.closed)]);
   }
   const order = contract.closed ? undefined : inspected ? contract.faultFor(inspected) : undefined;
   const assetState = (position               ) => {
@@ -1649,6 +1706,12 @@ function showReport() {
     row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
     return row;
   }));
+  const queueResult = document.createElement('li');
+  queueResult.textContent = 'Parcel queue — ' + contract.queueDirected + ' shown directions, ' +
+    contract.queueLeft + ' left without directions, ' + contract.collectionQueue.length + ' still waiting at closing. ' +
+    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting slots.' +
+    (contract.queueLeft ? ' Half a Kitchen has asked whether departures qualify as repeat visits.' : '');
+  element('checks').append(queueResult);
   const budget = document.createElement('li');
   const spending = STARTING_FUNDS + contract.advertReceipts - contract.cash;
   budget.textContent = 'Budget — ' + gbp.format(STARTING_FUNDS) + ' opening funds, ' +
@@ -1790,19 +1853,29 @@ for (const control of ['interrupt','install']         ) {
 for (const position of ['entrance','bench']         ) {
   element('inspect-' + position).addEventListener('click', () => { inspected = position; render(); });
 }
+element('edit-entrance').addEventListener('click',() => {
+  openDesk('playlist');
+  element('entrance').querySelector('select')?.focus();
+});
+element('interrupt-ad').addEventListener('click',() => {
+  if (!contract.interruptAdvert()) return;
+  put('interrupt-feedback','Directions on screen for the rest of this advert slot. The usual playlist resumes at the next slot.');
+  render();
+});
 plan.addEventListener('click', event => {
   const tile = renderer.tileAt(event.clientX,event.clientY);
   if (!tile) return;
+  const bounds = plan.getBoundingClientRect();
+  const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
+  const localX = (event.clientX-bounds.left)*plan.width/bounds.width;
+  const localY = (event.clientY-bounds.top)*plan.height/bounds.height;
+  const entranceHit = Math.abs(localX-x) <= 22 && localY >= y-29 && localY <= y+40;
   if (tutorial === 'choose') {
-    const bounds = plan.getBoundingClientRect();
-    const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
-    const localX = (event.clientX-bounds.left)*plan.width/bounds.width;
-    const localY = (event.clientY-bounds.top)*plan.height/bounds.height;
-    if (Math.abs(localX-x) <= 22 && localY >= y-29 && localY <= y+40) inspectOpeningScreen();
+    if (entranceHit) inspectOpeningScreen();
     return;
   }
   if (tutorial !== 'done') return;
-  if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
+  if (entranceHit) inspected = 'entrance';
   else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
   else return;
   openDesk('players');

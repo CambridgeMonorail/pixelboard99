@@ -65,6 +65,7 @@
 .site-pin[aria-pressed=true]{background:#f2d283;outline:2px solid #21372e}
 #bakery-sites{margin:8px 0;padding:8px 10px;border:1px solid #8f9680}
 #bakery-sites label{display:block;margin:4px 0}
+#live-queue[data-busy=true]{background:#f2d283;color:#21372e;padding:0 4px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -93,7 +94,7 @@
 <div class="panel estate-view">
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
-  <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
+  <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span><span id="live-queue">Parcel queue 0</span></div>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
@@ -140,6 +141,11 @@
 <p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
 <p id="register" class="now"></p>
+<div id="entrance-controls" hidden>
+<p id="live-queue-detail"></p>
+<div class="controls"><button class="btn" id="edit-entrance">Edit entrance playlist</button><button class="btn" id="interrupt-ad">Show directions for the rest of this advert</button></div>
+<p id="interrupt-feedback" role="status"></p>
+</div>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
 <div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow · 5 s</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
