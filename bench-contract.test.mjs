@@ -120,7 +120,7 @@ test('the advert attracts two watchers but leaves the collection customer withou
 });
 
 test('the bakery ticket charges once and preserves the running playlist and clock', () => {
-  for (const [action, cost] of [['interrupt', 20], ['install', 75]]) {
+  for (const [action, cost] of [['interrupt', 20], ['shared', 45], ['install', 75]]) {
     const shift = new BenchContract();
     const original = [...shift.programme];
     assert.equal(shift.redirectBakeryQueue(action), true);
@@ -147,7 +147,7 @@ test('Millennium testing trades £40 for avoiding the Windows outage', () => {
 });
 
 test('bakery fallback directs customers during a shared cable outage', () => {
-  for (const choice of ['install', 'interrupt']) {
+  for (const choice of ['install', 'shared', 'interrupt']) {
     const shift = new BenchContract();
     shift.redirectBakeryQueue(choice);
     while (shift.elapsed < 15) shift.tick();
@@ -155,7 +155,7 @@ test('bakery fallback directs customers during a shared cable outage', () => {
     while (shift.elapsed < 122) shift.tick();
     assert.equal(shift.cableDowntime, 3);
     assert.equal(shift.bakeryMissed, choice === 'install' ? 0 : 1);
-    assert.equal(shift.placeTemporaryArrow(), choice === 'interrupt');
+    assert.equal(shift.placeTemporaryArrow(), choice !== 'install');
     assert.equal(shift.dispatch('entrance','protect'), true);
     while (shift.visit) shift.tick();
     assert.equal(shift.temporaryArrow,false);

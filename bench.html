@@ -60,6 +60,11 @@
 .contract-bench:first-child{left:6%}.contract-bench:nth-child(2){right:6%;background:#f0d58c}
 @media(max-width:760px){.title-hero{grid-template-columns:1fr;gap:12px}.title-cover{max-width:620px}}
 #opening-slots .slots label:not(:first-child){display:none}
+.map{position:relative}
+.site-pin{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;min-width:30px;font-weight:bold}
+.site-pin[aria-pressed=true]{background:#f2d283;outline:2px solid #21372e}
+#bakery-sites{margin:8px 0;padding:8px 10px;border:1px solid #8f9680}
+#bakery-sites label{display:block;margin:4px 0}
 </style>
 </head>
 <body>
@@ -89,7 +94,7 @@
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span></div>
-  <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
+  <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
 <section class="panel" id="opening"><div class="bar">First job · Help Jean collect her parcel <small>Ticket RP-01</small></div><div class="body">
@@ -116,7 +121,12 @@
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
-<div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-interrupt">Show queue directions · refund £20</button><button class="btn" id="bakery-install">Install queue display · £75</button></div>
+<fieldset id="bakery-sites"><legend>Compare display sites</legend>
+<label><input type="radio" name="bakery-site" id="choose-shared"> E · By the shared cable · £45</label>
+<label><input type="radio" name="bakery-site" id="choose-install"> F · At the waiting line · £75</label>
+<p id="site-description" role="status">Select E or F on the map or here to compare the trade-off.</p>
+</fieldset>
+<div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-install" disabled>Install selected display</button><button class="btn" id="bakery-interrupt">Use entrance screen · refund £20</button></div>
 <p id="bakery-result" role="status"></p><p class="task-note">This job is optional. Press ▶ above the map to start the five-minute shift. Incoming jobs and faults pause the clock.</p>
 </div></section>
 <section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">

@@ -44,8 +44,9 @@ you’ve tested the programme, press **▶** to start the shift.
    Advertisers count the people who stop and look. Sometimes it’s the same
    person.
 4. **Keep the estate working.** When Keith the Rat chews the shared cable,
-   a dedicated bakery display can keep showing its saved directions.
-   Otherwise, put out a temporary arrow while Dave drives to the site.
+   the £75 display at the bakery keeps its saved directions. The £45
+   display reuses the shared cable and needs a temporary arrow while Dave
+   drives to the site. Compare both marked sites before buying.
 5. **Read the Certificate of Adequacy.** It records where people went, how
    much attention the advert earned and what was still broken at closing.
 

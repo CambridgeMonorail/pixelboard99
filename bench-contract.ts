@@ -5,6 +5,9 @@ type Outcome = 'correct' | 'wrong' | 'paid' | 'pass';
 type Reaction = {audience: Audience; screen: ScreenPosition; notice: Notice; outcome: Outcome};
 type Programme = [Notice, Notice, Notice];
 type WorkOrder = {kind:'windows'|'rodent'|'spill'; screen:ScreenPosition};
+const BAKERY_COST = {interrupt:20, shared:45, install:75};
+type BakeryAction = keyof typeof BAKERY_COST;
+
 type SiteAction = 'patch'|'protect'|'clean';
 
 const SHIFT_SECONDS = 300;
@@ -66,7 +69,7 @@ class BenchContract {
   rebooted = false;
   protectedRun = false;
   calmAdvert = false;
-  bakeryResolution: 'interrupt'|'install'|null = null;
+  bakeryResolution: BakeryAction|null = null;
   temporaryArrow = false;
   cableDowntime = 0;
   bakeryDirected = 0;
@@ -89,8 +92,8 @@ class BenchContract {
   orders: WorkOrder[] = [];
   closed = false;
 
-  redirectBakeryQueue(action: 'interrupt'|'install'): boolean {
-    const cost = action === 'install' ? 75 : 20;
+  redirectBakeryQueue(action: BakeryAction): boolean {
+    const cost = BAKERY_COST[action];
     if (this.closed || this.bakeryResolution || this.cash < cost) return false;
     this.cash -= cost;
     this.bakeryResolution = action;

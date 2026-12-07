@@ -20,6 +20,9 @@ const oldBench = { x: 10, y: 9 };
 const newBench = { x: 12, y: 9 };
 const bakeryExit = { x: 5, y: 10 };
 const bakeryLine = { x: 7, y: 11 };
+const bakerySites = {shared:{x:7,y:8},install:{x:7,y:11}};
+type BakerySite = keyof typeof bakerySites;
+let chosenBakerySite: BakerySite | null = null;
 let bakeryProgress = 0;
 let bakeryFrame = 0;
 
@@ -77,6 +80,8 @@ function reset() {
   cancelAnimationFrame(openingFrame);
   cancelAnimationFrame(bakeryFrame);
   bakeryProgress = 0;
+  chosenBakerySite = null;
+  put('site-description','Select E or F on the map or here to compare the trade-off.');
   openingWalker = openingDestination = null;
   openingResult = '';
   tutorial = 'choose';
@@ -179,13 +184,15 @@ function redrawMap() {
     const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
     context.fillStyle = '#fff2b0';
     context.fillRect(lineX-27,lineY+6,54,3);
-    if (contract.bakeryResolution === 'install') {
-      context.fillStyle = '#233b30';
-      context.fillRect(lineX+20,lineY-27,24,18);
-      context.fillStyle = '#b4f1cf';
-      context.fillRect(lineX+23,lineY-24,18,10);
-    }
     const cableOut = contract.orders.some(order => order.kind === 'rodent');
+    const fitted = contract.bakeryResolution;
+    if (fitted === 'install' || fitted === 'shared') {
+      const [screenX,screenY] = renderer.iso(bakerySites[fitted].x,bakerySites[fitted].y);
+      context.fillStyle = '#233b30';
+      context.fillRect(screenX+8,screenY-28,29,20);
+      context.fillStyle = cableOut && fitted === 'shared' ? '#be7c67' : '#b4f1cf';
+      context.fillRect(screenX+11,screenY-25,23,12);
+    }
     const hasDirections = contract.temporaryArrow || contract.bakeryResolution === 'install';
     if (cableOut && contract.temporaryArrow) {
       context.fillStyle = '#fff2b0';
@@ -249,7 +256,20 @@ function render() {
   element('bakery-key').hidden = !tested && !contract.cableDowntime;
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
-  element<HTMLButtonElement>('bakery-install').disabled = bakeryActions || contract.cash < 75;
+  element('bakery-sites').hidden = bakeryActions;
+  element<HTMLButtonElement>('bakery-install').disabled = bakeryActions ||
+    !chosenBakerySite || contract.cash < BAKERY_COST[chosenBakerySite];
+  put('bakery-install',chosenBakerySite ? 'Install at ' + (chosenBakerySite === 'shared' ? 'E' : 'F') +
+    ' · ' + gbp.format(BAKERY_COST[chosenBakerySite]) : 'Install selected display');
+  for (const site of ['shared','install'] as const) {
+    const pin = element('site-' + site);
+    const [x,y] = renderer.iso(bakerySites[site].x,bakerySites[site].y);
+    pin.style.left = (x/plan.width*100) + '%';
+    pin.style.top = ((y-24)/plan.height*100) + '%';
+    pin.hidden = !tested || bakeryActions;
+    pin.setAttribute('aria-pressed',String(chosenBakerySite === site));
+    element<HTMLInputElement>('choose-' + site).checked = chosenBakerySite === site;
+  }
   element('millennium-memo').hidden = !contract.millennium;
   element('desk-inbox-empty').hidden = tested || Boolean(contract.millennium);
   put('desk-jobs',contract.millennium === 'pending' ? 'Job inbox · fax' :
@@ -305,7 +325,9 @@ function render() {
   element<HTMLButtonElement>('temporary-arrow').disabled = contract.temporaryArrow || contract.closed;
   element('queue-feedback').hidden = !cableOut;
   put('queue-feedback',(contract.bakeryResolution === 'install' ? 'Bakery display is running saved directions.' :
-    contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' : 'Bakery customers are gathering by the fire exit.') +
+    contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' :
+    contract.bakeryResolution === 'shared' ? 'Site E has lost its feed. The bakery requests a sign advising customers that the sign is unavailable. Put out a temporary arrow to move the queue.' :
+    'Bakery customers are gathering by the fire exit.') +
     ' Cable outage so far: ' + contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed.');
   element('work-order').hidden = !inspected;
   element('check-signal').hidden = !installing || contract.benchSignalChecked;
@@ -362,9 +384,10 @@ function showReport() {
   visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
   if (contract.bakeryResolution) {
     const bakery = document.createElement('li');
-    bakery.textContent = contract.bakeryResolution === 'install'
-      ? 'Bakery queue — three redirected. £75 display installed. Advert ran as booked.'
-      : 'Bakery queue — three redirected. £20 airtime refunded.';
+    const resolution = contract.bakeryResolution;
+    bakery.textContent = resolution === 'interrupt' ? 'Bakery queue — three redirected. £20 airtime refunded.' :
+      'Bakery queue — three redirected. ' + gbp.format(BAKERY_COST[resolution]) +
+      ' display installed at site ' + (resolution === 'shared' ? 'E' : 'F') + '. Advert ran as booked.';
     element('checks').append(bakery);
   }
   const attention = document.createElement('li');
@@ -455,11 +478,24 @@ element('test').addEventListener('click',() => {
     element('bakery-heading').focus();
   }
 });
-for (const action of ['interrupt','install'] as const) {
-  element('bakery-' + action).addEventListener('click', () => {
-    if (!contract.redirectBakeryQueue(action)) return;
+for (const site of ['shared','install'] as const) {
+  function compareSite() {
+    chosenBakerySite = site;
+    openDesk('jobs');
+    put('site-description',site === 'shared'
+      ? 'Site E uses the existing cable. It costs £30 less, but loses its directions if the cable goes down.'
+      : 'Site F costs £30 more. It keeps a copy of the directions at the waiting line, so the queue can move when the cable goes down.');
+    render();
+  }
+  element('site-' + site).addEventListener('click',compareSite);
+  element('choose-' + site).addEventListener('change',compareSite);
+}
+for (const control of ['interrupt','install'] as const) {
+  element('bakery-' + control).addEventListener('click', () => {
+    const action = control === 'interrupt' ? control : chosenBakerySite;
+    if (!action || !contract.redirectBakeryQueue(action)) return;
     running = false;
-    put('bakery-result', action === 'install'
+    put('bakery-result', action !== 'interrupt'
       ? 'Queue display on air. Entrance advert running as booked.'
       : 'Entrance screen showing queue directions. £20 airtime refunded.');
     render();
@@ -470,7 +506,7 @@ for (const action of ['interrupt','install'] as const) {
       redrawMap();
       if (bakeryProgress < 1) bakeryFrame = requestAnimationFrame(moveQueue);
       else {
-        put('bakery-result',(action === 'install' ? 'Queue display installed. Advert kept. ' : 'Advert interrupted. £20 refunded. ') +
+        put('bakery-result',(action !== 'interrupt' ? 'Queue display installed at ' + (action === 'shared' ? 'E' : 'F') + '. Advert kept. ' : 'Advert interrupted. £20 refunded. ') +
           '3 customers reached the waiting line. The bakery confirms that the exit is now available for exiting.');
       }
     }
