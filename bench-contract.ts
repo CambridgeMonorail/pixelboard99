@@ -44,6 +44,17 @@ function activeSlot(seconds: number): number {
   return Math.floor(Math.max(seconds, 0) / SLOT_SECONDS) % 3;
 }
 
+type PreviewPatron = {name:string; purpose:string; watches:number; misses:boolean; directed:boolean};
+
+function programmePreview(notice: 'paid'|'replacement', calm = false): PreviewPatron[] {
+  const showsDirections = notice === 'replacement';
+  return [
+    {name:'Kitchen shopper', purpose:'Shopping', watches:showsDirections ? 0 : calm ? 2 : 4, misses:false, directed:false},
+    {name:'Collection customer', purpose:'Looking for the waiting seat', watches:showsDirections ? 1 : 2, misses:!showsDirections, directed:showsDirections},
+    {name:'Shop worker', purpose:'Going to work', watches:0, misses:false, directed:false}
+  ];
+}
+
 class BenchContract {
   programme: Programme = ['original', 'paid', 'safety'];
   benchProgramme: Programme | null = null;

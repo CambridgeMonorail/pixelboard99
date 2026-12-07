@@ -5,8 +5,8 @@ import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
 const script = readFileSync(new URL('bench-contract.ts', import.meta.url), 'utf8');
-const { BenchContract, assessNotice, shiftTimeLabel, activeSlot, SHIFT_SECONDS } = runInNewContext(
-  stripTypeScriptTypes(script) + '\n;({ BenchContract, assessNotice, shiftTimeLabel, activeSlot, SHIFT_SECONDS });'
+const { BenchContract, assessNotice, shiftTimeLabel, activeSlot, programmePreview, SHIFT_SECONDS } = runInNewContext(
+  stripTypeScriptTypes(script) + '\n;({ BenchContract, assessNotice, shiftTimeLabel, activeSlot, programmePreview, SHIFT_SECONDS });'
 );
 
 test('notices follow the audience and placement rules', () => {
@@ -106,4 +106,15 @@ test('three faults demand separate responses and affect the correct assets', () 
   assert.equal(contract.faultFor('bench'),undefined);
   assert.equal(contract.dispatch('entrance','clean'),true);
   assert.equal(contract.serviceCharges,175);
+});
+
+test('the advert attracts two watchers but leaves the collection customer without directions', () => {
+  const ad = programmePreview('paid');
+  const directions = programmePreview('replacement');
+  assert.equal(ad.filter(person => person.watches > 0).length,2);
+  assert.equal(ad.reduce((total, person) => total + person.watches,0),6);
+  assert.equal(ad.filter(person => person.misses).length,1);
+  assert.equal(programmePreview('paid',true)[0].watches,2);
+  assert.equal(directions.filter(person => person.directed).length,1);
+  assert.equal(directions.filter(person => person.misses).length,0);
 });

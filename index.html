@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
-.app{max-width:1380px;margin:18px auto;padding:2px;background:var(--paper);border:2px solid;border-color:#f8f4de #697663 #697663 #f8f4de;box-shadow:5px 6px #22382f}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,var(--blue));color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}.bar small{font:11px ui-monospace,monospace}.content{padding:13px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.heading h1{margin:0;font:900 clamp(26px,5vw,48px)/.98 Impact,'Arial Black',sans-serif;color:#203d33}.heading p{margin:6px 0 0;line-height:1.35;max-width:680px}.clock{text-align:right;white-space:nowrap;font:bold 26px ui-monospace,monospace;color:#274c38}.clock small{display:block;font:11px Tahoma,sans-serif}.columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:10px}.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}.body{padding:9px 10px}.body p{margin:6px 0;line-height:1.35}.map{padding:4px;background:#233b30}.map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls,.metrics{display:flex;gap:6px;flex-wrap:wrap}.controls{padding:8px}.btn,select{background:#e5e2d0;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}.primary{background:var(--yellow);font-weight:bold}.metrics{background:#21372e;color:#f9e8b8;padding:8px;justify-content:space-between;font:12px ui-monospace,monospace}.metrics span{white-space:nowrap}.columns.induction{grid-template-columns:1fr}.induction .map canvas{max-width:900px;margin:auto}.right{display:grid;gap:9px;align-content:start}.slots{display:grid;gap:5px}.slots label{display:grid;grid-template-columns:78px 1fr;gap:3px;align-items:center;font:12px ui-monospace,monospace}.slots select{width:100%;font:13px Tahoma,sans-serif}.now{background:#253a32;color:#aee4c5;padding:6px 8px;font:12px ui-monospace,monospace}.brief{font-size:12px}.log{padding:0 0 0 19px;margin:7px 0;line-height:1.4;min-height:38px}.log li+li{margin-top:4px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px}.footer a{min-height:unset}dialog{width:min(510px,calc(100% - 24px));padding:0;border:3px solid;border-color:#f8f4de #697663 #697663 #f8f4de;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#1a3328d9}.report{line-height:1.7}[hidden]{display:none!important}
+.app{max-width:1380px;margin:18px auto;padding:2px;background:var(--paper);border:2px solid;border-color:#f8f4de #697663 #697663 #f8f4de;box-shadow:5px 6px #22382f}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,var(--blue));color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}.bar small{font:11px ui-monospace,monospace}.content{padding:13px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.heading h1{margin:0;font:900 clamp(26px,5vw,48px)/.98 Impact,'Arial Black',sans-serif;color:#203d33}.heading p{margin:6px 0 0;line-height:1.35;max-width:680px}.clock{text-align:right;white-space:nowrap;font:bold 26px ui-monospace,monospace;color:#274c38}.clock small{display:block;font:11px Tahoma,sans-serif}.columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:10px}.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}.body{padding:9px 10px}.body p{margin:6px 0;line-height:1.35}.map{padding:4px;background:#233b30}.map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls,.metrics{display:flex;gap:6px;flex-wrap:wrap}.controls{padding:8px}.btn,select{background:#e5e2d0;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}.primary{background:var(--yellow);font-weight:bold}.metrics{background:#21372e;color:#f9e8b8;padding:8px;justify-content:space-between;font:12px ui-monospace,monospace}.metrics span{white-space:nowrap}.columns.induction{grid-template-columns:1fr}.induction .map canvas{max-width:900px;margin:auto}.right{display:grid;gap:9px;align-content:start}.preview{margin:8px 0 12px;padding:8px;background:#eae4cf;border:1px solid #9c9c82}.preview-grid{display:grid;gap:4px;margin:7px 0;padding:0;list-style:none}.preview-grid li{border-left:4px solid #758778;padding:4px 7px;background:#f0eddc}.preview-grid li[data-state=watching]{border-color:#c38e30;background:#fae7ad}.preview-grid li[data-state=missed]{border-color:#aa553b}.preview-grid li[data-state=directed]{border-color:#3c795b}.slots{display:grid;gap:5px}.slots label{display:grid;grid-template-columns:78px 1fr;gap:3px;align-items:center;font:12px ui-monospace,monospace}.slots select{width:100%;font:13px Tahoma,sans-serif}.now{background:#253a32;color:#aee4c5;padding:6px 8px;font:12px ui-monospace,monospace}.brief{font-size:12px}.log{padding:0 0 0 19px;margin:7px 0;line-height:1.4;min-height:38px}.log li+li{margin-top:4px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px}.footer a{min-height:unset}dialog{width:min(510px,calc(100% - 24px));padding:0;border:3px solid;border-color:#f8f4de #697663 #697663 #f8f4de;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#1a3328d9}.report{line-height:1.7}[hidden]{display:none!important}
 @media(max-width:820px){.app{margin:4px}.content{padding:7px}.columns{grid-template-columns:1fr}.heading{align-items:start}.clock{font-size:20px}.metrics{justify-content:flex-start}.metrics span{margin-right:8px}}@media(max-width:420px){.heading{flex-direction:column}.clock small{display:inline}}
 </style>
 </head>
@@ -28,7 +28,10 @@
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start">Start shift</button><button class="btn" id="pause" disabled>Pause shift</button><button class="btn" id="speed" aria-pressed="false">Fast forward ×4</button></div>
 </div>
 <div class="right" id="operations" hidden>
-<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
+<p id="preview-air" class="now" hidden></p><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 <section class="panel"><div class="bar">Player register</div><div class="body">
 <p class="brief" id="next-step"></p>
@@ -931,6 +934,17 @@ function activeSlot(seconds        )         {
   return Math.floor(Math.max(seconds, 0) / SLOT_SECONDS) % 3;
 }
 
+
+
+function programmePreview(notice                      , calm = false)                  {
+  const showsDirections = notice === 'replacement';
+  return [
+    {name:'Kitchen shopper', purpose:'Shopping', watches:showsDirections ? 0 : calm ? 2 : 4, misses:false, directed:false},
+    {name:'Collection customer', purpose:'Looking for the waiting seat', watches:showsDirections ? 1 : 2, misses:!showsDirections, directed:showsDirections},
+    {name:'Shop worker', purpose:'Going to work', watches:0, misses:false, directed:false}
+  ];
+}
+
 class BenchContract {
   programme            = ['original', 'paid', 'safety'];
   benchProgramme                   = null;
@@ -1112,6 +1126,7 @@ let tested = false;
 let tutorial                                             = 'choose';
 let openingWalker              = null;
 let openingFrame = 0;
+let previewTimer                    ;
 let inspected                       = null;
 let practiceSeconds = 0;
 let tenths = 0;
@@ -1143,6 +1158,10 @@ function reset() {
   tutorial = 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
+  cancelPreview();
+  element('preview-people').replaceChildren();
+  element('preview-air').hidden = true;
+  put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('service-feedback','');
   programmeUI();
@@ -1344,6 +1363,56 @@ function showReport() {
   reportDialog.showModal();
 }
 
+function cancelPreview() {
+  clearInterval(previewTimer);
+  previewTimer = undefined;
+}
+
+function runPreview(notice                      ) {
+  cancelPreview();
+  running = false;
+  const patrons = programmePreview(notice,contract.calmAdvert);
+  const duration = Math.max(...patrons.map(person => person.watches));
+  const air = element('preview-air');
+  air.hidden = false;
+  put('preview-air','ON TEST · ' + NOTICES[notice]);
+  put('preview-summary','Observation underway. Shift paused.');
+  let seconds = 0;
+  function showPeople() {
+    element('preview-people').replaceChildren(...patrons.map(person => {
+      const row = document.createElement('li');
+      const watching = seconds < person.watches;
+      row.dataset.state = watching ? 'watching' : person.misses ? 'missed' : person.directed ? 'directed' : 'passed';
+      const status = watching ? 'Watching · ' + seconds + ' s so far' : person.directed
+        ? 'Read directions in ' + person.watches + ' s. Went to the new seat.'
+        : person.misses ? 'Watched ' + person.watches + ' s. The directions did not appear.'
+          : person.watches ? 'Stopped for ' + person.watches + ' s.' : 'Walked past.';
+      row.textContent = person.name + ' · ' + person.purpose + ' — ' + status;
+      return row;
+    }));
+  }
+  function finish() {
+    cancelPreview();
+    const stopped = patrons.filter(person => person.watches > 0).length;
+    const looked = patrons.reduce((total,person) => total+person.watches,0);
+    if (notice === 'paid') {
+      put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
+    } else {
+      put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
+    }
+  }
+  showPeople();
+  render();
+  previewTimer = window.setInterval(() => {
+    seconds++;
+    showPeople();
+    if (seconds >= duration) finish();
+  },1000);
+}
+
+element('try-ad').addEventListener('click', () => runPreview('paid'));
+element('try-directions').addEventListener('click', () => runPreview('replacement'));
+
 element('test').addEventListener('click',() => {
   running = false;
   tested = true;
@@ -1407,7 +1476,7 @@ function openPlaylist() {
   tutorial = 'done';
   programmeUI();
   render();
-  element('entrance').querySelector('select')?.focus();
+  element('try-ad').focus();
 }
 element('tutorial-action').addEventListener('click', () => {
   if (tutorial === 'ready') walkToNewSeat();
@@ -1436,7 +1505,16 @@ buyButton.addEventListener('click',() => {
   programmeUI();
   render();
 });
-startButton.addEventListener('click',() => { running = true; render(); });
+startButton.addEventListener('click',() => {
+  if (previewTimer !== undefined) {
+    cancelPreview();
+    element('preview-people').replaceChildren();
+    element('preview-air').hidden = true;
+    put('preview-summary','Preview ended when the shift started.');
+  }
+  running = true;
+  render();
+});
 pauseButton.addEventListener('click',() => { running = false; render(); });
 speedButton.addEventListener('click',() => { fast = !fast; render(); });
 element('again').addEventListener('click',reset);

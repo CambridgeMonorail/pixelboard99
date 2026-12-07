@@ -28,6 +28,7 @@ let tested = false;
 let tutorial:'choose'|'ready'|'walking'|'arrived'|'done' = 'choose';
 let openingWalker:Point | null = null;
 let openingFrame = 0;
+let previewTimer: number | undefined;
 let inspected:ScreenPosition | null = null;
 let practiceSeconds = 0;
 let tenths = 0;
@@ -59,6 +60,10 @@ function reset() {
   tutorial = 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
+  cancelPreview();
+  element('preview-people').replaceChildren();
+  element('preview-air').hidden = true;
+  put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('service-feedback','');
   programmeUI();
@@ -260,6 +265,56 @@ function showReport() {
   reportDialog.showModal();
 }
 
+function cancelPreview() {
+  clearInterval(previewTimer);
+  previewTimer = undefined;
+}
+
+function runPreview(notice: 'paid'|'replacement') {
+  cancelPreview();
+  running = false;
+  const patrons = programmePreview(notice,contract.calmAdvert);
+  const duration = Math.max(...patrons.map(person => person.watches));
+  const air = element('preview-air');
+  air.hidden = false;
+  put('preview-air','ON TEST · ' + NOTICES[notice]);
+  put('preview-summary','Observation underway. Shift paused.');
+  let seconds = 0;
+  function showPeople() {
+    element('preview-people').replaceChildren(...patrons.map(person => {
+      const row = document.createElement('li');
+      const watching = seconds < person.watches;
+      row.dataset.state = watching ? 'watching' : person.misses ? 'missed' : person.directed ? 'directed' : 'passed';
+      const status = watching ? 'Watching · ' + seconds + ' s so far' : person.directed
+        ? 'Read directions in ' + person.watches + ' s. Went to the new seat.'
+        : person.misses ? 'Watched ' + person.watches + ' s. The directions did not appear.'
+          : person.watches ? 'Stopped for ' + person.watches + ' s.' : 'Walked past.';
+      row.textContent = person.name + ' · ' + person.purpose + ' — ' + status;
+      return row;
+    }));
+  }
+  function finish() {
+    cancelPreview();
+    const stopped = patrons.filter(person => person.watches > 0).length;
+    const looked = patrons.reduce((total,person) => total+person.watches,0);
+    if (notice === 'paid') {
+      put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
+    } else {
+      put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
+    }
+  }
+  showPeople();
+  render();
+  previewTimer = window.setInterval(() => {
+    seconds++;
+    showPeople();
+    if (seconds >= duration) finish();
+  },1000);
+}
+
+element('try-ad').addEventListener('click', () => runPreview('paid'));
+element('try-directions').addEventListener('click', () => runPreview('replacement'));
+
 element('test').addEventListener('click',() => {
   running = false;
   tested = true;
@@ -323,7 +378,7 @@ function openPlaylist() {
   tutorial = 'done';
   programmeUI();
   render();
-  element('entrance').querySelector('select')?.focus();
+  element('try-ad').focus();
 }
 element('tutorial-action').addEventListener('click', () => {
   if (tutorial === 'ready') walkToNewSeat();
@@ -352,7 +407,16 @@ buyButton.addEventListener('click',() => {
   programmeUI();
   render();
 });
-startButton.addEventListener('click',() => { running = true; render(); });
+startButton.addEventListener('click',() => {
+  if (previewTimer !== undefined) {
+    cancelPreview();
+    element('preview-people').replaceChildren();
+    element('preview-air').hidden = true;
+    put('preview-summary','Preview ended when the shift started.');
+  }
+  running = true;
+  render();
+});
 pauseButton.addEventListener('click',() => { running = false; render(); });
 speedButton.addEventListener('click',() => { fast = !fast; render(); });
 element('again').addEventListener('click',reset);

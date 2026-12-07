@@ -28,3 +28,7 @@ Qwen4 FP8 drafted the simulation, renderer and cable traversal. The
 implementation and copy were reviewed, revised and playtested before release.
 
 Run `node --test bench-contract.test.mjs` for the notice rules, preview and contract checks.
+
+The playlist panel includes a comparison preview. Run the advert and
+then the directions with the same three shoppers. The preview does not change
+contract totals, money or time.
