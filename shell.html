@@ -20,7 +20,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 </head>
 <body>
 <div class="desktop"><main class="system">
-<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><span>DISPLAY OPERATIONS / 1999</span></header>
+<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><a href="./index.html" style="color:inherit" id="sandbox-home">Home</a></header>
 <div class="workspace">
 <header class="mast"><div><h1>SIGNAGE TYCOON <em>’99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
 <nav class="tools" aria-label="Venue tools">
@@ -50,6 +50,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="" download="signage-tycoon-99.html">Download a standalone copy</a></p></div></dialog>
 <script>
 /* GAME_SOURCES */
+if (location.protocol === 'file:') document.getElementById('sandbox-home').hidden = true;
 </script>
 </body>
 </html>

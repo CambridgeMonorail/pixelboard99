@@ -38,7 +38,7 @@
 .title-body .controls{padding:12px 0 0}
 .title-body .btn{color:#203930}
 .session-bar h1{font:inherit;margin:0}
-.session-bar .btn{padding:2px 8px}
+.session-bar .btn{padding:2px 8px}.session-links{display:flex;gap:6px;flex-wrap:wrap}
 .columns.induction{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
 .induction .map canvas{max-width:none}
 #opening{align-self:start}
@@ -92,7 +92,7 @@
 <section id="contract-register" aria-labelledby="register-heading"><h2 id="register-heading">Contract Register</h2>
 <article class="contract-card" id="first-contract">
 <div class="contract-art" role="img" aria-label="Jean between the old bench and the new waiting seat"><span class="contract-bench"></span><span class="contract-bench"></span><span class="art-person"></span></div>
-<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p></div>
+<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p><button type="button" class="btn" id="play-bench">Play A Bench Too Far</button></div>
 </article>
 <article class="contract-card">
 <div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
@@ -100,7 +100,7 @@
 </article></section>
 </div></section>
 <div id="game-screen" hidden>
-<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><button class="btn" id="game-help">How to play</button></header>
+<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="btn" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
 <div class="content">
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
@@ -2076,11 +2076,22 @@ for (const id of ['title-help','game-help']) {
     guide.showModal();
   });
 }
-element('enter-game').addEventListener('click',() => {
+function openBenchContract() {
   element('title-screen').hidden = true;
   element('game-screen').hidden = false;
   render();
-  element('ticket-new').focus();
+  const focus = tutorial === 'choose' ? 'ticket-new' : tutorial === 'done' ? 'start' : 'game-help';
+  element(focus).focus();
+}
+for (const id of ['enter-game','play-bench']) element(id).addEventListener('click',openBenchContract);
+element('game-home').addEventListener('click',() => {
+  running = false;
+  render();
+  put('enter-game','▶ Return to A Bench Too Far');
+  put('play-bench','Return to A Bench Too Far');
+  element('game-screen').hidden = true;
+  element('title-screen').hidden = false;
+  element('enter-game').focus();
 });
 if (location.protocol === 'file:') element('estate-link').hidden = true;
 

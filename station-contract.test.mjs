@@ -115,3 +115,25 @@ test('a late announcement moves passengers but misses the departure', () => {
   assert.equal(station.outcomes[0].crossing,missedBefore);
   assert.equal(station.outcomes[0].missed,12);
 });
+
+test('waiting out the second advert only leaves room to recall part of the crowd', () => {
+  const station = new StationContract();
+  station.publish('entrance');
+  while (station.elapsed < 12) station.tick();
+  station.publish('concourse');
+  assert(station.recallQueue());
+  while (!station.closed) station.tick();
+  assert.equal(station.directed,11);
+  assert(station.nextDeparture());
+  station.publish('entrance');
+  while (station.elapsed < 24) station.tick();
+  assert.equal(station.wrongQueue,7);
+  assert.equal(station.recallEstimate,7);
+  assert.equal(station.recallCanMakeIt,2);
+  station.publish('concourse');
+  assert(station.recallQueue());
+  while (!station.closed) station.tick();
+  assert.equal(station.rescued,2);
+  assert.equal(station.directed,7);
+  assert.equal(station.outcomes[1].crossing,5);
+});

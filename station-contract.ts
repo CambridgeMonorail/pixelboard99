@@ -6,6 +6,7 @@ type StationPassenger = {
 };
 const STATION_WALK_SECONDS = 3;
 const RECALL_SECONDS = 4;
+const RECALL_GROUP = 2;
 type Departure = {
   train:string; platform:Platform; advertSeconds:number; refund:number;
   arrivals:readonly [number, StationBoard][];
@@ -20,7 +21,7 @@ const DEPARTURES:readonly Departure[] = [
     [10,'concourse'],[13,'entrance'],[14,'concourse'],[16,'entrance'],
     [18,'concourse'],[20,'entrance'],[23,'concourse'],[25,'entrance']
   ]},
-  {train:'14:28',platform:1,advertSeconds:12,refund:45,arrivals:[
+  {train:'14:28',platform:1,advertSeconds:24,refund:45,arrivals:[
     [2,'concourse'],[4,'concourse'],[6,'concourse'],[8,'concourse'],
     [10,'entrance'],[13,'concourse'],[14,'entrance'],[16,'concourse'],
     [18,'entrance'],[20,'concourse'],[23,'entrance'],[25,'concourse']
@@ -51,13 +52,24 @@ class StationContract {
   get crossingCount() { return this.passengers.filter(passenger => passenger.crossing).length; }
   get wrongQueue() { return this.missed - this.crossingCount; }
 
+  get recallEstimate() {
+    return this.wrongQueue ? RECALL_SECONDS + Math.floor((this.wrongQueue-1)/RECALL_GROUP) : 0;
+  }
+
+  get recallCanMakeIt() {
+    const extraSeconds = STATION_DURATION - this.elapsed - RECALL_SECONDS;
+    return Math.min(this.wrongQueue,Math.max(0,extraSeconds+1)*RECALL_GROUP);
+  }
+
   recallQueue(): boolean {
     if (this.closed || !this.wrongQueue) return false;
     if (this.advertOn && !this.publish('concourse')) return false;
     const waiting = this.passengers.filter(passenger =>
       passenger.reached && passenger.platform !== this.departure.platform && !passenger.crossing);
     let place = this.passengers.length - waiting.length;
-    for (const passenger of waiting) passenger.crossing = {started:this.elapsed,place:place++};
+    waiting.forEach((passenger,index) => {
+      passenger.crossing = {started:this.elapsed+Math.floor(index/RECALL_GROUP),place:place++};
+    });
     return true;
   }
 

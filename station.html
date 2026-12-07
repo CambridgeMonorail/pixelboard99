@@ -10,7 +10,7 @@
 body{margin:0;background:#294337;color:#203930;font:14px/1.45 Tahoma,system-ui,sans-serif}
 main{max-width:1640px;margin:18px auto;padding:2px;background:#dfddc9;border:2px ridge #e8e6d4;box-shadow:5px 6px #22382f}
 .bar h1{font:inherit;margin:0}
-header a{color:inherit}
+header a{color:inherit}.header-links{display:flex;flex-wrap:wrap;gap:8px 14px}
 .body{padding:10px}
 h2,p{margin:0 0 9px}
 h2{font-size:19px}
@@ -41,7 +41,7 @@ h2{font-size:19px}
 </head>
 <body>
 <main>
-<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><a href="./index.html#contract-register">Contract Register</a></header>
+<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><nav class="header-links" aria-label="Game navigation"><a href="./index.html">Home</a><a href="./index.html#contract-register">Contract Register</a></nav></header>
 <div class="body layout">
 <section class="panel" aria-label="Station map and passenger routes">
 <div class="bar"><span>Station plan</span><span><strong id="station-clock"></strong> · <span id="station-speed"></span></span></div>

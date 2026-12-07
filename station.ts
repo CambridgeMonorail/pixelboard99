@@ -55,7 +55,7 @@ function showStation() {
   stationText('station-brief','The ' + departure.train + ' has moved to Platform ' + departure.platform);
   stationText('station-instructions',station.round === 0
     ? 'Get at least nine of twelve passengers onto each train. The first passengers come through the entrance. The concourse board has a paid booking. You can change the signs before starting the clock.'
-    : 'The concourse gets the first four arrivals. Your cash and signs carry over, including any directions left on the junction display. It is the last sign passengers see.');
+    : 'The concourse gets the first four arrivals and its advert runs until four seconds before departure. Your cash and signs carry over. The junction is the last display passengers see.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Rush running' : 'Rush paused');
   stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start the rush');
@@ -81,10 +81,14 @@ function showStation() {
   recallControl.disabled = station.closed || (station.advertOn && station.cash < departure.refund);
   stationText('recall-queue',station.advertOn ? 'Call them across · refund £' + departure.refund :
     'Call them across · free');
-  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. ' : '') +
-    (crossing ? crossing + ' following the announcement. ' : '') +
-    'Crossing takes ' + RECALL_SECONDS + ' s. ' + remaining + ' s until departure.' +
-    (remaining < RECALL_SECONDS ? ' Anyone called now will miss the train.' : '') +
+  const estimate = station.recallEstimate;
+  const canMakeIt = station.recallCanMakeIt;
+  const crossingWarning = !station.wrongQueue || canMakeIt === station.wrongQueue ? '' :
+    canMakeIt ? ' Only ' + canMakeIt + ' of ' + station.wrongQueue + ' can make it.' :
+      ' Anyone called now will miss the train.';
+  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. The whole group needs ' +
+    estimate + ' s to cross. ' : '') + (crossing ? crossing + ' called across. ' : '') +
+    remaining + ' s until departure.' + crossingWarning +
     (station.advertOn && recallControl.disabled ? ' There is not enough cash to interrupt the advert.' : ''));
 
   stationElement<HTMLButtonElement>('station-toggle').disabled = station.closed;

@@ -759,11 +759,22 @@ for (const id of ['title-help','game-help']) {
     guide.showModal();
   });
 }
-element('enter-game').addEventListener('click',() => {
+function openBenchContract() {
   element('title-screen').hidden = true;
   element('game-screen').hidden = false;
   render();
-  element('ticket-new').focus();
+  const focus = tutorial === 'choose' ? 'ticket-new' : tutorial === 'done' ? 'start' : 'game-help';
+  element(focus).focus();
+}
+for (const id of ['enter-game','play-bench']) element(id).addEventListener('click',openBenchContract);
+element('game-home').addEventListener('click',() => {
+  running = false;
+  render();
+  put('enter-game','▶ Return to A Bench Too Far');
+  put('play-bench','Return to A Bench Too Far');
+  element('game-screen').hidden = true;
+  element('title-screen').hidden = false;
+  element('enter-game').focus();
 });
 if (location.protocol === 'file:') element('estate-link').hidden = true;
 

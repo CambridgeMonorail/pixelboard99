@@ -20,7 +20,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 </head>
 <body>
 <div class="desktop"><main class="system">
-<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><span>DISPLAY OPERATIONS / 1999</span></header>
+<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><a href="./index.html" style="color:inherit" id="sandbox-home">Home</a></header>
 <div class="workspace">
 <header class="mast"><div><h1>SIGNAGE TYCOON <em>’99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
 <nav class="tools" aria-label="Venue tools">
@@ -1154,6 +1154,7 @@ setInterval(() => {
     render();
 }, 100);
 
+if (location.protocol === 'file:') document.getElementById('sandbox-home').hidden = true;
 </script>
 </body>
 </html>

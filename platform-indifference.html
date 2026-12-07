@@ -15,7 +15,7 @@
 body{margin:0;background:#294337;color:#203930;font:14px/1.45 Tahoma,system-ui,sans-serif}
 main{max-width:1640px;margin:18px auto;padding:2px;background:#dfddc9;border:2px ridge #e8e6d4;box-shadow:5px 6px #22382f}
 .bar h1{font:inherit;margin:0}
-header a{color:inherit}
+header a{color:inherit}.header-links{display:flex;flex-wrap:wrap;gap:8px 14px}
 .body{padding:10px}
 h2,p{margin:0 0 9px}
 h2{font-size:19px}
@@ -46,7 +46,7 @@ h2{font-size:19px}
 </head>
 <body>
 <main>
-<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><a href="./index.html#contract-register">Contract Register</a></header>
+<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><nav class="header-links" aria-label="Game navigation"><a href="./index.html">Home</a><a href="./index.html#contract-register">Contract Register</a></nav></header>
 <div class="body layout">
 <section class="panel" aria-label="Station map and passenger routes">
 <div class="bar"><span>Station plan</span><span><strong id="station-clock"></strong> · <span id="station-speed"></span></span></div>
@@ -931,6 +931,7 @@ class VenueRenderer {
 
 const STATION_WALK_SECONDS = 3;
 const RECALL_SECONDS = 4;
+const RECALL_GROUP = 2;
 
 
 
@@ -945,7 +946,7 @@ const DEPARTURES                      = [
     [10,'concourse'],[13,'entrance'],[14,'concourse'],[16,'entrance'],
     [18,'concourse'],[20,'entrance'],[23,'concourse'],[25,'entrance']
   ]},
-  {train:'14:28',platform:1,advertSeconds:12,refund:45,arrivals:[
+  {train:'14:28',platform:1,advertSeconds:24,refund:45,arrivals:[
     [2,'concourse'],[4,'concourse'],[6,'concourse'],[8,'concourse'],
     [10,'entrance'],[13,'concourse'],[14,'entrance'],[16,'concourse'],
     [18,'entrance'],[20,'concourse'],[23,'entrance'],[25,'concourse']
@@ -976,13 +977,24 @@ class StationContract {
   get crossingCount() { return this.passengers.filter(passenger => passenger.crossing).length; }
   get wrongQueue() { return this.missed - this.crossingCount; }
 
+  get recallEstimate() {
+    return this.wrongQueue ? RECALL_SECONDS + Math.floor((this.wrongQueue-1)/RECALL_GROUP) : 0;
+  }
+
+  get recallCanMakeIt() {
+    const extraSeconds = STATION_DURATION - this.elapsed - RECALL_SECONDS;
+    return Math.min(this.wrongQueue,Math.max(0,extraSeconds+1)*RECALL_GROUP);
+  }
+
   recallQueue()          {
     if (this.closed || !this.wrongQueue) return false;
     if (this.advertOn && !this.publish('concourse')) return false;
     const waiting = this.passengers.filter(passenger =>
       passenger.reached && passenger.platform !== this.departure.platform && !passenger.crossing);
     let place = this.passengers.length - waiting.length;
-    for (const passenger of waiting) passenger.crossing = {started:this.elapsed,place:place++};
+    waiting.forEach((passenger,index) => {
+      passenger.crossing = {started:this.elapsed+Math.floor(index/RECALL_GROUP),place:place++};
+    });
     return true;
   }
 
@@ -1293,7 +1305,7 @@ function showStation() {
   stationText('station-brief','The ' + departure.train + ' has moved to Platform ' + departure.platform);
   stationText('station-instructions',station.round === 0
     ? 'Get at least nine of twelve passengers onto each train. The first passengers come through the entrance. The concourse board has a paid booking. You can change the signs before starting the clock.'
-    : 'The concourse gets the first four arrivals. Your cash and signs carry over, including any directions left on the junction display. It is the last sign passengers see.');
+    : 'The concourse gets the first four arrivals and its advert runs until four seconds before departure. Your cash and signs carry over. The junction is the last display passengers see.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Rush running' : 'Rush paused');
   stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start the rush');
@@ -1319,10 +1331,14 @@ function showStation() {
   recallControl.disabled = station.closed || (station.advertOn && station.cash < departure.refund);
   stationText('recall-queue',station.advertOn ? 'Call them across · refund £' + departure.refund :
     'Call them across · free');
-  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. ' : '') +
-    (crossing ? crossing + ' following the announcement. ' : '') +
-    'Crossing takes ' + RECALL_SECONDS + ' s. ' + remaining + ' s until departure.' +
-    (remaining < RECALL_SECONDS ? ' Anyone called now will miss the train.' : '') +
+  const estimate = station.recallEstimate;
+  const canMakeIt = station.recallCanMakeIt;
+  const crossingWarning = !station.wrongQueue || canMakeIt === station.wrongQueue ? '' :
+    canMakeIt ? ' Only ' + canMakeIt + ' of ' + station.wrongQueue + ' can make it.' :
+      ' Anyone called now will miss the train.';
+  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. The whole group needs ' +
+    estimate + ' s to cross. ' : '') + (crossing ? crossing + ' called across. ' : '') +
+    remaining + ' s until departure.' + crossingWarning +
     (station.advertOn && recallControl.disabled ? ' There is not enough cash to interrupt the advert.' : ''));
 
   stationElement                   ('station-toggle').disabled = station.closed;
