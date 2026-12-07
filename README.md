@@ -1,54 +1,90 @@
 # Signage Tycoon ’99
 
-A playable, in-memory prototype of a late-1990s British digital-signage
-management game. Commission screens, run cables, manage playlists, and
-keep the estate operating while the Authority records public attention.
+**Britain needs screens. Unfortunately, you’re in charge.**
 
-**[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
+It’s 1999. National Display Provision Ltd. has given you a modest budget, a
+retail park and fifteen seconds of airtime. The shop needs customers to find
+their parcels. Half a Kitchen has already paid for an advert. Graham would
+like written assurance that everything will still work in January.
 
-The landing page introduces the job and shows how directions and adverts
-share a screen. **Play** opens **A Bench Too Far**, the five-minute Romsey
-shift. **How to play** shows the controls. The opening ticket sits beside the map on desktop.
-Change the entrance screen so Jean waits where staff bring her parcel.
-Watch her follow the message, then open the playlist. Try Half a Kitchen
-and the directions with the same three shoppers to see who stops, how long
-they watch and who misses the sign. The preview leaves the shift totals alone.
+**Build your empire. Satisfy the Authority. Achieve adequacy.**
 
-The estate map stays beside the shift desk on desktop. The clock, speed
-controls and live totals sit above the map. Use **▶** to start or resume,
-**Ⅱ** to pause and **»** to toggle 4× speed. Opening **How to play** pauses the shift.
+**[▶ Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
-- **Playlist** edits and tests the 15-second entrance programme.
-- **Job inbox** opens for the bakery ticket and Graham's Millennium fax.
-- **Players** commissions the optional bench display and opens on the
-  affected player when a fault pauses the shift. During Keith's cable outage,
-  an installed bakery display keeps its saved directions. If you used the
-  entrance display, put out a temporary arrow while Dave is travelling.
-- **Shift results** shows targets and recent observations. The closing
-  Certificate of Adequacy records the outcome and any outstanding work.
+Free in your browser. No installation or account required.
 
-When playtesting desktop layout, check the actual browser viewport at
-1920 × 1080. Verify that the map, clock, controls, active job and its next action
-fit together. Also check a narrower viewport for overflow and controls that
-are pushed below the fold.
+![The Romsey estate map beside an open bakery job with options to refund the advert or install a dedicated queue display](docs/romsey-shift.jpg)
 
-The original sandbox estates are still playable via **Open the other estates**
-or [directly here](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html).
+*The bakery needs its fire exit back. Half a Kitchen has paid for the screen.*
 
-Open `index.html` directly for offline play. To rebuild it from the TypeScript
-sources and HTML template, run `node build.mjs` with Node 24 or newer. The
-build uses no external dependencies and makes no network requests during play.
+## Your first shift
 
-Qwen4 FP8 drafted the simulation, renderer and cable traversal. The
-implementation and copy were reviewed, revised and playtested before release.
+**A Bench Too Far**, Romsey Retail Park · about five minutes
 
-Run `node --test bench-contract.test.mjs` for the notice rules, preview and contract checks.
+Jean has come to collect a parcel. Staff bring parcels to the new waiting
+seat, but the entrance screen still sends her to the old one. Change the
+message and watch her walk to the right place. The shift clock stays paused
+while you learn.
 
-### Naming and setting
+Then run the Half a Kitchen advert and the directions past the same three
+shoppers. See who stops, how long they watch and who misses the sign. Once
+you’ve tested the programme, press **▶** to start the shift.
 
-Questionable Software is the fictional developer. National Display Provision
-Ltd. is the fictional employer. Use original names and designs for new
-in-world companies, hardware, software, locations and characters. Check
-proposed names for existing commercial use before adopting them. Keep the
-setting recognisably British and grounded in 1999, with dry humour that
-comes from the decisions and their consequences.
+## What you do on the job
+
+1. **Read the request.** Graham wants a Millennium compliance declaration.
+   The bakery wants its queue moved. Each has a reason it must happen now.
+2. **Decide what goes on screen.** The entrance display repeats three
+   five-second slots. Share those slots or spend money on a second display.
+3. **Watch what happens.** Customers follow the directions they see.
+   Advertisers count the people who stop and look. Sometimes it’s the same
+   person.
+4. **Keep the estate working.** When Keith the Rat chews the shared cable,
+   a dedicated bakery display can keep showing its saved directions.
+   Otherwise, put out a temporary arrow while Dave drives to the site.
+5. **Read the Certificate of Adequacy.** It records where people went, how
+   much attention the advert earned and what was still broken at closing.
+
+Use **Playlist** to test messages, **Job inbox** to answer requests and
+**Players** to commission or repair a display. **Shift results** shows the
+targets and recent observations. **Ⅱ** pauses the clock and **»** toggles
+fast-forward.
+
+## Beyond the first shift
+
+*A Bench Too Far* is the current introductory contract. The experimental
+sandbox estates let you build the network yourself. Lay cable, place screens,
+hire engineers and balance awareness, revenue and uptime across a
+twelve-month simulation.
+
+**[Explore the sandbox estates](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html)**
+
+The longer-term plan is a series of connected contracts, each with a new
+signage problem and more competing demands. Expansion remains subject to
+approval.
+
+## Development
+
+This is a playable prototype from the fictional studio **Questionable
+Software**. It uses TypeScript, HTML and Canvas. Simulation runs locally in
+the browser with no external runtime dependencies. Open `index.html` for
+offline play or `estate.html` for the sandbox.
+
+Build and test with Node.js 24 or newer:
+
+```sh
+node build.mjs
+node --test bench-contract.test.mjs
+```
+
+Playtest the opening and an active incident at 1920 × 1080. Check that the
+map, clock and next action fit on screen, then repeat at a narrower viewport
+to catch overflow.
+
+Use original names and designs for new in-world companies, hardware,
+software, locations and characters. Check proposed names for existing
+commercial use. Keep the setting recognisably British and grounded in 1999,
+with dry humour that comes from decisions and their consequences.
+
+Qwen4 FP8 assisted with early drafts of the simulation, renderer and cable
+traversal. The game and copy were revised and playtested before release.
