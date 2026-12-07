@@ -439,6 +439,12 @@ function render() {
 function showReport() {
   running = false;
   const {passed,checks,distinctions} = contract.report();
+  const earned:DistinctionId[] = [];
+  if (distinctions.service) earned.push('service');
+  if (distinctions.cash) earned.push('cash');
+  const saved = keepPersonnelResult('bench',{passed,cash:contract.cash,passengers:contract.queueLeft,distinctions:earned});
+  put('personnel-save-note',saved ? 'Result filed in the Contract Register.' :
+    'This browser could not save the result.');
   const distinctionRows = [
     [distinctions.service,'Queue Stewardship',contract.queueLeft + ' shoppers left without directions · maximum ' + DISTINCTION.queueLimit],
     [distinctions.cash,'Budget Restraint',gbp.format(contract.cash) + ' left · target ' + gbp.format(DISTINCTION.cashTarget)]
@@ -759,7 +765,41 @@ for (const id of ['title-help','game-help']) {
     guide.showModal();
   });
 }
+let benchInProgress = false;
+
+function showPersonnelFile() {
+  const canReturn = benchInProgress && !contract.closed;
+  put('enter-game',canReturn ? '▶ Return to A Bench Too Far' : '▶ New game');
+  for (const id of ['bench','station'] as const) {
+    const record = readPersonnel(id);
+    const summary = element('personnel-' + id);
+    summary.hidden = !record;
+    put('play-' + id,id === 'bench' ?
+      canReturn ? 'Return to A Bench Too Far' : record ? 'Replay A Bench Too Far' : 'Play A Bench Too Far' :
+      record ? 'Replay Platform Indifference' : 'Play Platform Indifference');
+    if (!record) continue;
+    const names = {service:'Queue Stewardship',cash:'Budget Restraint',joint:'Joint commendation'};
+    const line = document.createElement('p');
+    const stats = id === 'bench' ? record.best.passengers + ' left without directions' :
+      record.best.passengers + '/24 caught a train';
+    line.textContent = 'Best result · ' + (record.best.passed ? 'Passed' : 'Further action') +
+      ' · ' + stats + ' · ' + gbp.format(record.best.cash) + ' left';
+    const distinctions = document.createElement('p');
+    distinctions.textContent = record.earned.length ? 'Earned · ' + record.earned.map(item => names[item]).join(', ') :
+      'No distinctions filed yet.';
+    const next = document.createElement('p');
+    next.textContent = id === 'station' ? record.earned.includes('joint') ? '' :
+      'Replay challenge: get everyone aboard and let both adverts run in full.' :
+      !record.earned.includes('service') ? 'Replay challenge: pass with no more than 12 shoppers leaving without directions.' :
+      !record.earned.includes('cash') ? 'Replay challenge: pass with at least £875 left.' : '';
+    summary.replaceChildren(line,distinctions);
+    if (next.textContent) summary.append(next);
+  }
+}
+
 function openBenchContract() {
+  if (contract.closed) reset();
+  benchInProgress = true;
   element('title-screen').hidden = true;
   element('game-screen').hidden = false;
   render();
@@ -770,10 +810,9 @@ for (const id of ['enter-game','play-bench']) element(id).addEventListener('clic
 element('game-home').addEventListener('click',() => {
   running = false;
   render();
-  put('enter-game','▶ Return to A Bench Too Far');
-  put('play-bench','Return to A Bench Too Far');
   element('game-screen').hidden = true;
   element('title-screen').hidden = false;
+  showPersonnelFile();
   element('enter-game').focus();
 });
 if (location.protocol === 'file:') element('estate-link').hidden = true;
@@ -785,6 +824,9 @@ for (const help of document.querySelectorAll('.distinction-goals')) {
 }
 
 reset();
+showPersonnelFile();
+window.addEventListener('pageshow',showPersonnelFile);
+window.addEventListener('storage',showPersonnelFile);
 setInterval(() => {
   if (!running) return;
   world.moveVisitors();

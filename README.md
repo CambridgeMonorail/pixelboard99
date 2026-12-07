@@ -75,6 +75,9 @@ how many can reach the train. Calling during the advert refunds its booking. The
 boards and any hired junction display carry over. Get at least nine passengers
 onto each train. Choose either contract directly in the **Contract Register**.
 Use **Home** from either contract or Sandbox mode to return to the title screen.
+The **Personnel File** remembers your best completed result and all earned
+distinctions in this browser. Use **Replay** to try for a better result or a
+remaining distinction. A shorter or failed replay leaves an existing pass intact.
 
 *A Bench Too Far* is the current introductory contract. The experimental
 sandbox estates let you build the network yourself. Lay cable, place screens,
@@ -103,7 +106,7 @@ Build and test with Node.js 24 or newer:
 
 ```sh
 node build.mjs
-node --test bench-contract.test.mjs station-contract.test.mjs
+node --test bench-contract.test.mjs station-contract.test.mjs personnel-file.test.mjs
 ```
 
 Playtest the opening and an active incident at 1920 × 1080. Check that the

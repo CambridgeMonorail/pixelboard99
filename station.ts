@@ -182,6 +182,13 @@ function advanceStation() {
         '. There is still no train. The queue is proceeding in good order.'));
   }
   if (station.closed) {
+    if (station.final) {
+      const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
+      const joint = station.outcomes.every(result => result.missed === 0 && result.refunded === 0);
+      const passengers = station.outcomes.reduce((sum,result) => sum+result.directed,0);
+      const saved = keepPersonnelResult('station',{passed,cash:station.cash,passengers,distinctions:joint ? ['joint'] : []});
+      stationText('station-save-note',saved ? 'Result filed in the Contract Register.' : 'This browser could not save the result.');
+    }
     stationRunning = false;
     clearTimeout(stationTimer);
     cancelAnimationFrame(walkFrame);

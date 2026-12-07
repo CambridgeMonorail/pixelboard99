@@ -11,5 +11,5 @@ function build(template, output, sources) {
   writeFileSync(new URL(output, import.meta.url), html);
 }
 build('shell.html', 'estate.html', ['simulation.ts', 'renderer.ts', 'controls.ts']);
-build('bench.html', 'index.html', ['simulation.ts', 'renderer.ts', 'bench-contract.ts', 'bench-ui.ts']);
-build('station.html', 'platform-indifference.html', ['simulation.ts', 'renderer.ts', 'station-contract.ts', 'station-map.ts', 'station.ts']);
+build('bench.html', 'index.html', ['simulation.ts', 'renderer.ts', 'bench-contract.ts', 'personnel-file.ts', 'bench-ui.ts']);
+build('station.html', 'platform-indifference.html', ['simulation.ts', 'renderer.ts', 'station-contract.ts', 'station-map.ts', 'personnel-file.ts', 'station.ts']);
