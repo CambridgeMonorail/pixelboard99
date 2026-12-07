@@ -52,6 +52,7 @@
 .art-rat{position:absolute;left:73%;top:65%;width:19%;height:22%;background:#b5a696;clip-path:polygon(0 66%,15% 46%,23% 19%,43% 19%,43% 0,57% 0,64% 31%,87% 39%,100% 67%,96% 91%,23% 91%,23% 82%,0 82%)}
 .art-rat::after{content:"";position:absolute;left:30%;top:42%;width:7%;height:13%;background:#211e1c}
 .art-tail{position:absolute;left:89%;top:80%;width:10%;height:11%;border:4px solid #d4a28c;border-left:0;border-bottom:0}
+.task-title{margin:2px 0 7px;font-size:19px}.task-note{border-left:3px solid #aa793c;padding:6px 8px;background:#f1e6c6}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@
 <div class="title-art" role="img" aria-label="A CRT promises rodent resistance in principle while Keith bites its cable.">
 <div class="art-plinth"></div><div class="art-cable"></div><div class="art-case"><div class="art-screen" aria-hidden="true">RODENT RESISTANT*<br>*IN PRINCIPLE</div></div><div class="art-tail"></div><div class="art-rat"></div>
 </div>
-<p>Your first shift is at Romsey Retail Park. Fix the collection sign, fit the paid advert around the directions, and keep the screens working until closing.</p>
+<p>You run the screens at Romsey Retail Park. Get shoppers to the right place, sell time to advertisers, and keep the signs working. Your first job is to fix one wrong arrow. The five-minute shift stays paused while you learn.</p>
 <div class="controls"><button type="button" id="enter-game" class="btn primary">Play A Bench Too Far</button><button type="button" id="title-help" class="btn">How to play</button></div>
 </div></section>
 <div id="game-screen" hidden>
@@ -78,10 +79,11 @@
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
-<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
-<p id="tutorial-instruction" role="status">Entrance screen A still sends customers to old seat B. Which seat should it show?</p>
+<section class="panel" id="opening"><div class="bar">First job · Fix the collection sign <small>Ticket RP-01</small></div><div class="body">
+<h2 id="tutorial-step" class="task-title">1. Change the arrow</h2>
+<p id="tutorial-instruction" role="status">Shoppers collecting orders wait at the seat shown on the entrance screen. The screen still points to the old seat (B). Change it to point to the new seat (C).</p>
 <p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
-<div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
+<div class="controls"><button class="btn primary" id="ticket-new">Point the sign to the new seat (C)</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
 </div></section>
 <div class="right" id="operations" hidden>
 <nav class="panel desk-nav" aria-label="Shift desk">
@@ -91,7 +93,7 @@
 <button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
 </nav>
 <div class="right" id="desk-playlist-view">
-<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">The screen repeats these three slots in order, for five seconds each.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
 <p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
@@ -101,7 +103,7 @@
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
 <div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-interrupt">Show queue directions · refund £20</button><button class="btn" id="bakery-install">Install queue display · £75</button></div>
-<p id="bakery-result" role="status"></p>
+<p id="bakery-result" role="status"></p><p class="task-note">This job is optional. Press ▶ above the map to start the five-minute shift. Incoming jobs and faults pause the clock.</p>
 </div></section>
 <section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
 <p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can check the player by hand.</p>
@@ -1305,6 +1307,7 @@ function reset() {
   element('preview-air').hidden = element('preview-card').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
+  put('playlist-coach','Next, try the advert. The same screen has to guide customers and earn money from airtime.');
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
@@ -1478,15 +1481,17 @@ function render() {
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
   element('game-columns').classList.toggle('induction', !inducted);
-  element('ticket-old').hidden = element('ticket-new').hidden = tutorial !== 'choose';
+  element('ticket-new').hidden = tutorial !== 'choose';
   element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
   element('tutorial-skip').hidden = tutorial === 'walking';
   put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
+  put('tutorial-step', tutorial === 'choose' ? '1. Change the arrow' :
+    tutorial === 'ready' || tutorial === 'walking' ? '2. Check where the customer goes' : '3. Share the screen');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Entrance screen A still sends customers to old seat B. Which seat should it show?'
-    : tutorial === 'ready' ? 'New direction on air. Send one customer to check it.'
-    : tutorial === 'walking' ? 'The customer has read the sign and is walking to the new seat.'
-    : 'Customer seated correctly. Removal of the former seat is progressing through the usual channels. Half a Kitchen has also paid to use this display.');
+    ? 'Shoppers collecting orders wait at the seat shown on the entrance screen. The screen still points to the old seat (B). Change it to point to the new seat (C).'
+    : tutorial === 'ready' ? 'Screen A now points to seat C. Send one customer and watch them follow the arrow on the map.'
+    : tutorial === 'walking' ? 'The customer has read screen A. Follow their route to seat C.'
+    : 'The customer reached seat C. Half a Kitchen has also paid to advertise on screen A. Open the playlist to see how one screen can do both jobs.');
   put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Send the next customer');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench']         ) {
@@ -1629,8 +1634,10 @@ function runPreview(notice                      ) {
     const stopped = patrons.filter(person => person.watches > 0).length;
     const looked = patrons.reduce((total,person) => total+person.watches,0);
     if (notice === 'paid') {
+      put('playlist-coach','Now try directions. Compare what the collection customer does when the arrow appears.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
     } else {
+      put('playlist-coach','Use the directions and advert together. Keep the starting slots or edit them below, then choose Test programme.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
     }
   }
@@ -1695,10 +1702,6 @@ plan.addEventListener('click', event => {
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
 element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
-element('ticket-old').addEventListener('click', () => {
-  put('tutorial-instruction','That is the seat we are closing. The next customer needs the new collection seat.');
-  element('ticket-new').focus();
-});
 element('ticket-new').addEventListener('click', () => {
   contract.programme[0] = 'replacement';
   tutorial = 'ready';

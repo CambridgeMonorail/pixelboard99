@@ -84,6 +84,7 @@ function reset() {
   element('preview-air').hidden = element('preview-card').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
+  put('playlist-coach','Next, try the advert. The same screen has to guide customers and earn money from airtime.');
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
@@ -257,15 +258,17 @@ function render() {
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
   element('game-columns').classList.toggle('induction', !inducted);
-  element('ticket-old').hidden = element('ticket-new').hidden = tutorial !== 'choose';
+  element('ticket-new').hidden = tutorial !== 'choose';
   element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
   element('tutorial-skip').hidden = tutorial === 'walking';
   put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
+  put('tutorial-step', tutorial === 'choose' ? '1. Change the arrow' :
+    tutorial === 'ready' || tutorial === 'walking' ? '2. Check where the customer goes' : '3. Share the screen');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Entrance screen A still sends customers to old seat B. Which seat should it show?'
-    : tutorial === 'ready' ? 'New direction on air. Send one customer to check it.'
-    : tutorial === 'walking' ? 'The customer has read the sign and is walking to the new seat.'
-    : 'Customer seated correctly. Removal of the former seat is progressing through the usual channels. Half a Kitchen has also paid to use this display.');
+    ? 'Shoppers collecting orders wait at the seat shown on the entrance screen. The screen still points to the old seat (B). Change it to point to the new seat (C).'
+    : tutorial === 'ready' ? 'Screen A now points to seat C. Send one customer and watch them follow the arrow on the map.'
+    : tutorial === 'walking' ? 'The customer has read screen A. Follow their route to seat C.'
+    : 'The customer reached seat C. Half a Kitchen has also paid to advertise on screen A. Open the playlist to see how one screen can do both jobs.');
   put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Send the next customer');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
@@ -408,8 +411,10 @@ function runPreview(notice: 'paid'|'replacement') {
     const stopped = patrons.filter(person => person.watches > 0).length;
     const looked = patrons.reduce((total,person) => total+person.watches,0);
     if (notice === 'paid') {
+      put('playlist-coach','Now try directions. Compare what the collection customer does when the arrow appears.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
     } else {
+      put('playlist-coach','Use the directions and advert together. Keep the starting slots or edit them below, then choose Test programme.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
     }
   }
@@ -474,10 +479,6 @@ plan.addEventListener('click', event => {
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
 element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
-element('ticket-old').addEventListener('click', () => {
-  put('tutorial-instruction','That is the seat we are closing. The next customer needs the new collection seat.');
-  element('ticket-new').focus();
-});
 element('ticket-new').addEventListener('click', () => {
   contract.programme[0] = 'replacement';
   tutorial = 'ready';
