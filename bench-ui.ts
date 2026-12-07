@@ -261,15 +261,16 @@ function render() {
   element('ticket-new').hidden = tutorial !== 'choose';
   element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
   element('tutorial-skip').hidden = tutorial === 'walking';
-  put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
-  put('tutorial-step', tutorial === 'choose' ? '1. Change the arrow' :
-    tutorial === 'ready' || tutorial === 'walking' ? '2. Check where the customer goes' : '3. Share the screen');
+  const seatMessage = contract.programme[0] === 'replacement' ? 'new seat (C)' : 'old seat (B)';
+  put('ticket-sign','Entrance screen (A) says “Collecting a parcel? Wait at the ' + seatMessage + '.”');
+  put('tutorial-step', tutorial === 'choose' ? '1. Change what the entrance screen says' :
+    tutorial === 'ready' || tutorial === 'walking' ? '2. See where Jean goes' : '3. Share the screen');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Shoppers collecting orders wait at the seat shown on the entrance screen. The screen still points to the old seat (B). Change it to point to the new seat (C).'
-    : tutorial === 'ready' ? 'Screen A now points to seat C. Send one customer and watch them follow the arrow on the map.'
-    : tutorial === 'walking' ? 'The customer has read screen A. Follow their route to seat C.'
-    : 'The customer reached seat C. Half a Kitchen has also paid to advertise on screen A. Open the playlist to see how one screen can do both jobs.');
-  put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Send the next customer');
+    ? 'Jean is here to collect a parcel. Staff bring parcels to the new waiting seat (C). The entrance screen (A) still tells her to wait at the old seat (B).'
+    : tutorial === 'ready' ? 'You changed the message. Now watch Jean read it and walk to the seat where staff can find her.'
+    : tutorial === 'walking' ? 'Jean has read the message. Follow her route across the map.'
+    : 'Jean reached the new seat. Staff know where to bring her parcel. A kitchen shop has paid to advertise on this screen too. Open the playlist to see how the screen takes turns showing directions and adverts.');
+  put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Watch Jean follow the screen');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
     const fault = contract.closed ? undefined : contract.faultFor(position);

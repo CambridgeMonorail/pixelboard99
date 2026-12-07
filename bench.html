@@ -65,7 +65,7 @@
 <div class="title-art" role="img" aria-label="A CRT promises rodent resistance in principle while Keith bites its cable.">
 <div class="art-plinth"></div><div class="art-cable"></div><div class="art-case"><div class="art-screen" aria-hidden="true">RODENT RESISTANT*<br>*IN PRINCIPLE</div></div><div class="art-tail"></div><div class="art-rat"></div>
 </div>
-<p>You run the screens at Romsey Retail Park. Get shoppers to the right place, sell time to advertisers, and keep the signs working. Your first job is to fix one wrong arrow. The five-minute shift stays paused while you learn.</p>
+<p>You decide what the public screens at Romsey Retail Park say. Your first customer is Jean. She’s come to collect a parcel, and the shop needs her to wait in the right place so staff can find her. You can practise before the five-minute shift starts.</p>
 <div class="controls"><button type="button" id="enter-game" class="btn primary">Play A Bench Too Far</button><button type="button" id="title-help" class="btn">How to play</button></div>
 </div></section>
 <div id="game-screen" hidden>
@@ -79,11 +79,11 @@
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
-<section class="panel" id="opening"><div class="bar">First job · Fix the collection sign <small>Ticket RP-01</small></div><div class="body">
-<h2 id="tutorial-step" class="task-title">1. Change the arrow</h2>
-<p id="tutorial-instruction" role="status">Shoppers collecting orders wait at the seat shown on the entrance screen. The screen still points to the old seat (B). Change it to point to the new seat (C).</p>
-<p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
-<div class="controls"><button class="btn primary" id="ticket-new">Point the sign to the new seat (C)</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
+<section class="panel" id="opening"><div class="bar">First job · Help Jean collect her parcel <small>Ticket RP-01</small></div><div class="body">
+<h2 id="tutorial-step" class="task-title">1. Change what the entrance screen says</h2>
+<p id="tutorial-instruction" role="status">Jean is here to collect a parcel. Staff bring parcels to the new waiting seat (C). The entrance screen (A) still tells her to wait at the old seat (B).</p>
+<p class="now" id="ticket-sign">Entrance screen (A) says “Collecting a parcel? Wait at the old seat (B).”</p>
+<div class="controls"><button class="btn primary" id="ticket-new">Tell Jean to wait at the new seat (C)</button><button class="btn primary" id="tutorial-action" hidden>Watch Jean follow the screen</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
 </div></section>
 <div class="right" id="operations" hidden>
 <nav class="panel desk-nav" aria-label="Shift desk">
@@ -133,7 +133,7 @@
 </div>
 </main>
 <dialog id="game-guide" aria-labelledby="guide-title"><div class="bar" id="guide-title">Shift induction</div><div class="body">
-<ol><li>Change the entrance sign and send a customer to the new waiting seat.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Press ▶ to run the shift, Ⅱ to pause, or » to toggle 4× speed.</li><li>Read jobs as they arrive. A fault pauses the clock and opens the affected player.</li></ol>
+<ol><li>Change the message on the entrance screen, then watch Jean walk to the seat where staff bring parcels.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Press ▶ to run the shift, Ⅱ to pause, or » to toggle 4× speed.</li><li>Read jobs as they arrive. A fault pauses the clock and opens the affected player.</li></ol>
 <p>Your certificate is issued at closing. Closing the tab ends the shift.</p>
 <form method="dialog"><button class="btn primary">Close instructions</button></form></div></dialog>
 <dialog id="report"><div class="bar">National Display Provision Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>

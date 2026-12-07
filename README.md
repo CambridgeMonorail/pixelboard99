@@ -8,8 +8,8 @@ keep the estate operating while the Authority records public attention.
 
 The title screen offers **How to play** and **Play A Bench Too Far**, a
 five-minute Romsey shift. The opening ticket sits beside the map on desktop.
-Point the sign to the new seat (C), then send a customer and watch them
-follow the new arrow. Open the playlist once they arrive. Try Half a Kitchen
+Change the entrance screen so Jean waits where staff bring her parcel.
+Watch her follow the message, then open the playlist. Try Half a Kitchen
 and the directions with the same three shoppers to see who stops, how long
 they watch and who misses the sign. The preview leaves the shift totals alone.
 
