@@ -65,6 +65,11 @@ fast-forward.
 
 ## Beyond the first shift
 
+**[Platform Indifference](https://cambridgemonorail.github.io/signage-tycoon-99/platform-indifference.html)** is a short second contract at Middle Wittering Central. The 14:20 moves to
+Platform 2 while Half a Kitchen has paid for the concourse board. Update
+the entrance, decide what to do about the advert, and see who catches the
+train. Both contracts are listed in the title screen’s **Contract Register**.
+
 *A Bench Too Far* is the current introductory contract. The experimental
 sandbox estates let you build the network yourself. Lay cable, place screens,
 hire engineers and balance awareness, revenue and uptime across a
@@ -87,7 +92,7 @@ Build and test with Node.js 24 or newer:
 
 ```sh
 node build.mjs
-node --test bench-contract.test.mjs
+node --test bench-contract.test.mjs station-contract.test.mjs
 ```
 
 Playtest the opening and an active incident at 1920 × 1080. Check that the

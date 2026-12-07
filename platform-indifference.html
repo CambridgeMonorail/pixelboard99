@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform Indifference · Signage Tycoon ’99</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#203930;color:#213930;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1250px;margin:22px auto;background:#e6e2cd;border:3px ridge #a6aa90}
+.bar{background:#213a62;color:#fff5d1;padding:9px 14px;font-weight:bold}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header a{color:inherit}
+.body{padding:14px 18px}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.08}
+h2{font-size:19px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:14px}
+.panel{border:2px ridge #b0b399;background:#d8d9c3}
+.board-pair,.platforms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.board,.platform{padding:9px;background:#273c36;color:#ffffdf;min-width:0}
+.board strong{display:block;color:#e9d594;font: bold 15px/1.3 monospace}
+.track{min-height:150px;position:relative;background:linear-gradient(90deg,#b6b59c 49%,#8b927c 49% 51%,#b6b59c 51%);overflow:hidden}
+.passenger{position:absolute;left:var(--end);top:100px;transform:translateX(-50%);animation:arrive .8s ease both}
+.passenger::before{content:"";display:block;width:13px;height:21px;background:var(--coat);box-shadow:0 -7px 0 -1px #d1a17a,0 5px 0 -2px #334435}
+.board-pair .board small,.platform small{display:block}
+.platform{background:#415b4f}
+.actions{display:grid;gap:8px;margin:12px 0}
+.btn{background:#f2d487;color:#243a32;border:2px outset #fff0ba;font:inherit;font-weight:bold;padding:7px 9px;text-align:left}
+.btn:focus-visible,a:focus-visible{outline:2px solid #93680e;outline-offset:2px}
+#station-counts{font-weight:bold;margin:10px 0 0}
+#station-event{margin:10px 0 0}
+[hidden]{display:none!important}
+@media(max-width:760px){main{margin:4px}.layout{grid-template-columns:1fr}.body{padding:10px}}
+@keyframes arrive{from{left:var(--start);top:19px}}
+
+@media(prefers-reduced-motion:reduce){.passenger{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="bar"><span>Signage Tycoon ’99</span><a href="./index.html#contract-register">Contract Register</a></header>
+<div class="body">
+<h1>Platform Indifference</h1>
+<p>Middle Wittering Central · Contract 002</p>
+<div class="layout">
+<section class="panel" aria-label="Station boards and passenger routes">
+<div class="board-pair">
+<div class="board"><small>Entrance board</small><strong id="board-entrance"></strong></div>
+<div class="board"><small>Concourse board</small><strong id="board-concourse"></strong></div>
+</div>
+<div class="track" id="station-track" aria-hidden="true"></div>
+<div class="platforms"><div class="platform">Platform 1<small>Previous departure platform</small></div><div class="platform">Platform 2<small>Train departs from here</small></div></div>
+<div class="body"><p id="junction"></p><p id="station-event" role="status">Passengers will follow the first directions they can use. A junction display can catch them before they turn.</p><p id="station-counts"></p></div>
+</section>
+<section class="panel">
+<div class="bar">Platform change · Signed by the station manager</div>
+<div class="body">
+<h2>The 14:20 has moved to Platform 2</h2>
+<p>Get at least nine of the twelve passengers to Platform 2. You have £60. For a joint commendation, get everyone there and let the advert run in full. The entrance gets the first arrivals, then the concourse gets a rush while its advert is still running.</p>
+<p><strong id="station-clock"></strong> · <span id="station-speed"></span></p>
+<div class="actions"><button class="btn" id="station-toggle">Start the rush</button><button class="btn" id="update-entrance">Update entrance · free</button><button class="btn" id="update-concourse">Update concourse · refund £20</button><button class="btn" id="hire-junction">Hire junction display · £30 · ready in 4 s</button></div>
+<div id="station-report" hidden>
+<h2 id="report-heading" tabindex="-1">Certificate of Adequacy</h2>
+<p id="station-report-text"></p>
+<p id="station-distinction"></p>
+<p>The station regrets any inconvenience arising from the correct information.</p>
+<a href="./platform-indifference.html">Try a different decision</a>
+</div>
+</div></section>
+</div>
+</div></main>
+<script>
+
+const STATION_DURATION = 28;
+const STATION_AD_END = 12;
+const STATION_REFUND = 20;
+const JUNCTION_COST = 30;
+const JUNCTION_SETUP = 4;
+const STATION_TARGET = 9;
+const STATION_ARRIVALS                                    = [
+  [2,'entrance'], [4,'entrance'], [6,'concourse'], [8,'concourse'],
+  [10,'concourse'], [13,'entrance'], [14,'concourse'], [16,'entrance'],
+  [18,'concourse'], [20,'entrance'], [23,'concourse'], [25,'entrance']
+];
+
+class StationContract {
+  elapsed = 0;
+  cash = 60;
+  directed = 0;
+  missed = 0;
+  refunded = 0;
+  entranceUpdated = false;
+  concourseUpdated = false;
+  junctionReadyAt                = null;
+  last                                          = null;
+
+  get closed() { return this.elapsed >= STATION_DURATION; }
+  get advertOn() { return !this.concourseUpdated && this.elapsed < STATION_AD_END; }
+  get junctionOn() { return this.junctionReadyAt !== null && this.elapsed >= this.junctionReadyAt; }
+
+  publish(board              )          {
+    if (this.closed || (board === 'entrance' ? this.entranceUpdated : this.concourseUpdated)) return false;
+    if (board === 'entrance') {
+      this.entranceUpdated = true;
+    } else {
+      if (this.advertOn) {
+        if (this.cash < STATION_REFUND) return false;
+        this.refunded = STATION_REFUND;
+        this.cash -= STATION_REFUND;
+      }
+      this.concourseUpdated = true;
+    }
+    return true;
+  }
+
+  hireJunction()          {
+    if (this.closed || this.junctionReadyAt !== null || this.cash < JUNCTION_COST) return false;
+    this.cash -= JUNCTION_COST;
+    this.junctionReadyAt = this.elapsed + JUNCTION_SETUP;
+    return true;
+  }
+
+  tick() {
+    if (this.closed) return;
+    this.elapsed++;
+    this.last = null;
+    const arrival = STATION_ARRIVALS.find(([second]) => second === this.elapsed);
+    if (!arrival) return;
+    const [,board] = arrival;
+    const corrected = board === 'entrance' ? this.entranceUpdated : this.concourseUpdated;
+    const platform = corrected || this.junctionOn ? 2 : 1;
+    this.last = {board,platform};
+    if (platform === 2) this.directed++;
+    else this.missed++;
+  }
+}
+
+;
+const station = new StationContract();
+let stationRunning = false;
+let travellerNumber = 0;
+let stationTimer                    ;
+
+function stationElement                       (id        )    {
+  const node = document.getElementById(id);
+  if (!node) throw new Error('Missing ' + id);
+  return node     ;
+}
+
+function stationText(id        , value        ) {
+  const node = stationElement(id);
+  if (node.textContent !== value) node.textContent = value;
+}
+
+function showStation() {
+  stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
+  stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Rush running' : 'Rush paused');
+  stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start the rush');
+  stationText('board-entrance',station.entranceUpdated ? '14:20 · Platform 2' : '14:20 · Platform 1');
+  stationText('board-concourse',station.concourseUpdated ? '14:20 · Platform 2' :
+    station.advertOn ? 'Half a Kitchen · Paid advert · ' + (STATION_AD_END-station.elapsed) + ' s' : '14:20 · Platform 1');
+  stationText('junction',station.junctionOn ? 'Junction display · Platform 2' : station.junctionReadyAt === null
+    ? 'Junction display · available to hire' : 'Junction display · ready in ' + (station.junctionReadyAt-station.elapsed) + ' s');
+  stationText('update-concourse',station.advertOn ? 'Update concourse · refund £20' : 'Update concourse · free');
+  stationText('station-counts',station.directed + (station.closed ? ' caught the train · ' : ' reached Platform 2 · ') +
+    station.missed + (station.closed ? ' missed it · £' : ' went to Platform 1 · £') + station.cash + ' left');
+
+  stationElement                   ('station-toggle').disabled = station.closed;
+  stationElement                   ('update-entrance').disabled = station.closed || station.entranceUpdated;
+  stationElement                   ('update-concourse').disabled = station.closed || station.concourseUpdated;
+  stationElement                   ('hire-junction').disabled = station.closed || station.junctionReadyAt !== null || station.cash < JUNCTION_COST;
+  stationElement('station-report').hidden = !station.closed;
+  if (station.closed) {
+    stationText('station-distinction',station.directed === STATION_ARRIVALS.length && !station.refunded
+      ? 'Joint commendation: everyone reached the train and the advert ran in full.'
+      : 'Advert booking: ' + (station.refunded ? 'interrupted and refunded.' : 'ran in full.'));
+    stationText('station-report-text',(station.directed >= STATION_TARGET ? 'Contract discharged. ' : 'Contract retained for further action. ') +
+      station.directed + ' of ' + STATION_ARRIVALS.length + ' passengers caught the train. £' +
+      station.refunded + ' refunded, £' + (station.junctionReadyAt === null ? 0 : JUNCTION_COST) +
+      ' spent on the junction display. ' + (station.missed ? 'Platform 1 reports an orderly queue for the absence of a train.' :
+      'The passengers have departed. The paperwork remains on site.'));
+  }
+}
+
+function showPassenger(board             , platform    ) {
+  const passenger = document.createElement('span');
+  travellerNumber++;
+  passenger.className = 'passenger';
+  const left = (platform === 1 ? 12 : 62) + (travellerNumber % 6) * 5;
+  passenger.style.setProperty('--start',board === 'entrance' ? '25%' : '75%');
+  passenger.style.setProperty('--end',left + '%');
+  passenger.style.setProperty('--coat',board === 'entrance' ? '#b65046' : '#386c76');
+  stationElement('station-track').append(passenger);
+  stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
+    ' passenger heads to Platform ' + platform + (platform === 1 ? '. The old information is still winning.' : '.'));
+}
+
+for (const board of ['entrance','concourse']         ) {
+  stationElement('update-' + board).addEventListener('click',() => {
+    if (station.publish(board)) showStation();
+  });
+}
+stationElement('hire-junction').addEventListener('click',() => {
+  if (station.hireJunction()) showStation();
+});
+stationElement('station-toggle').addEventListener('click',() => {
+  stationRunning = !stationRunning;
+  if (stationRunning) stationTimer = window.setInterval(advanceStation,1000);
+  else clearInterval(stationTimer);
+  showStation();
+});
+
+function advanceStation() {
+  station.tick();
+  if (station.last) showPassenger(station.last.board,station.last.platform);
+  showStation();
+  if (station.closed) {
+    stationRunning = false;
+    clearInterval(stationTimer);
+    stationElement('report-heading').focus();
+  }
+}
+
+showStation();
+
+</script>
+</body>
+</html>

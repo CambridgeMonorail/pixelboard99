@@ -66,6 +66,7 @@
 #bakery-sites{margin:8px 0;padding:8px 10px;border:1px solid #8f9680}
 #bakery-sites label{display:block;margin:4px 0}
 #live-queue[data-busy=true]{background:#f2d283;color:#21372e;padding:0 4px;font-weight:bold}
+#register-heading{font-size:17px;margin:20px 0 0}#contract-register .contract-card{margin-top:8px}.station-icon{display:grid;place-items:center;height:64px;color:#fff4d2;font:bold 17px monospace}
 </style>
 </head>
 <body>
@@ -82,10 +83,15 @@
 </div>
 <img class="title-cover" src="TITLE_ART_DATA" width="1200" height="800" alt="A British retail park at dusk. Shoppers puzzle over directions while an engineer attends to an enormous public display.">
 </div>
+<section id="contract-register" aria-labelledby="register-heading"><h2 id="register-heading">Contract Register</h2>
 <article class="contract-card" id="first-contract">
 <div class="contract-art" role="img" aria-label="Jean between the old bench and the new waiting seat"><span class="contract-bench"></span><span class="contract-bench"></span><span class="art-person"></span></div>
 <div><small>Contract 001 · Romsey Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p></div>
 </article>
+<article class="contract-card">
+<div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
+<div><small>Contract 002 · Middle Wittering Central · under 1 minute</small><h2>Platform Indifference</h2><p>The train has moved. The advert is running beautifully.</p><a href="./platform-indifference.html">Play Platform Indifference</a></div>
+</article></section>
 </div></section>
 <div id="game-screen" hidden>
 <header class="bar session-bar"><h1>A Bench Too Far · Romsey Retail Park</h1><button class="btn" id="game-help">How to play</button></header>
