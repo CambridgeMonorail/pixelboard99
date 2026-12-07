@@ -6,16 +6,25 @@ keep the estate operating while the Authority records public attention.
 
 **[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
-**A Bench Too Far** is a five-minute Romsey shift. Programme the
-entrance display, preview a full 15-second cycle, and keep the Authority's
-order-collection seating and advertising counts within contract terms. Follow the opening ticket to redirect the first customer before starting the clock. Share airtime on one
-display or add a second beside the benches. Fast forward runs the shift at
-four times normal speed. New work orders pause the shift so you can investigate
-a blue screen, a chewed shared cable, or a soiled panel.
-Install the optional bench player, check its signal and commission it. Select
-a player in the register for diagnostics, and dispatch an engineer for faults
-that need an on-site visit. The closing report shows the
-observed totals, contractual limits and distance from each target.
+**A Bench Too Far** is a five-minute Romsey shift. Send the first collection
+customer to the new waiting seat, then open the playlist. Try Half a Kitchen
+and the directions with the same three shoppers to see who stops, how long
+they watch and who misses the sign. The preview leaves the shift totals alone.
+
+The estate map stays beside the shift desk on desktop. The clock, speed
+controls and live totals sit above the map.
+
+- **Playlist** edits and tests the 15-second entrance programme.
+- **Job inbox** opens for the bakery ticket and Graham's Millennium fax.
+- **Players** commissions the optional bench display and opens on the
+  affected player when a fault pauses the shift.
+- **Shift results** shows targets and recent observations. The closing
+  Certificate of Adequacy records the outcome and any outstanding work.
+
+When playtesting desktop layout, check the actual browser viewport at
+1920 × 1080. Verify that the map, clock, controls, active job and its next action
+fit together. Also check a narrower viewport for overflow and controls that
+are pushed below the fold.
 
 The original sandbox estates are still playable via **Open the other estates**
 or [directly here](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html).
@@ -28,10 +37,6 @@ Qwen4 FP8 drafted the simulation, renderer and cable traversal. The
 implementation and copy were reviewed, revised and playtested before release.
 
 Run `node --test bench-contract.test.mjs` for the notice rules, preview and contract checks.
-
-The playlist panel includes a comparison preview. Run the advert and
-then the directions with the same three shoppers. The preview does not change
-contract totals, money or time.
 
 ### Naming and setting
 
