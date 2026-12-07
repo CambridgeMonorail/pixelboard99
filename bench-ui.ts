@@ -72,6 +72,7 @@ function reset() {
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('bakery-result','');
+  put('millennium-result','');
   put('service-feedback','');
   programmeUI();
   render();
@@ -205,7 +206,7 @@ function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
-  startButton.disabled = tutorial !== 'done' || running || (contract.closed && !practice);
+  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || (contract.closed && !practice);
   startButton.textContent = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
@@ -220,6 +221,9 @@ function render() {
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element<HTMLButtonElement>('bakery-install').disabled = bakeryActions || contract.cash < 75;
+  element('millennium-memo').hidden = !contract.millennium;
+  element<HTMLButtonElement>('millennium-test').disabled = contract.millennium !== 'pending' || contract.cash < 40;
+  element<HTMLButtonElement>('millennium-declare').disabled = contract.millennium !== 'pending';
   const inducted = tutorial === 'done';
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
@@ -264,9 +268,9 @@ function render() {
   }
   put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
     ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. Check the player and panel signal.'
-    : order?.kind === 'windows' ? 'Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
-    : order?.kind === 'rodent' ? 'Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
-    : order?.kind === 'spill' ? 'Heartbeat present. Preview clear. A customer has returned the promotional film to the screen.'
+    : order?.kind === 'windows' ? 'Dave, Field Engineering · Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
+    : order?.kind === 'rodent' ? 'Dave, Field Engineering · Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
+    : order?.kind === 'spill' ? 'Clive, Commercial · A customer has returned the promotional film to the screen. Please retain the original viewing figure.'
     : 'Heartbeat present. Panel showing the scheduled programme.'));
   if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
@@ -290,8 +294,8 @@ function render() {
 function showReport() {
   running = false;
   const {passed,checks} = contract.report();
-  put('decision',passed ? 'Contract discharged. The collection queue is now seated in the approved location.' :
-    'Contract retained for further action. The original bench will remain available during any appeal.');
+  put('decision',passed ? 'SATISFACTORY · Contract discharged. The collection queue is now seated in the approved location.' :
+    'RETAINED FOR FURTHER ACTION · Contract retained. The original bench will remain available during any appeal.');
   element('checks').replaceChildren(...checks.map(check => {
     const row = document.createElement('li');
     const margin = check.limit ? check.target - check.value : check.value - check.target;
@@ -313,7 +317,11 @@ function showReport() {
   }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
-  element('checks').append(visits,attention);
+  const filing = document.createElement('li');
+  filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
+    '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
+    '. This certificate does not constitute an endorsement.';
+  element('checks').append(visits,attention,filing);
   reportDialog.showModal();
 }
 
@@ -483,6 +491,16 @@ buyButton.addEventListener('click',() => {
   programmeUI();
   render();
 });
+for (const response of ['test','declare'] as const) {
+  element('millennium-' + response).addEventListener('click', () => {
+    if (!contract.answerMillennium(response === 'test')) return;
+    put('millennium-result',response === 'test'
+      ? 'Dave checked the clock and disabled automatic restarts for the shift. Resume shift when ready.'
+      : 'Graham has signed the assurance. Scheduled restarts remain in place. Resume shift when ready.');
+    render();
+    startButton.focus();
+  });
+}
 startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
@@ -517,7 +535,13 @@ setInterval(() => {
     contract.last = contract.sample(practiceSeconds);
   } else {
     const previous = contract.orders.length;
+    const hadMemo = Boolean(contract.millennium);
     contract.tick();
+    if (!hadMemo && contract.millennium === 'pending') {
+      running = false;
+      render();
+      element('millennium-heading').focus();
+    }
     if (contract.closed) showReport();
     else if (contract.orders.length > previous) {
       running = false;

@@ -19,7 +19,7 @@
 <div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
 <header class="heading"><div><h1>The Replacement Bench</h1><p>People collecting a shop order need somewhere to wait. Your job is to use the entrance screen to send them to the new collection seat. The old seat is still there. Its removal has been approved in principle.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
-<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01</div><div class="body">
+<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
 <p id="tutorial-instruction" role="status">A shopper followed the sign to the old seat. Where should the next customer wait?</p>
 <p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
 <div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
@@ -42,6 +42,10 @@
 <p id="bakery-result" role="status"></p>
 </div></section>
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
+<section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
+<p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can check the player by hand.</p>
+<div class="controls"><button class="btn primary" id="millennium-test">Pay Dave to test it · £40</button><button class="btn" id="millennium-declare">Declare it ready · £0</button></div>
+<p id="millennium-result" role="status"></p></div></section>
 <section class="panel"><div class="bar">Player register</div><div class="body">
 <p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
@@ -58,7 +62,7 @@
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
 </div>
 </main>
-<dialog id="report"><div class="bar">End of shift report</div><div class="body"><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
+<dialog id="report"><div class="bar">PixelBoard Systems Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
 <script>
 /* PIXELBOARD_SOURCES */
 </script>

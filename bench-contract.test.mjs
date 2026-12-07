@@ -131,3 +131,17 @@ test('the bakery ticket charges once and preserves the running playlist and cloc
     assert.deepEqual([...shift.programme], original);
   }
 });
+
+test('Millennium testing trades £40 for avoiding the Windows outage', () => {
+  for (const paidTest of [true, false]) {
+    const shift = new BenchContract();
+    assert.equal(shift.answerMillennium(paidTest), false);
+    while (shift.elapsed < 15) shift.tick();
+    const cash = shift.cash;
+    assert.equal(shift.answerMillennium(paidTest), true);
+    assert.equal(shift.answerMillennium(paidTest), false);
+    assert.equal(shift.cash, cash - (paidTest ? 40 : 0));
+    while (shift.elapsed < 45) shift.tick();
+    assert.equal(shift.orders.some(order => order.kind === 'windows'), !paidTest);
+  }
+});

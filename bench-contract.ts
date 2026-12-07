@@ -61,6 +61,7 @@ class BenchContract {
   benchSignalChecked = false;
   benchCommissioned = false;
   visit: {order:WorkOrder; arrival:number; action:SiteAction} | null = null;
+  millennium: 'pending'|'tested'|'declared'|null = null;
   windowsDeferred = false;
   rebooted = false;
   protectedRun = false;
@@ -117,6 +118,13 @@ class BenchContract {
     this.serviceCharges += cost;
     this.visits++;
     this.visit = {order, arrival:this.elapsed + CALLOUT_SECONDS, action};
+    return true;
+  }
+
+  answerMillennium(test: boolean): boolean {
+    if (this.closed || this.millennium !== 'pending' || (test && this.cash < 40)) return false;
+    if (test) this.cash -= 40;
+    this.millennium = test ? 'tested' : 'declared';
     return true;
   }
 
@@ -179,7 +187,9 @@ class BenchContract {
           : 'Cable patched. The animal has been advised of the revised route.';
       this.visit = null;
     }
-    if (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred)) {
+    if (this.elapsed === 14 && !this.millennium) this.millennium = 'pending';
+    const testFoundRestart = this.millennium === 'tested';
+    if (!testFoundRestart && (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred))) {
       this.orders.push({kind:'windows',screen:'entrance'});
     }
     if (this.elapsed === 119 || (this.elapsed === 234 && !this.protectedRun &&

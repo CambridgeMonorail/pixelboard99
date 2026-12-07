@@ -19,7 +19,7 @@
 <div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
 <header class="heading"><div><h1>The Replacement Bench</h1><p>People collecting a shop order need somewhere to wait. Your job is to use the entrance screen to send them to the new collection seat. The old seat is still there. Its removal has been approved in principle.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
-<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01</div><div class="body">
+<section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
 <p id="tutorial-instruction" role="status">A shopper followed the sign to the old seat. Where should the next customer wait?</p>
 <p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
 <div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
@@ -42,6 +42,10 @@
 <p id="bakery-result" role="status"></p>
 </div></section>
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
+<section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
+<p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can check the player by hand.</p>
+<div class="controls"><button class="btn primary" id="millennium-test">Pay Dave to test it · £40</button><button class="btn" id="millennium-declare">Declare it ready · £0</button></div>
+<p id="millennium-result" role="status"></p></div></section>
 <section class="panel"><div class="bar">Player register</div><div class="body">
 <p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
@@ -58,7 +62,7 @@
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
 </div>
 </main>
-<dialog id="report"><div class="bar">End of shift report</div><div class="body"><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
+<dialog id="report"><div class="bar">PixelBoard Systems Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
 <script>
 
 
@@ -960,6 +964,7 @@ class BenchContract {
   benchSignalChecked = false;
   benchCommissioned = false;
   visit                                                              = null;
+  millennium                                     = null;
   windowsDeferred = false;
   rebooted = false;
   protectedRun = false;
@@ -1016,6 +1021,13 @@ class BenchContract {
     this.serviceCharges += cost;
     this.visits++;
     this.visit = {order, arrival:this.elapsed + CALLOUT_SECONDS, action};
+    return true;
+  }
+
+  answerMillennium(test         )          {
+    if (this.closed || this.millennium !== 'pending' || (test && this.cash < 40)) return false;
+    if (test) this.cash -= 40;
+    this.millennium = test ? 'tested' : 'declared';
     return true;
   }
 
@@ -1078,7 +1090,9 @@ class BenchContract {
           : 'Cable patched. The animal has been advised of the revised route.';
       this.visit = null;
     }
-    if (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred)) {
+    if (this.elapsed === 14 && !this.millennium) this.millennium = 'pending';
+    const testFoundRestart = this.millennium === 'tested';
+    if (!testFoundRestart && (this.elapsed === 44 || (this.elapsed === 254 && this.rebooted && !this.windowsDeferred))) {
       this.orders.push({kind:'windows',screen:'entrance'});
     }
     if (this.elapsed === 119 || (this.elapsed === 234 && !this.protectedRun &&
@@ -1188,6 +1202,7 @@ function reset() {
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('bakery-result','');
+  put('millennium-result','');
   put('service-feedback','');
   programmeUI();
   render();
@@ -1321,7 +1336,7 @@ function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
-  startButton.disabled = tutorial !== 'done' || running || (contract.closed && !practice);
+  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || (contract.closed && !practice);
   startButton.textContent = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
@@ -1336,6 +1351,9 @@ function render() {
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element                   ('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
   element                   ('bakery-install').disabled = bakeryActions || contract.cash < 75;
+  element('millennium-memo').hidden = !contract.millennium;
+  element                   ('millennium-test').disabled = contract.millennium !== 'pending' || contract.cash < 40;
+  element                   ('millennium-declare').disabled = contract.millennium !== 'pending';
   const inducted = tutorial === 'done';
   element('opening').hidden = inducted;
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
@@ -1380,9 +1398,9 @@ function render() {
   }
   put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
     ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. Check the player and panel signal.'
-    : order?.kind === 'windows' ? 'Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
-    : order?.kind === 'rodent' ? 'Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
-    : order?.kind === 'spill' ? 'Heartbeat present. Preview clear. A customer has returned the promotional film to the screen.'
+    : order?.kind === 'windows' ? 'Dave, Field Engineering · Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
+    : order?.kind === 'rodent' ? 'Dave, Field Engineering · Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
+    : order?.kind === 'spill' ? 'Clive, Commercial · A customer has returned the promotional film to the screen. Please retain the original viewing figure.'
     : 'Heartbeat present. Panel showing the scheduled programme.'));
   if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
@@ -1406,8 +1424,8 @@ function render() {
 function showReport() {
   running = false;
   const {passed,checks} = contract.report();
-  put('decision',passed ? 'Contract discharged. The collection queue is now seated in the approved location.' :
-    'Contract retained for further action. The original bench will remain available during any appeal.');
+  put('decision',passed ? 'SATISFACTORY · Contract discharged. The collection queue is now seated in the approved location.' :
+    'RETAINED FOR FURTHER ACTION · Contract retained. The original bench will remain available during any appeal.');
   element('checks').replaceChildren(...checks.map(check => {
     const row = document.createElement('li');
     const margin = check.limit ? check.target - check.value : check.value - check.target;
@@ -1429,7 +1447,11 @@ function showReport() {
   }
   const attention = document.createElement('li');
   attention.textContent = 'Estimated attention — ' + contract.attentionSeconds + ' person-seconds. Wayfinding does not require anyone to linger.';
-  element('checks').append(visits,attention);
+  const filing = document.createElement('li');
+  filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
+    '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
+    '. This certificate does not constitute an endorsement.';
+  element('checks').append(visits,attention,filing);
   reportDialog.showModal();
 }
 
@@ -1599,6 +1621,16 @@ buyButton.addEventListener('click',() => {
   programmeUI();
   render();
 });
+for (const response of ['test','declare']         ) {
+  element('millennium-' + response).addEventListener('click', () => {
+    if (!contract.answerMillennium(response === 'test')) return;
+    put('millennium-result',response === 'test'
+      ? 'Dave checked the clock and disabled automatic restarts for the shift. Resume shift when ready.'
+      : 'Graham has signed the assurance. Scheduled restarts remain in place. Resume shift when ready.');
+    render();
+    startButton.focus();
+  });
+}
 startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
@@ -1633,7 +1665,13 @@ setInterval(() => {
     contract.last = contract.sample(practiceSeconds);
   } else {
     const previous = contract.orders.length;
+    const hadMemo = Boolean(contract.millennium);
     contract.tick();
+    if (!hadMemo && contract.millennium === 'pending') {
+      running = false;
+      render();
+      element('millennium-heading').focus();
+    }
     if (contract.closed) showReport();
     else if (contract.orders.length > previous) {
       running = false;
