@@ -174,19 +174,28 @@ class VenueRenderer {
   private drawCable(sim: Simulation, x: number, y: number, style: CableKind) {
     const c = this.ctx;
     const [cx, cy] = this.iso(x, y);
-    c.strokeStyle = style === 'tape' ? '#d8aa3e' : '#72d4b6';
-    c.lineWidth = style === 'tape' ? 3 : 2;
+    const colour = style === 'tape' ? '#ffd46a' : '#92f8d7';
     c.beginPath();
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
-      if (!sim.cables.has(nx + ',' + ny) && !(sim.cabinet.x === nx && sim.cabinet.y === ny)
-          && !sim.screens.some(screen => screen.x === nx && screen.y === ny)) continue;
-      const [ex,ey] = this.iso(x + dx/2, y + dy/2);
+      const cable = sim.cables.has(nx + ',' + ny);
+      const terminal = (sim.cabinet.x === nx && sim.cabinet.y === ny) ||
+        sim.screens.some(screen => screen.x === nx && screen.y === ny);
+      if (!cable && !terminal) continue;
+      const portion = terminal ? 1 : .5;
+      const [ex,ey] = this.iso(x + dx*portion, y + dy*portion);
       c.moveTo(cx,cy);
       c.lineTo(ex,ey);
     }
+    c.strokeStyle = '#173129';
+    c.lineWidth = 8;
     c.stroke();
-    c.fillStyle = c.strokeStyle;
+    c.strokeStyle = colour;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = '#173129';
+    c.fillRect(cx - 5, cy - 4, 10, 8);
+    c.fillStyle = colour;
     c.fillRect(cx - 3, cy - 2, 6, 4);
   }
 

@@ -2,6 +2,7 @@ type TileKind = 'grass'|'path'|'shop'|'cabinet'|'entrance';
 type DisplayKind = 'budget'|'commercial'|'wall'|'totem';
 type CableKind = 'tape'|'conduit';
 type ContentKind = 'ads'|'balanced'|'safety';
+const contentOptions: Record<ContentKind, string> = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
 type PlayerKind = 'stick'|'industrial';
 type Point = {x:number;y:number};
 type Screen = Point & {kind:DisplayKind;player:PlayerKind;content:ContentKind;fault:string;connected:boolean;glare:boolean};
@@ -379,28 +380,34 @@ class Simulation {
       + (screen.connected ? 'Online.' : 'Awaiting a cable connection.') + ' Cost £'+total.toFixed(2)+'.';
   }
 
-  lay(x:number, y:number, kind:CableKind):string {
+  cablePlacementIssue(x:number,y:number,kind:CableKind):string|null {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
     const tile = this.grid[y][x];
     if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
-    const k = this.key(x,y);
-    if (this.cables.has(k)) return 'Cable already at ('+x+','+y+').';
+    if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
-    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Extend the cable run from the comms cabinet.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    return null;
+  }
+
+  lay(x:number, y:number, kind:CableKind):string {
+    const issue = this.cablePlacementIssue(x,y,kind);
+    if (issue) return issue;
+    const cost = CABLE_OPTIONS[kind].cost;
     this.cash -= cost;
     this.addLedger('Lay ' + CABLE_OPTIONS[kind].name, -cost);
-    this.cables.set(k, kind);
+    this.cables.set(this.key(x,y), kind);
     this.recalcNetwork();
-    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   repair(x:number, y:number):string {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
@@ -409,7 +416,7 @@ class Simulation {
     screen.fault = '';
     screen.glare = false;
     this.recalcStats();
-    return 'Repaired screen at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   remove(x:number, y:number):string {
@@ -418,15 +425,15 @@ class Simulation {
     const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
     if (!removed) return 'No removable equipment here.';
     this.recalcNetwork();
-    return 'Equipment removed from the active register.';
+    return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
   }
 
   setContent(x:number, y:number, content:ContentKind):string {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     screen.content = content;
-    return 'Set content to ' + content + ' at ('+x+','+y+').';
+    return 'Set playlist to ' + contentOptions[content] + ' at tile '+(x+1)+','+(y+1)+'.';
   }
 
   hire():string {

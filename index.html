@@ -189,6 +189,7 @@
 
 
 
+const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
 
 
 
@@ -566,28 +567,34 @@ class Simulation {
       + (screen.connected ? 'Online.' : 'Awaiting a cable connection.') + ' Cost £'+total.toFixed(2)+'.';
   }
 
-  lay(x       , y       , kind          )        {
+  cablePlacementIssue(x       ,y       ,kind          )             {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
     const tile = this.grid[y][x];
     if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
-    const k = this.key(x,y);
-    if (this.cables.has(k)) return 'Cable already at ('+x+','+y+').';
+    if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
-    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Extend the cable run from the comms cabinet.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    return null;
+  }
+
+  lay(x       , y       , kind          )        {
+    const issue = this.cablePlacementIssue(x,y,kind);
+    if (issue) return issue;
+    const cost = CABLE_OPTIONS[kind].cost;
     this.cash -= cost;
     this.addLedger('Lay ' + CABLE_OPTIONS[kind].name, -cost);
-    this.cables.set(k, kind);
+    this.cables.set(this.key(x,y), kind);
     this.recalcNetwork();
-    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
@@ -596,7 +603,7 @@ class Simulation {
     screen.fault = '';
     screen.glare = false;
     this.recalcStats();
-    return 'Repaired screen at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   remove(x       , y       )        {
@@ -605,15 +612,15 @@ class Simulation {
     const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
     if (!removed) return 'No removable equipment here.';
     this.recalcNetwork();
-    return 'Equipment removed from the active register.';
+    return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
   }
 
   setContent(x       , y       , content            )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     screen.content = content;
-    return 'Set content to ' + content + ' at ('+x+','+y+').';
+    return 'Set playlist to ' + contentOptions[content] + ' at tile '+(x+1)+','+(y+1)+'.';
   }
 
   hire()        {
@@ -804,19 +811,28 @@ class VenueRenderer {
           drawCable(sim            , x        , y        , style           ) {
     const c = this.ctx;
     const [cx, cy] = this.iso(x, y);
-    c.strokeStyle = style === 'tape' ? '#d8aa3e' : '#72d4b6';
-    c.lineWidth = style === 'tape' ? 3 : 2;
+    const colour = style === 'tape' ? '#ffd46a' : '#92f8d7';
     c.beginPath();
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
-      if (!sim.cables.has(nx + ',' + ny) && !(sim.cabinet.x === nx && sim.cabinet.y === ny)
-          && !sim.screens.some(screen => screen.x === nx && screen.y === ny)) continue;
-      const [ex,ey] = this.iso(x + dx/2, y + dy/2);
+      const cable = sim.cables.has(nx + ',' + ny);
+      const terminal = (sim.cabinet.x === nx && sim.cabinet.y === ny) ||
+        sim.screens.some(screen => screen.x === nx && screen.y === ny);
+      if (!cable && !terminal) continue;
+      const portion = terminal ? 1 : .5;
+      const [ex,ey] = this.iso(x + dx*portion, y + dy*portion);
       c.moveTo(cx,cy);
       c.lineTo(ex,ey);
     }
+    c.strokeStyle = '#173129';
+    c.lineWidth = 8;
     c.stroke();
-    c.fillStyle = c.strokeStyle;
+    c.strokeStyle = colour;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = '#173129';
+    c.fillRect(cx - 5, cy - 4, 10, 8);
+    c.fillStyle = colour;
     c.fillRect(cx - 3, cy - 2, 6, 4);
   }
 

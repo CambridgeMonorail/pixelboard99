@@ -16,6 +16,7 @@
 .side{display:grid;gap:9px}.console{background:#172924;color:#aef0d6;margin:6px;padding:8px 9px;font:12px/1.5 ui-monospace,monospace;border:2px inset #9caa94}.console dl{display:grid;grid-template-columns:1fr auto;gap:4px 9px;margin:0}.console dd{margin:0;text-align:right;color:#fff1bd}.objective,.pane{padding:9px 10px;font-size:12px;line-height:1.45}.objective strong{display:block;margin-bottom:3px}.progress{display:block;width:100%;height:10px;margin-top:7px;accent-color:#5a8f68}.pane p{margin:0 0 6px}.pane .btn{min-height:29px}.row{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.row select{flex:1}.notes{margin:0;padding:8px 10px 8px 25px;font-size:12px;line-height:1.4;max-height:150px;overflow:auto}.notes li+li{margin-top:5px}.foot{padding:9px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#39473c;font-size:11px}
 dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b #fff8e1;padding:0;width:min(510px,calc(100% - 30px));color:var(--ink);box-shadow:6px 7px #1c302a}dialog::backdrop{background:#0e251ccc}.dialog-body{padding:12px}.dialog-body p{margin:0 0 10px}.ledger-list{max-height:300px;overflow:auto}.ledger-list table{width:100%;border-collapse:collapse;font-size:12px}.ledger-list td{padding:5px;border-bottom:1px solid #b3baaa}.ledger-list td:last-child{text-align:right}
 @media(max-width:800px){.desktop{padding:8px}.workspace{padding:8px}.columns{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .window:last-child{grid-column:1/-1}.mast{align-items:start;flex-direction:column}.clock-control{flex-wrap:wrap}}@media(max-width:440px){.side{grid-template-columns:1fr}.tools{gap:4px}.tool{min-width:unset}}
+#placement-preview{margin:0;padding:4px 9px;background:#d7dcc6;color:#243931}#placement-preview[data-blocked=true]{background:#eed4a7}
 </style>
 </head>
 <body>
@@ -35,7 +36,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
 </nav>
 <div class="columns">
-<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Trunking</span><span><i style="--chip:#83dec0"></i>Conduit / Online</span><span><i style="--chip:#a76047"></i>Fault</span><span id="coordinate">Tile —</span></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p></section>
+<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="placement-preview" class="notice" hidden></p><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Gaffer tape</span><span><i style="--chip:#83dec0"></i>Under-floor conduit</span><span><i style="--chip:#a76047"></i>Fault</span><span id="cable-count">Cable tiles 0</span><span id="coordinate">Tile —</span></div></section>
 <aside class="side" aria-label="Operations">
 <section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt>Available funds</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong>Contract terms</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
 <section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
@@ -47,12 +48,13 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 </main></div>
 <dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
 <dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
-<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="" download="signage-tycoon-99.html">Download a standalone copy</a></p></div></dialog>
+<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
 <script>
 
 
 
 
+const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
 
 
 
@@ -430,28 +432,34 @@ class Simulation {
       + (screen.connected ? 'Online.' : 'Awaiting a cable connection.') + ' Cost £'+total.toFixed(2)+'.';
   }
 
-  lay(x       , y       , kind          )        {
+  cablePlacementIssue(x       ,y       ,kind          )             {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
     const tile = this.grid[y][x];
     if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
-    const k = this.key(x,y);
-    if (this.cables.has(k)) return 'Cable already at ('+x+','+y+').';
+    if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
-    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Extend the cable run from the comms cabinet.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    return null;
+  }
+
+  lay(x       , y       , kind          )        {
+    const issue = this.cablePlacementIssue(x,y,kind);
+    if (issue) return issue;
+    const cost = CABLE_OPTIONS[kind].cost;
     this.cash -= cost;
     this.addLedger('Lay ' + CABLE_OPTIONS[kind].name, -cost);
-    this.cables.set(k, kind);
+    this.cables.set(this.key(x,y), kind);
     this.recalcNetwork();
-    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
     if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
@@ -460,7 +468,7 @@ class Simulation {
     screen.fault = '';
     screen.glare = false;
     this.recalcStats();
-    return 'Repaired screen at ('+x+','+y+'). Cost £'+cost.toFixed(2)+'.';
+    return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
   remove(x       , y       )        {
@@ -469,15 +477,15 @@ class Simulation {
     const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
     if (!removed) return 'No removable equipment here.';
     this.recalcNetwork();
-    return 'Equipment removed from the active register.';
+    return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
   }
 
   setContent(x       , y       , content            )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at ('+x+','+y+').';
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     screen.content = content;
-    return 'Set content to ' + content + ' at ('+x+','+y+').';
+    return 'Set playlist to ' + contentOptions[content] + ' at tile '+(x+1)+','+(y+1)+'.';
   }
 
   hire()        {
@@ -668,19 +676,28 @@ class VenueRenderer {
           drawCable(sim            , x        , y        , style           ) {
     const c = this.ctx;
     const [cx, cy] = this.iso(x, y);
-    c.strokeStyle = style === 'tape' ? '#d8aa3e' : '#72d4b6';
-    c.lineWidth = style === 'tape' ? 3 : 2;
+    const colour = style === 'tape' ? '#ffd46a' : '#92f8d7';
     c.beginPath();
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
-      if (!sim.cables.has(nx + ',' + ny) && !(sim.cabinet.x === nx && sim.cabinet.y === ny)
-          && !sim.screens.some(screen => screen.x === nx && screen.y === ny)) continue;
-      const [ex,ey] = this.iso(x + dx/2, y + dy/2);
+      const cable = sim.cables.has(nx + ',' + ny);
+      const terminal = (sim.cabinet.x === nx && sim.cabinet.y === ny) ||
+        sim.screens.some(screen => screen.x === nx && screen.y === ny);
+      if (!cable && !terminal) continue;
+      const portion = terminal ? 1 : .5;
+      const [ex,ey] = this.iso(x + dx*portion, y + dy*portion);
       c.moveTo(cx,cy);
       c.lineTo(ex,ey);
     }
+    c.strokeStyle = '#173129';
+    c.lineWidth = 8;
     c.stroke();
-    c.fillStyle = c.strokeStyle;
+    c.strokeStyle = colour;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = '#173129';
+    c.fillRect(cx - 5, cy - 4, 10, 8);
+    c.fillStyle = colour;
     c.fillRect(cx - 3, cy - 2, 6, 4);
   }
 
@@ -908,7 +925,6 @@ const helpDialog = uiElement                   ('help-dialog');
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const tools         = ['inspect', 'screen', 'cable', 'repair', 'remove'];
-const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
 const contractBriefings                         = {
     romsey: 'A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.',
     kings: 'The concourse clock has been authorised to show two times. One is for passengers. The other is for the clock contractor.',
@@ -983,6 +999,7 @@ function selectTile(point       , act         ) {
     const { x, y } = point;
     if (act && game.outcome === 'playing' && tool !== 'inspect') {
         const balance = game.cash;
+        const equipment = game.cables.size + game.screens.length;
         const actions                                                 = {
             screen: () => game.build(x, y, displayPicker.value               , playerPicker.value              ),
             cable: () => game.lay(x, y, cablePicker.value             ),
@@ -990,8 +1007,9 @@ function selectTile(point       , act         ) {
             remove: () => game.remove(x, y)
         };
         const message = actions[tool]();
-        tone(balance !== game.cash ? 390 : 260);
-        report(message);
+        const changed = balance !== game.cash || equipment !== game.cables.size + game.screens.length;
+        tone(changed ? 390 : 260);
+        report(message,!changed && message !== 'No repair needed.');
     }
     render();
 }
@@ -1054,6 +1072,18 @@ function render() {
     textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
     uiElement                     ('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
+    textAt('cable-count','Cable tiles ' + game.cables.size);
+    const preview = uiElement('placement-preview');
+    preview.hidden = tool !== 'cable';
+    if (tool === 'cable') {
+        const kind = cablePicker.value             ;
+        const issue = at && game.cablePlacementIssue(at.x,at.y,kind);
+        preview.dataset.blocked = String(Boolean(issue));
+        const coordinates = at ? 'Tile ' + (at.x+1) + ',' + (at.y+1) + ' · ' : '';
+        textAt('placement-preview',coordinates + (issue ?? (at ?
+            'Ready to lay ' + CABLE_OPTIONS[kind].name + ' · ' + gbp.format(CABLE_OPTIONS[kind].cost) :
+            'Point to a tile beside the cabinet to check it.')));
+    }
     textAt('coordinate', at ? 'Tile ' + (at.x + 1) + ',' + (at.y + 1) : 'Tile —');
     const incidents = uiElement('incidents');
     const latestEvents = game.events.slice(0, 5);
@@ -1126,6 +1156,7 @@ document.addEventListener('keydown', event => {
     if (next) changeTool(next);
 });
 uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
+cablePicker.addEventListener('change',render);
 uiElement('restart').addEventListener('click', restart);
 uiElement('help').addEventListener('click', () => helpDialog.showModal());
 uiElement('sound').addEventListener('click', () => {

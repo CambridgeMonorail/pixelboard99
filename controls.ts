@@ -20,7 +20,6 @@ const helpDialog = uiElement<HTMLDialogElement>('help-dialog');
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const tools: Tool[] = ['inspect', 'screen', 'cable', 'repair', 'remove'];
-const contentOptions: Record<ContentKind, string> = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
 const contractBriefings: Record<string, string> = {
     romsey: 'A bench has been installed for customers awaiting removal of the previous bench. The Authority requires the public to understand the distinction.',
     kings: 'The concourse clock has been authorised to show two times. One is for passengers. The other is for the clock contractor.',
@@ -95,6 +94,7 @@ function selectTile(point: Point, act: boolean) {
     const { x, y } = point;
     if (act && game.outcome === 'playing' && tool !== 'inspect') {
         const balance = game.cash;
+        const equipment = game.cables.size + game.screens.length;
         const actions: Record<Exclude<Tool, 'inspect'>, () => string> = {
             screen: () => game.build(x, y, displayPicker.value as DisplayKind, playerPicker.value as PlayerKind),
             cable: () => game.lay(x, y, cablePicker.value as CableKind),
@@ -102,8 +102,9 @@ function selectTile(point: Point, act: boolean) {
             remove: () => game.remove(x, y)
         };
         const message = actions[tool]();
-        tone(balance !== game.cash ? 390 : 260);
-        report(message);
+        const changed = balance !== game.cash || equipment !== game.cables.size + game.screens.length;
+        tone(changed ? 390 : 260);
+        report(message,!changed && message !== 'No repair needed.');
     }
     render();
 }
@@ -166,6 +167,18 @@ function render() {
     textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
     uiElement<HTMLProgressElement>('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
+    textAt('cable-count','Cable tiles ' + game.cables.size);
+    const preview = uiElement('placement-preview');
+    preview.hidden = tool !== 'cable';
+    if (tool === 'cable') {
+        const kind = cablePicker.value as CableKind;
+        const issue = at && game.cablePlacementIssue(at.x,at.y,kind);
+        preview.dataset.blocked = String(Boolean(issue));
+        const coordinates = at ? 'Tile ' + (at.x+1) + ',' + (at.y+1) + ' · ' : '';
+        textAt('placement-preview',coordinates + (issue ?? (at ?
+            'Ready to lay ' + CABLE_OPTIONS[kind].name + ' · ' + gbp.format(CABLE_OPTIONS[kind].cost) :
+            'Point to a tile beside the cabinet to check it.')));
+    }
     textAt('coordinate', at ? 'Tile ' + (at.x + 1) + ',' + (at.y + 1) : 'Tile —');
     const incidents = uiElement('incidents');
     const latestEvents = game.events.slice(0, 5);
@@ -238,6 +251,7 @@ document.addEventListener('keydown', event => {
     if (next) changeTool(next);
 });
 uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
+cablePicker.addEventListener('change',render);
 uiElement('restart').addEventListener('click', restart);
 uiElement('help').addEventListener('click', () => helpDialog.showModal());
 uiElement('sound').addEventListener('click', () => {

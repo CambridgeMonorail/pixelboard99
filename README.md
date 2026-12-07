@@ -82,7 +82,11 @@ remaining distinction. A shorter or failed replay leaves an existing pass intact
 *A Bench Too Far* is the current introductory contract. The experimental
 sandbox estates let you build the network yourself. Lay cable, place screens,
 hire engineers and balance awareness, revenue and uptime across a
-twelve-month simulation.
+twelve-month simulation. Start beside the green comms cabinet. Hover over a tile
+or use the arrow keys to preview cable placement and its cost. Laid gaffer tape
+shows in gold and under-floor conduit in mint. The map confirms the tile and
+cost and updates the cable count. Removing part of a run can take downstream
+screens offline.
 
 **[Explore the sandbox estates](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html)**
 
