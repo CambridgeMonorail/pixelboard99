@@ -1,0 +1,5 @@
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,#25466d);color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}
+.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}
+.btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
+.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+.primary{background:#efd182;font-weight:bold}

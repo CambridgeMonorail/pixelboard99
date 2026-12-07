@@ -37,3 +37,51 @@ test('ignoring the earlier entrance arrivals puts them on the old platform', () 
   assert.equal(station.directed,0);
   assert.equal(station.refunded,20);
 });
+
+test('first departure choices change which remedies are available for the second', () => {
+  const outcomes = [];
+  for (const strategy of ['wait','interrupt','junction']) {
+    const station = new StationContract();
+    station.publish('entrance');
+    if (strategy === 'interrupt') station.publish('concourse');
+    if (strategy === 'junction') station.hireJunction();
+    while (!station.closed) {
+      if (station.elapsed === 12 && strategy === 'wait') station.publish('concourse');
+      station.tick();
+    }
+    const carriedCash = station.cash;
+    assert(station.nextDeparture());
+    assert.equal(station.cash,carriedCash);
+    assert.equal(station.boards.entrance,2);
+    station.publish('entrance');
+    if (strategy === 'wait') assert(station.publish('concourse'));
+    if (strategy === 'interrupt') {
+      assert.equal(station.publish('concourse'),false);
+      assert(station.hireJunction());
+    }
+    if (strategy === 'junction') {
+      assert.equal(station.junction.platform,2);
+      assert(station.updateJunction());
+    }
+    while (!station.closed) station.tick();
+    assert(station.final);
+    outcomes.push([station.outcomes[0].directed,station.directed,station.cash]);
+  }
+  assert.deepEqual(outcomes,[[9,12,15],[12,11,10],[12,12,30]]);
+});
+
+test('an uncorrected junction sends people to the previous platform even after a board update', () => {
+  const station = new StationContract();
+  station.hireJunction();
+  while (!station.closed) station.tick();
+  station.nextDeparture();
+  station.publish('entrance');
+  while (station.elapsed < 4) station.tick();
+  assert.equal(station.missed,2);
+  assert(station.switchOffJunction());
+  assert(!station.junctionOn);
+  assert(station.updateJunction());
+  station.tick();
+  station.tick();
+  assert.equal(station.directed,1);
+});

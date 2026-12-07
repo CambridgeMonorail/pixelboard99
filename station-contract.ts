@@ -1,50 +1,84 @@
 type StationBoard = 'entrance' | 'concourse';
+type Platform = 1|2;
+type Departure = {
+  train:string; platform:Platform; advertSeconds:number; refund:number;
+  arrivals:readonly [number, StationBoard][];
+};
 const STATION_DURATION = 28;
-const STATION_AD_END = 12;
-const STATION_REFUND = 20;
 const JUNCTION_COST = 30;
 const JUNCTION_SETUP = 4;
 const STATION_TARGET = 9;
-const STATION_ARRIVALS: readonly [number, StationBoard][] = [
-  [2,'entrance'], [4,'entrance'], [6,'concourse'], [8,'concourse'],
-  [10,'concourse'], [13,'entrance'], [14,'concourse'], [16,'entrance'],
-  [18,'concourse'], [20,'entrance'], [23,'concourse'], [25,'entrance']
+const DEPARTURES:readonly Departure[] = [
+  {train:'14:20',platform:2,advertSeconds:12,refund:20,arrivals:[
+    [2,'entrance'],[4,'entrance'],[6,'concourse'],[8,'concourse'],
+    [10,'concourse'],[13,'entrance'],[14,'concourse'],[16,'entrance'],
+    [18,'concourse'],[20,'entrance'],[23,'concourse'],[25,'entrance']
+  ]},
+  {train:'14:28',platform:1,advertSeconds:12,refund:45,arrivals:[
+    [2,'concourse'],[4,'concourse'],[6,'concourse'],[8,'concourse'],
+    [10,'entrance'],[13,'concourse'],[14,'entrance'],[16,'concourse'],
+    [18,'entrance'],[20,'concourse'],[23,'entrance'],[25,'concourse']
+  ]}
 ];
 
 class StationContract {
+  round = 0;
   elapsed = 0;
   cash = 60;
   directed = 0;
   missed = 0;
   refunded = 0;
-  entranceUpdated = false;
-  concourseUpdated = false;
-  junctionReadyAt: number | null = null;
-  last: {board:StationBoard; platform:1|2}|null = null;
+  outcomes: {directed:number; missed:number; refunded:number}[] = [];
+  boards: Record<StationBoard,Platform> = {entrance:1,concourse:1};
+  advertInterrupted = false;
+  junction: {platform:Platform; readyAt:number; on:boolean}|null = null;
+  last: {board:StationBoard; platform:Platform}|null = null;
 
+  get departure() { return DEPARTURES[this.round]; }
   get closed() { return this.elapsed >= STATION_DURATION; }
-  get advertOn() { return !this.concourseUpdated && this.elapsed < STATION_AD_END; }
-  get junctionOn() { return this.junctionReadyAt !== null && this.elapsed >= this.junctionReadyAt; }
+  get final() { return this.closed && this.round === DEPARTURES.length-1; }
+  get advertOn() { return !this.advertInterrupted && this.elapsed < this.departure.advertSeconds; }
+  get junctionOn() { return !!this.junction?.on && this.elapsed >= this.junction.readyAt; }
 
   publish(board: StationBoard): boolean {
-    if (this.closed || (board === 'entrance' ? this.entranceUpdated : this.concourseUpdated)) return false;
-    if (board === 'entrance') {
-      this.entranceUpdated = true;
-    } else {
-      if (this.advertOn) {
-        if (this.cash < STATION_REFUND) return false;
-        this.refunded = STATION_REFUND;
-        this.cash -= STATION_REFUND;
-      }
-      this.concourseUpdated = true;
+    if (this.closed || (this.boards[board] === this.departure.platform && (board === 'entrance' || !this.advertOn))) return false;
+    if (board === 'concourse' && this.advertOn) {
+      if (this.cash < this.departure.refund) return false;
+      this.refunded += this.departure.refund;
+      this.cash -= this.departure.refund;
+      this.advertInterrupted = true;
     }
+    this.boards[board] = this.departure.platform;
     return true;
   }
 
   hireJunction(): boolean {
-    if (this.closed || this.junctionReadyAt !== null || this.cash < JUNCTION_COST) return false;
+    if (this.closed || this.junction || this.cash < JUNCTION_COST) return false;
     this.cash -= JUNCTION_COST;
-    this.junctionReadyAt = this.elapsed + JUNCTION_SETUP;
+    this.junction = {platform:this.departure.platform,readyAt:this.elapsed+JUNCTION_SETUP,on:true};
+    return true;
+  }
+
+  updateJunction(): boolean {
+    if (this.closed || !this.junction) return false;
+    this.junction.platform = this.departure.platform;
+    this.junction.on = true;
+    return true;
+  }
+
+  switchOffJunction(): boolean {
+    if (this.closed || !this.junction?.on) return false;
+    this.junction.on = false;
+    return true;
+  }
+
+  nextDeparture(): boolean {
+    if (!this.closed || this.final) return false;
+    this.round++;
+    this.elapsed = this.directed = this.missed = 0;
+    this.last = null;
+    this.advertInterrupted = false;
+    if (this.junction) this.junction.readyAt = 0;
     return true;
   }
 
@@ -52,13 +86,17 @@ class StationContract {
     if (this.closed) return;
     this.elapsed++;
     this.last = null;
-    const arrival = STATION_ARRIVALS.find(([second]) => second === this.elapsed);
-    if (!arrival) return;
-    const [,board] = arrival;
-    const corrected = board === 'entrance' ? this.entranceUpdated : this.concourseUpdated;
-    const platform = corrected || this.junctionOn ? 2 : 1;
-    this.last = {board,platform};
-    if (platform === 2) this.directed++;
-    else this.missed++;
+    const arrival = this.departure.arrivals.find(([second]) => second === this.elapsed);
+    if (arrival) {
+      const [,board] = arrival;
+      const initial = board === 'concourse' && this.advertOn ? (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
+      // The junction is the last decision point for both routes.
+      const platform = this.junctionOn && this.junction ? this.junction.platform : initial;
+      this.last = {board,platform};
+      if (platform === this.departure.platform) this.directed++;
+      else this.missed++;
+    }
+    if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,
+      refunded:this.advertInterrupted ? this.departure.refund : 0});
   }
 }

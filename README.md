@@ -68,7 +68,9 @@ fast-forward.
 **[Platform Indifference](https://cambridgemonorail.github.io/signage-tycoon-99/platform-indifference.html)** is a short second contract at Middle Wittering Central. The 14:20 moves to
 Platform 2 while Half a Kitchen has paid for the concourse board. Update
 the entrance, decide what to do about the advert, and see who catches the
-train. Both contracts are listed in the title screen’s **Contract Register**.
+train. The 14:28 then moves back to Platform 1. Your remaining cash, both
+boards and any hired junction display carry over. Get at least nine passengers
+onto each train. Both contracts are in the title screen’s **Contract Register**.
 
 *A Bench Too Far* is the current introductory contract. The experimental
 sandbox estates let you build the network yourself. Lay cable, place screens,
@@ -87,6 +89,10 @@ This is a playable prototype from the fictional studio **Questionable
 Software**. It uses TypeScript, HTML and Canvas. Simulation runs locally in
 the browser with no external runtime dependencies. Open `index.html` for
 offline play or `estate.html` for the sandbox.
+
+Romsey and the station share the isometric renderer and contract interface
+styles. The station departure schedule and prices live in
+`station-contract.ts`, separate from drawing and browser controls.
 
 Build and test with Node.js 24 or newer:
 
