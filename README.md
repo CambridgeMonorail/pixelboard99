@@ -32,3 +32,12 @@ Run `node --test bench-contract.test.mjs` for the notice rules, preview and cont
 The playlist panel includes a comparison preview. Run the advert and
 then the directions with the same three shoppers. The preview does not change
 contract totals, money or time.
+
+### Naming and setting
+
+Questionable Software is the fictional developer. National Display Provision
+Ltd. is the fictional employer. Use original names and designs for new
+in-world companies, hardware, software, locations and characters. Check
+proposed names for existing commercial use before adopting them. Keep the
+setting recognisably British and grounded in 1999, with dry humour that
+comes from the decisions and their consequences.
