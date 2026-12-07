@@ -13,13 +13,13 @@ like written assurance that everything will still work in January.
 
 Free in your browser. No installation or account required.
 
-![The Romsey estate map beside an open bakery job with options to refund the advert or install a dedicated queue display](docs/romsey-shift.jpg)
+![The Lower Grumbling estate map beside an open bakery job with options to refund the advert or install a dedicated queue display](docs/lower-grumbling-shift.jpg)
 
 *The bakery needs its fire exit back. Half a Kitchen has paid for the screen.*
 
 ## Your first shift
 
-**A Bench Too Far**, Romsey Retail Park · about five minutes
+**A Bench Too Far**, Lower Grumbling Retail Park · about five minutes
 
 Jean has come to collect a parcel. Staff bring parcels to the new waiting
 seat, but the entrance screen still sends her to the old one. Change the
@@ -90,7 +90,7 @@ Software**. It uses TypeScript, HTML and Canvas. Simulation runs locally in
 the browser with no external runtime dependencies. Open `index.html` for
 offline play or `estate.html` for the sandbox.
 
-Romsey and the station share the isometric renderer and contract interface
+Lower Grumbling and the station share the isometric renderer and contract interface
 styles. The station departure schedule and prices live in
 `station-contract.ts`, separate from drawing and browser controls.
 

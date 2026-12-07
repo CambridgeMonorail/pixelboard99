@@ -22,7 +22,7 @@ const CABLE_OPTIONS: Record<CableKind, {name:string;cost:number}> = {
   conduit: { name: 'Under-floor conduit', cost: 60 }
 };
 const SCENARIO_OPTIONS: Record<string, string> = {
-  romsey: 'Romsey Retail Park',
+  romsey: 'Lower Grumbling Retail Park',
   kings: 'King’s Cross Concourse',
   legacy: 'The Legacy Estate'
 };
