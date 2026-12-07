@@ -26,6 +26,9 @@ seat, but the entrance screen still sends her to the old one. Change the
 message and watch her walk to the right place. The shift clock stays paused
 while you learn.
 
+Choose **New game** to start the contract or **Sandbox mode** to build your
+own installation.
+
 Then run the Half a Kitchen advert and the directions past the same three
 shoppers. See who stops, how long they watch and who misses the sign. Once
 you’ve tested the programme, press **▶** to start the shift.
