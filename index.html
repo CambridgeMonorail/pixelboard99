@@ -73,6 +73,8 @@
 #bakery-sites label{display:block;margin:4px 0}
 #live-queue[data-busy=true]{background:#f2d283;color:#21372e;padding:0 4px;font-weight:bold}
 #register-heading{font-size:17px;margin:20px 0 0}#contract-register .contract-card{margin-top:8px}.station-icon{display:grid;place-items:center;height:64px;color:#fff4d2;font:bold 17px monospace}
+.contract-play{display:inline-flex;align-items:center;min-height:34px;margin-top:4px;font:inherit;font-weight:bold;line-height:1.2;text-decoration:none;cursor:pointer}
+.contract-play:focus-visible{outline:2px solid #1c345e;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -92,11 +94,11 @@
 <section id="contract-register" aria-labelledby="register-heading"><h2 id="register-heading">Contract Register</h2>
 <article class="contract-card" id="first-contract">
 <div class="contract-art" role="img" aria-label="Jean between the old bench and the new waiting seat"><span class="contract-bench"></span><span class="contract-bench"></span><span class="art-person"></span></div>
-<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p><button type="button" class="btn" id="play-bench">Play A Bench Too Far</button></div>
+<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p><button type="button" class="btn contract-play" id="play-bench">Play A Bench Too Far</button></div>
 </article>
 <article class="contract-card">
 <div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
-<div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>The train has moved. The advert is running beautifully.</p><a href="./platform-indifference.html">Play Platform Indifference</a></div>
+<div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>The train has moved. The advert is running beautifully.</p><a class="btn contract-play" href="./platform-indifference.html">Play Platform Indifference</a></div>
 </article></section>
 </div></section>
 <div id="game-screen" hidden>

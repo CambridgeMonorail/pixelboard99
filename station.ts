@@ -100,6 +100,12 @@ function showStation() {
   stationElement('update-junction').hidden = !junction || station.closed;
   stationElement<HTMLButtonElement>('update-junction').disabled = !!junction?.on && junction.platform === departure.platform;
   stationElement('off-junction').hidden = !junction?.on || station.closed;
+  stationText('pin-entrance-content','PLAT ' + station.boards.entrance);
+  stationText('pin-concourse-content',station.advertOn ? 'ADVERT' : 'PLAT ' + station.boards.concourse);
+  stationElement('pin-concourse').dataset.state = station.advertOn ? 'advert' : 'directions';
+  stationText('pin-junction-content',station.junctionOn ? 'PLAT ' + junction?.platform :
+    !junction ? 'SITE' : junction.on ? 'SETUP' : 'OFF');
+  stationElement('pin-junction').dataset.state = junction ? 'display' : 'empty';
   for (const device of stationDevices) {
     stationElement('pin-' + device).setAttribute('aria-pressed',String(selectedDevice === device));
     stationElement('update-' + device).classList.toggle('selected-device',selectedDevice === device);
