@@ -1,12 +1,12 @@
-# PixelBoard 99
+# Signage Tycoon ’99
 
 A playable, in-memory prototype of a late-1990s British digital-signage
 management game. Commission screens, run cables, manage playlists, and
 keep the estate operating while the Authority records public attention.
 
-**[Play PixelBoard 99](https://cambridgemonorail.github.io/pixelboard99/)**
+**[Play Signage Tycoon ’99](https://cambridgemonorail.github.io/pixelboard99/)**
 
-**The Replacement Bench** is a five-minute Romsey shift. Programme the
+**A Bench Too Far** is a five-minute Romsey shift. Programme the
 entrance display, preview a full 15-second cycle, and keep the Authority's
 order-collection seating and advertising counts within contract terms. Follow the opening ticket to redirect the first customer before starting the clock. Share airtime on one
 display or add a second beside the benches. Fast forward runs the shift at

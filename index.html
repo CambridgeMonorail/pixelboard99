@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixelBoard 99 · Romsey Bench Contract</title>
+<title>Signage Tycoon ’99 · A Bench Too Far</title>
 <style>
 :root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
@@ -12,15 +12,21 @@
 .map-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:0;padding:8px 10px;list-style:none;background:#233b30;color:#fff7df;font-size:13px}
 .map-key b{display:inline-block;min-width:1.4em;text-align:center;background:#fff1bf;color:#233b30;margin-right:4px}
 #bakery-actions{padding-left:0}#bakery-heading{margin:0}
+.contract-title{margin:6px 0 0;font-size:18px;color:#344c40}
+.preview-card{margin:8px 0;padding:12px;text-align:center;background:#19392f;color:#f8efc9}
+.preview-card strong,.preview-card span{display:block}
+.preview-card[data-notice=paid]{background:#202261;color:#fff1bf;border:4px ridge #ffbe74}
+.preview-card[data-notice=paid] strong{font:900 clamp(24px,4vw,36px)/1.1 Impact,'Arial Black',sans-serif;letter-spacing:.05em}
+.preview-card[data-notice=paid] span{margin-top:5px}
 </style>
 </head>
 <body>
 <main class="app">
-<div class="bar"><span>PIXELBOARD SYSTEMS LTD.</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
+<div class="bar"><span>PIXELBOARD INTERACTIVE</span><small>ROMSEY RETAIL PARK / DISPLAY OPERATIONS</small></div>
 <div class="content">
-<header class="heading"><div><h1>The Replacement Bench</h1><p>People collecting a shop order need somewhere to wait. Your job is to use the entrance screen to send them to the new collection seat. The old seat is still there. Its removal has been approved in principle.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
+<header class="heading"><div><h1>Signage Tycoon ’99</h1><h2 class="contract-title">A Bench Too Far</h2><p>Send the next collection customer to the new waiting seat.</p></div><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></header>
 <section class="panel" id="opening"><div class="bar">Opening ticket · RP-01 <small>Mrs Pritchard · The Authority</small></div><div class="body">
-<p id="tutorial-instruction" role="status">A shopper followed the sign to the old seat. Where should the next customer wait?</p>
+<p id="tutorial-instruction" role="status">Entrance screen A still sends customers to old seat B. Which seat should it show?</p>
 <p class="now" id="ticket-sign">ON AIR · Order collection → old seat</p>
 <div class="controls"><button class="btn" id="ticket-old">Old seat</button><button class="btn primary" id="ticket-new">New collection seat</button><button class="btn primary" id="tutorial-action" hidden>Send the next customer</button><button class="btn" id="tutorial-skip">Skip induction</button></div>
 </div></section><div class="columns induction" id="game-columns" style="margin-top:10px">
@@ -34,7 +40,7 @@
 <div class="right" id="operations" hidden>
 <section class="panel"><div class="bar">Entrance programme</div><div class="body"><p class="brief">Three slots, five seconds each. The entrance display is already installed.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
-<p id="preview-air" class="now" hidden></p><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
+<p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
 <p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
@@ -62,7 +68,7 @@
 <footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
 </div>
 </main>
-<dialog id="report"><div class="bar">PixelBoard Systems Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
+<dialog id="report"><div class="bar">PixelBoard Systems Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
 <script>
 
 
@@ -1198,7 +1204,7 @@ function reset() {
   reportDialog.close();
   cancelPreview();
   element('preview-people').replaceChildren();
-  element('preview-air').hidden = true;
+  element('preview-air').hidden = element('preview-card').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('bakery-result','');
@@ -1363,7 +1369,7 @@ function render() {
   element('tutorial-skip').hidden = tutorial === 'walking';
   put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'A shopper followed the sign to the old seat. Where should the next customer wait?'
+    ? 'Entrance screen A still sends customers to old seat B. Which seat should it show?'
     : tutorial === 'ready' ? 'New direction on air. Send one customer to check it.'
     : tutorial === 'walking' ? 'The customer has read the sign and is walking to the new seat.'
     : 'Customer seated correctly. Removal of the former seat is progressing through the usual channels. Half a Kitchen has also paid to use this display.');
@@ -1468,6 +1474,12 @@ function runPreview(notice                      ) {
   const air = element('preview-air');
   air.hidden = false;
   put('preview-air','ON TEST · ' + NOTICES[notice]);
+  const card = element('preview-card');
+  card.hidden = false;
+  card.dataset.notice = notice;
+  put('preview-headline',notice === 'paid' ? '50% OF A KITCHEN' : 'ORDER COLLECTION →');
+  put('preview-copy',notice === 'paid' ? '100% finance available. The other half is extra.' : 'Please wait at the new collection seat.');
+
   put('preview-summary','Observation underway. Shift paused.');
   let seconds = 0;
   function showPeople() {
@@ -1635,7 +1647,7 @@ startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
     element('preview-people').replaceChildren();
-    element('preview-air').hidden = true;
+    element('preview-air').hidden = element('preview-card').hidden = true;
     put('preview-summary','Preview ended when the shift started.');
   }
   running = true;

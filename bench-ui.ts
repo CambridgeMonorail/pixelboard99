@@ -68,7 +68,7 @@ function reset() {
   reportDialog.close();
   cancelPreview();
   element('preview-people').replaceChildren();
-  element('preview-air').hidden = true;
+  element('preview-air').hidden = element('preview-card').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('bakery-result','');
@@ -233,7 +233,7 @@ function render() {
   element('tutorial-skip').hidden = tutorial === 'walking';
   put('ticket-sign','ON AIR · ' + (contract.programme[0] === 'replacement' ? 'Order collection → new seat' : 'Order collection → old seat'));
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'A shopper followed the sign to the old seat. Where should the next customer wait?'
+    ? 'Entrance screen A still sends customers to old seat B. Which seat should it show?'
     : tutorial === 'ready' ? 'New direction on air. Send one customer to check it.'
     : tutorial === 'walking' ? 'The customer has read the sign and is walking to the new seat.'
     : 'Customer seated correctly. Removal of the former seat is progressing through the usual channels. Half a Kitchen has also paid to use this display.');
@@ -338,6 +338,12 @@ function runPreview(notice: 'paid'|'replacement') {
   const air = element('preview-air');
   air.hidden = false;
   put('preview-air','ON TEST · ' + NOTICES[notice]);
+  const card = element('preview-card');
+  card.hidden = false;
+  card.dataset.notice = notice;
+  put('preview-headline',notice === 'paid' ? '50% OF A KITCHEN' : 'ORDER COLLECTION →');
+  put('preview-copy',notice === 'paid' ? '100% finance available. The other half is extra.' : 'Please wait at the new collection seat.');
+
   put('preview-summary','Observation underway. Shift paused.');
   let seconds = 0;
   function showPeople() {
@@ -505,7 +511,7 @@ startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
     element('preview-people').replaceChildren();
-    element('preview-air').hidden = true;
+    element('preview-air').hidden = element('preview-card').hidden = true;
     put('preview-summary','Preview ended when the shift started.');
   }
   running = true;
