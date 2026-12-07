@@ -69,7 +69,9 @@ fast-forward.
 Platform 2 while Half a Kitchen has paid for the concourse board. Update
 the entrance, decide what to do about the advert, and see who catches the
 train. Use **A**, **B** or **J** on the map to inspect the boards or junction
-display. Watch passengers walk through the junction and queue beside the tracks. The 14:28 then moves back to Platform 1. Your remaining cash, both
+display. Watch passengers walk through the junction and queue beside the tracks. Call
+the wrong-platform queue across while there are at least four seconds left.
+Calling during the advert refunds its booking. The 14:28 then moves back to Platform 1. Your remaining cash, both
 boards and any hired junction display carry over. Get at least nine passengers
 onto each train. Both contracts are in the title screen’s **Contract Register**.
 

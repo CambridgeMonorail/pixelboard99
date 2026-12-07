@@ -86,3 +86,32 @@ test('an uncorrected junction sends people to the previous platform even after a
   while (station.elapsed < 9) station.tick();
   assert.equal(station.directed,1);
 });
+
+test('correcting a board leaves the old queue alone until an announcement recalls it', () => {
+  const station = new StationContract();
+  while (station.elapsed < 5) station.tick();
+  assert.equal(station.wrongQueue,1);
+  station.publish('entrance');
+  assert.equal(station.wrongQueue,1);
+  assert(station.recallQueue());
+  assert.equal(station.cash,40);
+  assert.equal(station.crossingCount,1);
+  assert.equal(station.directed,0);
+  assert.equal(station.recallQueue(),false);
+  while (station.elapsed < 9) station.tick();
+  assert.equal(station.rescued,1);
+  assert.equal(station.crossingCount,0);
+  assert.equal(station.wrongQueue,1);
+});
+
+test('a late announcement moves passengers but misses the departure', () => {
+  const station = new StationContract();
+  while (station.elapsed < 25) station.tick();
+  const missedBefore = station.missed;
+  assert(station.recallQueue());
+  assert.equal(station.cash,60);
+  while (!station.closed) station.tick();
+  assert.equal(station.rescued,0);
+  assert.equal(station.outcomes[0].crossing,missedBefore);
+  assert.equal(station.outcomes[0].missed,12);
+});

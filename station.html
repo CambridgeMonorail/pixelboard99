@@ -30,6 +30,9 @@ h2{font-size:19px}
 .btn:focus-visible,a:focus-visible{outline:2px solid #93680e;outline-offset:2px}
 #station-counts{background:#21372e;color:#f9e8b8;padding:7px 9px;margin:0;font:12px monospace}
 #station-clock{font:bold 18px monospace}
+.recall-box{margin-top:8px;padding:8px;border-left:4px solid #9e7041;background:#eee3c5}
+.recall-box p{margin-bottom:6px}
+#recall-detail:empty{display:none}
 #advice:empty{display:none}
 #station-event{margin:7px 0 0}
 [hidden]{display:none!important}
@@ -63,6 +66,11 @@ h2{font-size:19px}
 <h2 id="station-brief"></h2>
 <p id="station-instructions"></p><p id="advice"></p><p id="station-selection" role="status"></p>
 <div class="actions"><button class="btn" id="update-entrance">Update entrance · free</button><button class="btn" id="update-concourse">Update concourse · refund £20</button><button class="btn" id="hire-junction">Hire junction display · £30 · ready in 4 s</button><button class="btn" id="update-junction" hidden>Update junction · free</button><button class="btn" id="off-junction" hidden>Switch off junction</button></div>
+<section id="recall-box" class="recall-box" aria-labelledby="recall-heading" hidden>
+<h2 id="recall-heading">Recall the wrong-platform queue</h2>
+<p id="recall-detail"></p>
+<button class="btn primary" id="recall-queue">Call passengers across</button>
+</section>
 <div id="station-report" hidden>
 <h2 id="report-heading" tabindex="-1"></h2>
 <p id="station-report-text"></p>

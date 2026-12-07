@@ -70,8 +70,22 @@ function showStation() {
   stationText('update-concourse',station.advertOn ? 'Update concourse · refund £' + departure.refund : 'Update concourse · free');
   stationText('advice',station.advertOn && station.cash < departure.refund ?
     'The refund costs more than you have left. Wait for the advert to finish or redirect people at the junction.' : '');
+  const crossing = station.crossingCount;
+  const remaining = STATION_DURATION - station.elapsed;
   stationText('station-counts',station.directed + (station.closed ? ' caught the train · ' : ' at the correct platform · ') +
-    station.missed + (station.closed ? ' missed it · £' : ' at the wrong platform · £') + station.cash + ' left');
+    (station.closed ? station.missed + ' missed it' : station.wrongQueue + ' at the wrong platform' +
+      (crossing ? ' · ' + crossing + ' crossing' : '')) + ' · £' + station.cash + ' left');
+  stationElement('recall-box').hidden = station.closed || (!station.wrongQueue && !crossing);
+  const recallControl = stationElement<HTMLButtonElement>('recall-queue');
+  recallControl.hidden = !station.wrongQueue;
+  recallControl.disabled = station.closed || (station.advertOn && station.cash < departure.refund);
+  stationText('recall-queue',station.advertOn ? 'Call them across · refund £' + departure.refund :
+    'Call them across · free');
+  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. ' : '') +
+    (crossing ? crossing + ' following the announcement. ' : '') +
+    'Crossing takes ' + RECALL_SECONDS + ' s. ' + remaining + ' s until departure.' +
+    (remaining < RECALL_SECONDS ? ' Anyone called now will miss the train.' : '') +
+    (station.advertOn && recallControl.disabled ? ' There is not enough cash to interrupt the advert.' : ''));
 
   stationElement<HTMLButtonElement>('station-toggle').disabled = station.closed;
   stationElement<HTMLButtonElement>('update-entrance').disabled = station.closed || station.boards.entrance === departure.platform;
@@ -96,9 +110,14 @@ function showStation() {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
+    const rescued = station.outcomes.reduce((sum,result) => sum+result.rescued,0);
+    const stillCrossing = station.outcomes.reduce((sum,result) => sum+result.crossing,0);
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
-      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
-    stationText('station-distinction',station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
+      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.' +
+      (rescued ? ' ' + rescued + ' caught a train after being called across.' : '') +
+      (stillCrossing ? ' ' + stillCrossing + ' were still crossing when their train left.' : ''));
+    stationText('station-distinction',station.crossingCount ?
+      'The station confirms that the announcement was made in time to be heard.' : station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
       ? 'Joint commendation. Everyone caught a train and both adverts ran in full.' : station.missed
       ? 'The unserved platform reports an orderly queue for the absence of a train.' : 'The passengers have departed. The paperwork remains on site.');
   }
@@ -110,7 +129,12 @@ const stationActions = {
   'update-concourse': () => station.publish('concourse'),
   'hire-junction': () => station.hireJunction(),
   'update-junction': () => station.updateJunction(),
-  'off-junction': () => station.switchOffJunction()
+  'off-junction': () => station.switchOffJunction(),
+  'recall-queue': () => {
+    if (!station.recallQueue()) return false;
+    stationText('station-event','Passengers are crossing. The station asks them to proceed immediately and without undue haste.');
+    return true;
+  }
 };
 for (const [id,act] of Object.entries(stationActions)) {
   stationElement(id).addEventListener('click',() => { if (act()) showStation(); });

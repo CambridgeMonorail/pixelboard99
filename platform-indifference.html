@@ -35,6 +35,9 @@ h2{font-size:19px}
 .btn:focus-visible,a:focus-visible{outline:2px solid #93680e;outline-offset:2px}
 #station-counts{background:#21372e;color:#f9e8b8;padding:7px 9px;margin:0;font:12px monospace}
 #station-clock{font:bold 18px monospace}
+.recall-box{margin-top:8px;padding:8px;border-left:4px solid #9e7041;background:#eee3c5}
+.recall-box p{margin-bottom:6px}
+#recall-detail:empty{display:none}
 #advice:empty{display:none}
 #station-event{margin:7px 0 0}
 [hidden]{display:none!important}
@@ -68,6 +71,11 @@ h2{font-size:19px}
 <h2 id="station-brief"></h2>
 <p id="station-instructions"></p><p id="advice"></p><p id="station-selection" role="status"></p>
 <div class="actions"><button class="btn" id="update-entrance">Update entrance · free</button><button class="btn" id="update-concourse">Update concourse · refund £20</button><button class="btn" id="hire-junction">Hire junction display · £30 · ready in 4 s</button><button class="btn" id="update-junction" hidden>Update junction · free</button><button class="btn" id="off-junction" hidden>Switch off junction</button></div>
+<section id="recall-box" class="recall-box" aria-labelledby="recall-heading" hidden>
+<h2 id="recall-heading">Recall the wrong-platform queue</h2>
+<p id="recall-detail"></p>
+<button class="btn primary" id="recall-queue">Call passengers across</button>
+</section>
 <div id="station-report" hidden>
 <h2 id="report-heading" tabindex="-1"></h2>
 <p id="station-report-text"></p>
@@ -920,7 +928,9 @@ class VenueRenderer {
 
 
 
+
 const STATION_WALK_SECONDS = 3;
+const RECALL_SECONDS = 4;
 
 
 
@@ -949,7 +959,8 @@ class StationContract {
   directed = 0;
   missed = 0;
   refunded = 0;
-  outcomes                                                      = [];
+  rescued = 0;
+  outcomes                                                                                       = [];
   boards                                = {entrance:1,concourse:1};
   advertInterrupted = false;
   junction                                                       = null;
@@ -961,6 +972,19 @@ class StationContract {
   get final() { return this.closed && this.round === DEPARTURES.length-1; }
   get advertOn() { return !this.advertInterrupted && this.elapsed < this.departure.advertSeconds; }
   get junctionOn() { return !!this.junction?.on && this.elapsed >= this.junction.readyAt; }
+
+  get crossingCount() { return this.passengers.filter(passenger => passenger.crossing).length; }
+  get wrongQueue() { return this.missed - this.crossingCount; }
+
+  recallQueue()          {
+    if (this.closed || !this.wrongQueue) return false;
+    if (this.advertOn && !this.publish('concourse')) return false;
+    const waiting = this.passengers.filter(passenger =>
+      passenger.reached && passenger.platform !== this.departure.platform && !passenger.crossing);
+    let place = this.passengers.length - waiting.length;
+    for (const passenger of waiting) passenger.crossing = {started:this.elapsed,place:place++};
+    return true;
+  }
 
   publish(board              )          {
     if (this.closed || (this.boards[board] === this.departure.platform && (board === 'entrance' || !this.advertOn))) return false;
@@ -997,7 +1021,7 @@ class StationContract {
   nextDeparture()          {
     if (!this.closed || this.final) return false;
     this.round++;
-    this.elapsed = this.directed = this.missed = 0;
+    this.elapsed = this.directed = this.missed = this.rescued = 0;
     this.last = null;
     this.passengers = [];
     this.advertInterrupted = false;
@@ -1017,6 +1041,14 @@ class StationContract {
       this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0});
     }
     for (const passenger of this.passengers) {
+      if (passenger.crossing && this.elapsed >= passenger.crossing.started + RECALL_SECONDS) {
+        passenger.platform = this.departure.platform;
+        passenger.place = passenger.crossing.place;
+        passenger.crossing = undefined;
+        this.directed++;
+        this.missed--;
+        this.rescued++;
+      }
       if (passenger.reached) continue;
       const walking = this.elapsed - passenger.entered;
       if (walking === 1) {
@@ -1031,7 +1063,7 @@ class StationContract {
       else this.missed++;
     }
     if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,
-      refunded:this.advertInterrupted ? this.departure.refund : 0});
+      refunded:this.advertInterrupted ? this.departure.refund : 0,rescued:this.rescued,crossing:this.crossingCount});
   }
 }
 
@@ -1156,6 +1188,21 @@ class StationMap {
       }
     }
     const map = STATION_MAP;
+    if (station.crossingCount) {
+      const c = this.context;
+      const points = [map.platforms[station.departure.platform === 1 ? 2 : 1],map.junction,map.platforms[station.departure.platform]];
+      c.beginPath();
+      points.forEach((point,index) => {
+        const [x,y] = this.renderer.iso(point.x,point.y);
+        if (index) c.lineTo(x,y);
+        else c.moveTo(x,y);
+      });
+      c.setLineDash([6,4]);
+      c.lineWidth = 2;
+      c.strokeStyle = '#fff2b2';
+      c.stroke();
+      c.setLineDash([]);
+    }
     for (const passenger of station.passengers) {
       const step = Math.min(STATION_WALK_SECONDS,Math.max(0,time-passenger.entered));
       const firstLeg = step < 1;
@@ -1164,12 +1211,25 @@ class StationMap {
       const start = firstLeg ? map[passenger.board] : map.junction;
       const target = firstLeg ? map.junction : queue;
       const portion = firstLeg ? step : (step-1)/(STATION_WALK_SECONDS-1);
-      const [x,y] = this.renderer.iso(start.x+(target.x-start.x)*portion,start.y+(target.y-start.y)*portion);
-      const stride = passenger.reached ? 0 : Math.round(Math.sin(step*20));
+      let point = {x:start.x+(target.x-start.x)*portion,y:start.y+(target.y-start.y)*portion};
+      const crossing = passenger.crossing;
+      if (crossing) {
+        const progress = Math.min(1,Math.max(0,(time-crossing.started)/RECALL_SECONDS));
+        const platform = map.platforms[station.departure.platform];
+        const destination = {x:platform.x+(crossing.place%2)*.20,y:platform.y+Math.floor(crossing.place/2)*.35};
+        const from = progress < .5 ? queue : map.junction;
+        const to = progress < .5 ? map.junction : destination;
+        const factor = progress < .5 ? progress*2 : progress*2-1;
+        point = {x:from.x+(to.x-from.x)*factor,y:from.y+(to.y-from.y)*factor};
+      }
+      const [x,y] = this.renderer.iso(point.x,point.y);
+      const stride = !passenger.reached || crossing ? Math.round(Math.sin(time*20)) : 0;
       this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
     }
     for (const platform of [1,2]         ) {
-      this.label(map.platforms[platform],'Platform ' + platform,platform === station.departure.platform,35);
+      const active = platform === station.departure.platform;
+      const waiting = !active && station.wrongQueue;
+      this.label(map.platforms[platform],'Platform ' + platform + (waiting ? ' · ' + waiting + ' waiting' : ''),active,35);
     }
     c.restore();
   }
@@ -1248,8 +1308,22 @@ function showStation() {
   stationText('update-concourse',station.advertOn ? 'Update concourse · refund £' + departure.refund : 'Update concourse · free');
   stationText('advice',station.advertOn && station.cash < departure.refund ?
     'The refund costs more than you have left. Wait for the advert to finish or redirect people at the junction.' : '');
+  const crossing = station.crossingCount;
+  const remaining = STATION_DURATION - station.elapsed;
   stationText('station-counts',station.directed + (station.closed ? ' caught the train · ' : ' at the correct platform · ') +
-    station.missed + (station.closed ? ' missed it · £' : ' at the wrong platform · £') + station.cash + ' left');
+    (station.closed ? station.missed + ' missed it' : station.wrongQueue + ' at the wrong platform' +
+      (crossing ? ' · ' + crossing + ' crossing' : '')) + ' · £' + station.cash + ' left');
+  stationElement('recall-box').hidden = station.closed || (!station.wrongQueue && !crossing);
+  const recallControl = stationElement                   ('recall-queue');
+  recallControl.hidden = !station.wrongQueue;
+  recallControl.disabled = station.closed || (station.advertOn && station.cash < departure.refund);
+  stationText('recall-queue',station.advertOn ? 'Call them across · refund £' + departure.refund :
+    'Call them across · free');
+  stationText('recall-detail',(station.wrongQueue ? station.wrongQueue + ' waiting on the wrong platform. ' : '') +
+    (crossing ? crossing + ' following the announcement. ' : '') +
+    'Crossing takes ' + RECALL_SECONDS + ' s. ' + remaining + ' s until departure.' +
+    (remaining < RECALL_SECONDS ? ' Anyone called now will miss the train.' : '') +
+    (station.advertOn && recallControl.disabled ? ' There is not enough cash to interrupt the advert.' : ''));
 
   stationElement                   ('station-toggle').disabled = station.closed;
   stationElement                   ('update-entrance').disabled = station.closed || station.boards.entrance === departure.platform;
@@ -1274,9 +1348,14 @@ function showStation() {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
+    const rescued = station.outcomes.reduce((sum,result) => sum+result.rescued,0);
+    const stillCrossing = station.outcomes.reduce((sum,result) => sum+result.crossing,0);
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
-      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
-    stationText('station-distinction',station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
+      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.' +
+      (rescued ? ' ' + rescued + ' caught a train after being called across.' : '') +
+      (stillCrossing ? ' ' + stillCrossing + ' were still crossing when their train left.' : ''));
+    stationText('station-distinction',station.crossingCount ?
+      'The station confirms that the announcement was made in time to be heard.' : station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
       ? 'Joint commendation. Everyone caught a train and both adverts ran in full.' : station.missed
       ? 'The unserved platform reports an orderly queue for the absence of a train.' : 'The passengers have departed. The paperwork remains on site.');
   }
@@ -1288,7 +1367,12 @@ const stationActions = {
   'update-concourse': () => station.publish('concourse'),
   'hire-junction': () => station.hireJunction(),
   'update-junction': () => station.updateJunction(),
-  'off-junction': () => station.switchOffJunction()
+  'off-junction': () => station.switchOffJunction(),
+  'recall-queue': () => {
+    if (!station.recallQueue()) return false;
+    stationText('station-event','Passengers are crossing. The station asks them to proceed immediately and without undue haste.');
+    return true;
+  }
 };
 for (const [id,act] of Object.entries(stationActions)) {
   stationElement(id).addEventListener('click',() => { if (act()) showStation(); });

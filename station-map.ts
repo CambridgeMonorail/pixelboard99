@@ -118,6 +118,21 @@ class StationMap {
       }
     }
     const map = STATION_MAP;
+    if (station.crossingCount) {
+      const c = this.context;
+      const points = [map.platforms[station.departure.platform === 1 ? 2 : 1],map.junction,map.platforms[station.departure.platform]];
+      c.beginPath();
+      points.forEach((point,index) => {
+        const [x,y] = this.renderer.iso(point.x,point.y);
+        if (index) c.lineTo(x,y);
+        else c.moveTo(x,y);
+      });
+      c.setLineDash([6,4]);
+      c.lineWidth = 2;
+      c.strokeStyle = '#fff2b2';
+      c.stroke();
+      c.setLineDash([]);
+    }
     for (const passenger of station.passengers) {
       const step = Math.min(STATION_WALK_SECONDS,Math.max(0,time-passenger.entered));
       const firstLeg = step < 1;
@@ -126,12 +141,25 @@ class StationMap {
       const start = firstLeg ? map[passenger.board] : map.junction;
       const target = firstLeg ? map.junction : queue;
       const portion = firstLeg ? step : (step-1)/(STATION_WALK_SECONDS-1);
-      const [x,y] = this.renderer.iso(start.x+(target.x-start.x)*portion,start.y+(target.y-start.y)*portion);
-      const stride = passenger.reached ? 0 : Math.round(Math.sin(step*20));
+      let point = {x:start.x+(target.x-start.x)*portion,y:start.y+(target.y-start.y)*portion};
+      const crossing = passenger.crossing;
+      if (crossing) {
+        const progress = Math.min(1,Math.max(0,(time-crossing.started)/RECALL_SECONDS));
+        const platform = map.platforms[station.departure.platform];
+        const destination = {x:platform.x+(crossing.place%2)*.20,y:platform.y+Math.floor(crossing.place/2)*.35};
+        const from = progress < .5 ? queue : map.junction;
+        const to = progress < .5 ? map.junction : destination;
+        const factor = progress < .5 ? progress*2 : progress*2-1;
+        point = {x:from.x+(to.x-from.x)*factor,y:from.y+(to.y-from.y)*factor};
+      }
+      const [x,y] = this.renderer.iso(point.x,point.y);
+      const stride = !passenger.reached || crossing ? Math.round(Math.sin(time*20)) : 0;
       this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
     }
     for (const platform of [1,2] as const) {
-      this.label(map.platforms[platform],'Platform ' + platform,platform === station.departure.platform,35);
+      const active = platform === station.departure.platform;
+      const waiting = !active && station.wrongQueue;
+      this.label(map.platforms[platform],'Platform ' + platform + (waiting ? ' · ' + waiting + ' waiting' : ''),active,35);
     }
     c.restore();
   }

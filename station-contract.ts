@@ -2,8 +2,10 @@ type StationBoard = 'entrance' | 'concourse';
 type Platform = 1|2;
 type StationPassenger = {
   board:StationBoard; platform:Platform; entered:number; reached:boolean; place:number;
+  crossing?: {started:number; place:number};
 };
 const STATION_WALK_SECONDS = 3;
+const RECALL_SECONDS = 4;
 type Departure = {
   train:string; platform:Platform; advertSeconds:number; refund:number;
   arrivals:readonly [number, StationBoard][];
@@ -32,7 +34,8 @@ class StationContract {
   directed = 0;
   missed = 0;
   refunded = 0;
-  outcomes: {directed:number; missed:number; refunded:number}[] = [];
+  rescued = 0;
+  outcomes: {directed:number; missed:number; refunded:number; rescued:number; crossing:number}[] = [];
   boards: Record<StationBoard,Platform> = {entrance:1,concourse:1};
   advertInterrupted = false;
   junction: {platform:Platform; readyAt:number; on:boolean}|null = null;
@@ -44,6 +47,19 @@ class StationContract {
   get final() { return this.closed && this.round === DEPARTURES.length-1; }
   get advertOn() { return !this.advertInterrupted && this.elapsed < this.departure.advertSeconds; }
   get junctionOn() { return !!this.junction?.on && this.elapsed >= this.junction.readyAt; }
+
+  get crossingCount() { return this.passengers.filter(passenger => passenger.crossing).length; }
+  get wrongQueue() { return this.missed - this.crossingCount; }
+
+  recallQueue(): boolean {
+    if (this.closed || !this.wrongQueue) return false;
+    if (this.advertOn && !this.publish('concourse')) return false;
+    const waiting = this.passengers.filter(passenger =>
+      passenger.reached && passenger.platform !== this.departure.platform && !passenger.crossing);
+    let place = this.passengers.length - waiting.length;
+    for (const passenger of waiting) passenger.crossing = {started:this.elapsed,place:place++};
+    return true;
+  }
 
   publish(board: StationBoard): boolean {
     if (this.closed || (this.boards[board] === this.departure.platform && (board === 'entrance' || !this.advertOn))) return false;
@@ -80,7 +96,7 @@ class StationContract {
   nextDeparture(): boolean {
     if (!this.closed || this.final) return false;
     this.round++;
-    this.elapsed = this.directed = this.missed = 0;
+    this.elapsed = this.directed = this.missed = this.rescued = 0;
     this.last = null;
     this.passengers = [];
     this.advertInterrupted = false;
@@ -100,6 +116,14 @@ class StationContract {
       this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0});
     }
     for (const passenger of this.passengers) {
+      if (passenger.crossing && this.elapsed >= passenger.crossing.started + RECALL_SECONDS) {
+        passenger.platform = this.departure.platform;
+        passenger.place = passenger.crossing.place;
+        passenger.crossing = undefined;
+        this.directed++;
+        this.missed--;
+        this.rescued++;
+      }
       if (passenger.reached) continue;
       const walking = this.elapsed - passenger.entered;
       if (walking === 1) {
@@ -114,6 +138,6 @@ class StationContract {
       else this.missed++;
     }
     if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,
-      refunded:this.advertInterrupted ? this.departure.refund : 0});
+      refunded:this.advertInterrupted ? this.departure.refund : 0,rescued:this.rescued,crossing:this.crossingCount});
   }
 }
