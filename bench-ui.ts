@@ -31,6 +31,8 @@ let fast = false;
 let tested = false;
 let tutorial:'choose'|'ready'|'walking'|'arrived'|'done' = 'choose';
 let openingWalker:Point | null = null;
+let openingDestination:Point | null = null;
+let openingResult = '';
 let openingFrame = 0;
 let previewTimer: number | undefined;
 let inspected:ScreenPosition | null = null;
@@ -75,7 +77,8 @@ function reset() {
   cancelAnimationFrame(openingFrame);
   cancelAnimationFrame(bakeryFrame);
   bakeryProgress = 0;
-  openingWalker = null;
+  openingWalker = openingDestination = null;
+  openingResult = '';
   tutorial = 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
@@ -148,11 +151,11 @@ function redrawMap() {
     screen.fault = contract.closed ? '' : Boolean(contract.faultFor(position)) ? 'Panel blank' : '';
   }
   renderer.draw(world,null,null);
-  if (tutorial === 'walking') {
+  if (tutorial === 'walking' && openingDestination) {
     context.beginPath();
     context.moveTo(...renderer.iso(entranceDisplay.x,entranceDisplay.y));
-    context.lineTo(...renderer.iso(newBench.x,entranceDisplay.y));
-    context.lineTo(...renderer.iso(newBench.x,newBench.y));
+    context.lineTo(...renderer.iso(openingDestination.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(openingDestination.x,openingDestination.y));
     context.strokeStyle = '#fff0ad';
     context.lineWidth = 3;
     context.setLineDash([7,5]);
@@ -261,16 +264,25 @@ function render() {
   element('ticket-new').hidden = tutorial !== 'choose';
   element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
   element('tutorial-skip').hidden = tutorial === 'walking';
-  const seatMessage = contract.programme[0] === 'replacement' ? 'new seat (C)' : 'old seat (B)';
-  put('ticket-sign','Entrance screen (A) says “Collecting a parcel? Wait at the ' + seatMessage + '.”');
-  put('tutorial-step', tutorial === 'choose' ? '1. Change what the entrance screen says' :
-    tutorial === 'ready' || tutorial === 'walking' ? '2. See where Jean goes' : '3. Share the screen');
+  const editing = tutorial === 'ready' || tutorial === 'walking';
+  const openingSlots = element('opening-slots');
+  openingSlots.hidden = !editing;
+  const slotHost = editing ? openingSlots : element('playlist-slots');
+  const slots = element('entrance');
+  if (slots.parentElement !== slotHost) slotHost.append(slots);
+  const openingChoice = slots.querySelector('select');
+  if (openingChoice) openingChoice.disabled = tutorial === 'walking';
+  put('ticket-sign','Entrance screen A · ' + NOTICES[contract.programme[0]]);
+  put('tutorial-step', tutorial === 'choose' ? 'Inspect entrance screen A' :
+    editing ? 'Edit the first message on the screen' : 'The new message works');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Jean is here to collect a parcel. Staff bring parcels to the new waiting seat (C). The entrance screen (A) still tells her to wait at the old seat (B).'
-    : tutorial === 'ready' ? 'You changed the message. Now watch Jean read it and walk to the seat where staff can find her.'
-    : tutorial === 'walking' ? 'Jean has read the message. Follow her route across the map.'
-    : 'Jean reached the new seat. Staff know where to bring her parcel. A kitchen shop has paid to advertise on this screen too. Open the playlist to see how the screen takes turns showing directions and adverts.');
-  put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Watch Jean follow the screen');
+    ? 'Jean is collecting a parcel. Staff bring parcels to the new waiting seat (C), but the entrance display still sends people to the old seat (B). Select screen A on the map or use Inspect to open its controls.'
+    : tutorial === 'ready' ? 'Choose what screen A shows first. Test it to see what a parcel customer does when that message is on screen.'
+    : tutorial === 'walking' ? 'Jean is checking the message on screen A.'
+    : 'Half a Kitchen also pays to use screen A. Open the playlist to decide when the display should show directions and when it should run the advert.');
+  element('opening-result').hidden = !openingResult;
+  put('opening-result',openingResult);
+  put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Test with a shopper');
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
     const fault = contract.closed ? undefined : contract.faultFor(position);
@@ -454,7 +466,7 @@ for (const action of ['interrupt','install'] as const) {
     const start = performance.now();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900;
     function moveQueue(now: number) {
-      bakeryProgress = duration ? Math.min(1,(now-start)/duration) : 1;
+      bakeryProgress = duration ? Math.max(0,Math.min(1,(now-start)/duration)) : 1;
       redrawMap();
       if (bakeryProgress < 1) bakeryFrame = requestAnimationFrame(moveQueue);
       else {
@@ -471,6 +483,14 @@ for (const position of ['entrance','bench'] as const) {
 plan.addEventListener('click', event => {
   const tile = renderer.tileAt(event.clientX,event.clientY);
   if (!tile) return;
+  if (tutorial === 'choose') {
+    const bounds = plan.getBoundingClientRect();
+    const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
+    const localX = (event.clientX-bounds.left)*plan.width/bounds.width;
+    const localY = (event.clientY-bounds.top)*plan.height/bounds.height;
+    if (Math.abs(localX-x) <= 22 && localY >= y-29 && localY <= y+40) inspectOpeningScreen();
+    return;
+  }
   if (tutorial !== 'done') return;
   if (tile.x === entranceDisplay.x && tile.y === entranceDisplay.y) inspected = 'entrance';
   else if (contract.benchProgramme && tile.x === benchDisplay.x && tile.y === benchDisplay.y) inspected = 'bench';
@@ -480,22 +500,27 @@ plan.addEventListener('click', event => {
 });
 element('check-signal').addEventListener('click', () => { contract.checkBenchSignal(); render(); });
 element('commission').addEventListener('click', () => { contract.commissionBench(); render(); });
-element('ticket-new').addEventListener('click', () => {
-  contract.programme[0] = 'replacement';
+function inspectOpeningScreen() {
   tutorial = 'ready';
   render();
-  element('tutorial-action').focus();
-});
+  element('entrance').querySelector('select')?.focus();
+}
+element('ticket-new').addEventListener('click',inspectOpeningScreen);
 
-function walkToNewSeat() {
+function testOpeningMessage() {
+  const reaction = contract.testCustomer();
+  const destination = reaction.outcome === 'correct' ? newBench : reaction.outcome === 'wrong' ? oldBench : null;
+  openingDestination = destination;
+  openingResult = '';
   tutorial = 'walking';
-  const route = [entranceDisplay,{x:newBench.x,y:entranceDisplay.y},newBench];
+  const end = destination ?? entranceDisplay;
+  const route = [entranceDisplay,{x:end.x,y:entranceDisplay.y},end];
   const start = performance.now();
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2300;
   openingWalker = route[0];
   render();
   function frame(now: number) {
-    const progress = duration ? Math.min(1,(now-start)/duration) : 1;
+    const progress = duration ? Math.max(0,Math.min(1,(now-start)/duration)) : 1;
     if (progress < 1) {
       const leg = Math.min(1,Math.floor(progress*2));
       const offset = progress*2-leg;
@@ -508,8 +533,13 @@ function walkToNewSeat() {
       return;
     }
     openingWalker = null;
-    contract.last = [contract.testCustomer()];
-    tutorial = 'arrived';
+    contract.last = [reaction];
+    openingResult = reaction.outcome === 'correct'
+      ? 'Jean reached seat C. Staff can bring her parcel there.'
+      : reaction.outcome === 'wrong' ? 'Jean waited at seat B. Her parcel went to seat C. The shop now has two queues of one.'
+      : reaction.outcome === 'paid' ? 'Jean saw half a kitchen. She still has nowhere to collect her whole parcel.'
+      : 'Jean kept the route clear by leaving it. She still needs collection directions.';
+    tutorial = reaction.outcome === 'correct' ? 'arrived' : 'ready';
     render();
     element('tutorial-action').focus({preventScroll:true});
   }
@@ -524,7 +554,7 @@ function openPlaylist() {
   element('try-ad').focus();
 }
 element('tutorial-action').addEventListener('click', () => {
-  if (tutorial === 'ready') walkToNewSeat();
+  if (tutorial === 'ready') testOpeningMessage();
   else if (tutorial === 'arrived') openPlaylist();
 });
 element('tutorial-skip').addEventListener('click',openPlaylist);

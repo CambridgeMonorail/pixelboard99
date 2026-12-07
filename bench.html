@@ -59,6 +59,7 @@
 .contract-bench{position:absolute;top:60%;width:23px;height:5px;background:#c68f74;box-shadow:0 4px #5e483d}
 .contract-bench:first-child{left:6%}.contract-bench:nth-child(2){right:6%;background:#f0d58c}
 @media(max-width:760px){.title-hero{grid-template-columns:1fr;gap:12px}.title-cover{max-width:620px}}
+#opening-slots .slots label:not(:first-child){display:none}
 </style>
 </head>
 <body>
@@ -92,10 +93,11 @@
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
 <section class="panel" id="opening"><div class="bar">First job · Help Jean collect her parcel <small>Ticket RP-01</small></div><div class="body">
-<h2 id="tutorial-step" class="task-title">1. Change what the entrance screen says</h2>
+<h2 id="tutorial-step" class="task-title">Inspect entrance screen A</h2>
 <p id="tutorial-instruction" role="status">Jean is here to collect a parcel. Staff bring parcels to the new waiting seat (C). The entrance screen (A) still tells her to wait at the old seat (B).</p>
 <p class="now" id="ticket-sign">Entrance screen (A) says “Collecting a parcel? Wait at the old seat (B).”</p>
-<div class="controls"><button class="btn primary" id="ticket-new">Tell Jean to wait at the new seat (C)</button><button class="btn primary" id="tutorial-action" hidden>Watch Jean follow the screen</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
+<div id="opening-slots" hidden></div><p id="opening-result" role="status" hidden></p>
+<div class="controls"><button class="btn primary" id="ticket-new">Inspect entrance screen A</button><button class="btn primary" id="tutorial-action" hidden>Test with a shopper</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
 </div></section>
 <div class="right" id="operations" hidden>
 <nav class="panel desk-nav" aria-label="Shift desk">
@@ -108,7 +110,7 @@
 <section class="panel"><div class="bar">Entrance programme</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">The screen repeats these three slots in order, for five seconds each.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div class="slots" id="entrance"></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>

@@ -23,7 +23,8 @@ Free in your browser. No installation or account required.
 
 Jean has come to collect a parcel. Staff bring parcels to the new waiting
 seat, but the entrance screen still sends her to the old one. Change the
-message and watch her walk to the right place. The shift clock stays paused
+first message on the entrance display and test what Jean does. The edit
+carries over to the full playlist. The shift clock stays paused
 while you learn.
 
 Choose **New game** to start the contract or **Sandbox mode** to build your
