@@ -8,6 +8,7 @@ type WorkOrder = {kind:'windows'|'rodent'|'spill'; screen:ScreenPosition};
 const BAKERY_MISS_LIMIT = 1;
 const ARROW_SETUP_SECONDS = 5;
 const STARTING_FUNDS = 850;
+const DISTINCTION = {queueLimit:12, cashTarget:875};
 const BAKERY_COST = {interrupt:20, shared:45, install:75};
 type BakeryAction = keyof typeof BAKERY_COST;
 
@@ -284,6 +285,10 @@ class BenchContract {
       label: 'Bakery customers who missed the waiting line during a cable outage',
       value:this.bakeryMissed, target:BAKERY_MISS_LIMIT, limit:true, met:this.bakeryMissed <= BAKERY_MISS_LIMIT
     });
-    return {passed: checks.every(check => check.met), checks};
+    const passed = checks.every(check => check.met);
+    return {passed, checks, distinctions:{
+      service: passed && this.queueLeft <= DISTINCTION.queueLimit,
+      cash: passed && this.cash >= DISTINCTION.cashTarget
+    }};
   }
 }

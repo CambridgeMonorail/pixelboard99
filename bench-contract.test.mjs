@@ -214,3 +214,40 @@ test('a commissioned directions display serves the queue while entrance adverts 
   assert.equal(shift.queueLeft,0);
   assert(shift.advertReceipts > 0);
 });
+
+test('optional distinctions reward three different ways to manage the same shift', () => {
+  const runs = ['passive','active','dedicated'].map(strategy => {
+    const shift = new BenchContract();
+    shift.programme = ['replacement','paid','paid'];
+    if (strategy === 'dedicated') {
+      shift.buyScreen();
+      shift.checkBenchSignal();
+      shift.commissionBench();
+      shift.programme = ['paid','paid','paid'];
+      shift.benchProgramme = ['replacement','replacement','replacement'];
+    }
+    while (!shift.closed) {
+      if (shift.millennium === 'pending') shift.answerMillennium(true);
+      for (const order of shift.orders) {
+        if (order.kind === 'rodent') shift.dispatch(order.screen,'protect');
+        if (order.kind === 'spill') {
+          shift.dispatch(order.screen,'clean');
+          shift.calmAdvert = true;
+        }
+      }
+      if (strategy === 'active' && shift.elapsed % 15 === 12) shift.interruptAdvert();
+      shift.tick();
+    }
+    return shift;
+  });
+  const [passive,active,dedicated] = runs;
+  assert(runs.every(shift => shift.report().passed));
+  assert.equal(passive.queueLeft,42);
+  assert.equal(active.queueLeft,11);
+  assert.equal(dedicated.queueLeft,2);
+  assert.equal(passive.report().distinctions.cash,true);
+  assert.equal(passive.report().distinctions.service,false);
+  assert.equal(active.report().distinctions.service,true);
+  assert.equal(dedicated.report().distinctions.service,true);
+  assert(active.cash > dedicated.cash);
+});

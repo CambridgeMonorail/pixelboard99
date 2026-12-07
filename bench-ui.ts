@@ -394,7 +394,16 @@ function render() {
 
 function showReport() {
   running = false;
-  const {passed,checks} = contract.report();
+  const {passed,checks,distinctions} = contract.report();
+  const distinctionRows = [
+    [distinctions.service,'Queue Stewardship',contract.queueLeft + ' shoppers left without directions · maximum ' + DISTINCTION.queueLimit],
+    [distinctions.cash,'Budget Restraint',gbp.format(contract.cash) + ' left · target ' + gbp.format(DISTINCTION.cashTarget)]
+  ] as const;
+  element('distinctions').replaceChildren(...distinctionRows.map(([earned,name,result]) => {
+    const row = document.createElement('li');
+    row.textContent = name + ' · ' + (earned ? 'Awarded' : passed ? 'Target missed' : 'Contract pass required') + ' · ' + result + '.';
+    return row;
+  }));
   put('decision',passed ? 'SATISFACTORY · Contract discharged. The collection queue is now seated in the approved location.' :
     'RETAINED FOR FURTHER ACTION · Contract retained. The original bench will remain available during any appeal.');
   element('checks').replaceChildren(...checks.map(check => {
@@ -713,6 +722,12 @@ element('enter-game').addEventListener('click',() => {
   element('ticket-new').focus();
 });
 if (location.protocol === 'file:') element('estate-link').hidden = true;
+
+for (const help of document.querySelectorAll('.distinction-goals')) {
+  help.textContent = 'Pass the contract to qualify. Queue Stewardship: at most ' + DISTINCTION.queueLimit +
+    ' parcel shoppers leave without directions. Budget Restraint: finish with ' +
+    gbp.format(DISTINCTION.cashTarget) + ' or more.';
+}
 
 reset();
 setInterval(() => {

@@ -55,6 +55,8 @@ you’ve tested the programme, press **▶** to start the shift.
    during an outage counts against the contract.
 5. **Read the Certificate of Adequacy.** It records where people went, how
    much attention the advert earned and what was still broken at closing.
+   Pass the contract to qualify for **Queue Stewardship** (at most 12 parcel
+   shoppers leave without directions) or **Budget Restraint** (£875 left).
 
 Use **Playlist** to test messages, **Job inbox** to answer requests and
 **Players** to commission or repair a display. **Shift results** shows the
