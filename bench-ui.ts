@@ -322,10 +322,12 @@ function render() {
   const installing = !contract.closed && inspected === 'bench' && !contract.benchCommissioned;
   const cableOut = contract.orders.some(ticket => ticket.kind === 'rodent');
   element('temporary-arrow').hidden = order?.kind !== 'rodent' || contract.bakeryResolution === 'install';
-  element<HTMLButtonElement>('temporary-arrow').disabled = contract.temporaryArrow || contract.closed;
+  element<HTMLButtonElement>('temporary-arrow').disabled = contract.arrowReadyAt !== null || contract.closed;
+  const arrowWait = contract.arrowReadyAt === null ? 0 : Math.max(0,contract.arrowReadyAt-contract.elapsed);
   element('queue-feedback').hidden = !cableOut;
   put('queue-feedback',(contract.bakeryResolution === 'install' ? 'Bakery display is running saved directions.' :
     contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' :
+    arrowWait ? 'Arrow is being put out · ' + arrowWait + ' s. Resume the shift to finish setup.' :
     contract.bakeryResolution === 'shared' ? 'Site E has lost its feed. The bakery requests a sign advising customers that the sign is unavailable. Put out a temporary arrow to move the queue.' :
     'Bakery customers are gathering by the fire exit.') +
     ' Cable outage so far: ' + contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed.');
@@ -380,6 +382,11 @@ function showReport() {
     row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
     return row;
   }));
+  const budget = document.createElement('li');
+  const spending = STARTING_FUNDS + contract.advertReceipts - contract.cash;
+  budget.textContent = 'Budget — ' + gbp.format(STARTING_FUNDS) + ' opening funds, ' +
+    gbp.format(contract.advertReceipts) + ' advert receipts, ' + gbp.format(spending) +
+    ' spent, ' + gbp.format(contract.cash) + ' left.';
   const visits = document.createElement('li');
   visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
   if (contract.bakeryResolution) {
@@ -404,7 +411,7 @@ function showReport() {
   filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
     '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
     '. This certificate does not constitute an endorsement.';
-  element('checks').append(visits,attention,filing);
+  element('checks').append(budget,visits,attention,filing);
   reportDialog.showModal();
 }
 

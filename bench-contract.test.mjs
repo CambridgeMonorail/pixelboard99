@@ -160,6 +160,21 @@ test('bakery fallback directs customers during a shared cable outage', () => {
     while (shift.visit) shift.tick();
     assert.equal(shift.temporaryArrow,false);
     assert.equal(shift.protectedRun,true);
-    assert.equal(shift.bakeryDirected,choice === 'install' ? 4 : 3);
+    assert.equal(shift.bakeryDirected,choice === 'install' ? 4 : 2);
+    assert.equal(shift.report().checks.at(-1).met, choice === 'install');
   }
+});
+
+test('dispatching the temporary arrow promptly keeps the cheaper site within tolerance', () => {
+  const shift = new BenchContract();
+  shift.redirectBakeryQueue('shared');
+  while (shift.elapsed < 15) shift.tick();
+  shift.answerMillennium(true);
+  while (shift.elapsed < 120) shift.tick();
+  assert.equal(shift.placeTemporaryArrow(), true);
+  assert.equal(shift.temporaryArrow, false);
+  assert.equal(shift.dispatch('entrance','protect'), true);
+  while (shift.visit) shift.tick();
+  assert.equal(shift.bakeryMissed,1);
+  assert.equal(shift.report().checks.at(-1).met,true);
 });

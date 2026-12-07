@@ -46,7 +46,9 @@ you’ve tested the programme, press **▶** to start the shift.
 4. **Keep the estate working.** When Keith the Rat chews the shared cable,
    the £75 display at the bakery keeps its saved directions. The £45
    display reuses the shared cable and needs a temporary arrow while Dave
-   drives to the site. Compare both marked sites before buying.
+   drives to the site. The arrow takes five seconds to set up. If you
+   accept the bakery job, more than one customer missing the waiting line
+   during an outage counts against the contract.
 5. **Read the Certificate of Adequacy.** It records where people went, how
    much attention the advert earned and what was still broken at closing.
 

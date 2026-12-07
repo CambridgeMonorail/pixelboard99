@@ -121,6 +121,7 @@
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
+<p>If you take this job, the bakery allows at most one customer to miss the line during a cable outage.</p>
 <fieldset id="bakery-sites"><legend>Compare display sites</legend>
 <label><input type="radio" name="bakery-site" id="choose-shared"> E · By the shared cable · £45</label>
 <label><input type="radio" name="bakery-site" id="choose-install"> F · At the waiting line · £75</label>
@@ -141,7 +142,7 @@
 <p id="register" class="now"></p>
 <div id="work-order" hidden>
 <p id="fault" role="status"></p>
-<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow · 5 s</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
 </div>
 <p id="queue-feedback" hidden></p><p id="service-feedback" role="status"></p>
 </div></section>
@@ -1006,6 +1007,9 @@ class VenueRenderer {
 
 
 
+const BAKERY_MISS_LIMIT = 1;
+const ARROW_SETUP_SECONDS = 5;
+const STARTING_FUNDS = 850;
 const BAKERY_COST = {interrupt:20, shared:45, install:75};
 
 
@@ -1071,22 +1075,26 @@ class BenchContract {
   protectedRun = false;
   calmAdvert = false;
   bakeryResolution                    = null;
-  temporaryArrow = false;
+  arrowReadyAt              = null;
+  get temporaryArrow()          {
+    return this.arrowReadyAt !== null && this.elapsed >= this.arrowReadyAt;
+  }
   cableDowntime = 0;
   bakeryDirected = 0;
   bakeryMissed = 0;
   serviceCharges = 0;
+  advertReceipts = 0;
 
   placeTemporaryArrow()          {
-    if (this.closed || this.temporaryArrow || this.bakeryResolution === 'install' ||
+    if (this.closed || this.arrowReadyAt !== null || this.bakeryResolution === 'install' ||
       !this.orders.some(order => order.kind === 'rodent')) return false;
-    this.temporaryArrow = true;
+    this.arrowReadyAt = this.elapsed + ARROW_SETUP_SECONDS;
     return true;
   }
   visits = 0;
   lastService = '';
   elapsed = 0;
-  cash = 850;
+  cash = STARTING_FUNDS;
   attentionSeconds = 0;
   counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
   last             = [];
@@ -1196,7 +1204,7 @@ class BenchContract {
       const {order, action} = this.visit;
       this.orders = this.orders.filter(ticket => ticket !== order);
       if (action === 'protect') this.protectedRun = true;
-      if (order.kind === 'rodent') this.temporaryArrow = false;
+      if (order.kind === 'rodent') this.arrowReadyAt = null;
       this.lastService = action === 'clean'
         ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
         : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
@@ -1221,7 +1229,8 @@ class BenchContract {
     if (this.orders.some(order => order.kind === 'rodent')) {
       this.cableDowntime++;
       if (this.cableDowntime % 3 === 0) {
-        if (this.temporaryArrow || this.bakeryResolution === 'install') this.bakeryDirected++;
+        const arrowInPlace = this.arrowReadyAt !== null && this.elapsed + 1 >= this.arrowReadyAt;
+        if (arrowInPlace || this.bakeryResolution === 'install') this.bakeryDirected++;
         else this.bakeryMissed++;
       }
     }
@@ -1231,7 +1240,11 @@ class BenchContract {
       this.counts[reaction.outcome]++;
       if (reaction.outcome === 'paid') this.attentionSeconds += this.calmAdvert ? 2 : 4;
       else if (reaction.outcome === 'correct' || reaction.outcome === 'wrong') this.attentionSeconds++;
-      if (reaction.outcome === 'paid') this.cash += this.calmAdvert ? 1 : 2;
+      if (reaction.outcome === 'paid') {
+        const receipt = this.calmAdvert ? 1 : 2;
+        this.cash += receipt;
+        this.advertReceipts += receipt;
+      }
     }
     this.elapsed++;
     this.closed = this.elapsed >= SHIFT_SECONDS;
@@ -1243,6 +1256,10 @@ class BenchContract {
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
       { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
+    if (this.bakeryResolution) checks.push({
+      label: 'Bakery customers who missed the waiting line during a cable outage',
+      value:this.bakeryMissed, target:BAKERY_MISS_LIMIT, limit:true, met:this.bakeryMissed <= BAKERY_MISS_LIMIT
+    });
     return {passed: checks.every(check => check.met), checks};
   }
 }
@@ -1572,10 +1589,12 @@ function render() {
   const installing = !contract.closed && inspected === 'bench' && !contract.benchCommissioned;
   const cableOut = contract.orders.some(ticket => ticket.kind === 'rodent');
   element('temporary-arrow').hidden = order?.kind !== 'rodent' || contract.bakeryResolution === 'install';
-  element                   ('temporary-arrow').disabled = contract.temporaryArrow || contract.closed;
+  element                   ('temporary-arrow').disabled = contract.arrowReadyAt !== null || contract.closed;
+  const arrowWait = contract.arrowReadyAt === null ? 0 : Math.max(0,contract.arrowReadyAt-contract.elapsed);
   element('queue-feedback').hidden = !cableOut;
   put('queue-feedback',(contract.bakeryResolution === 'install' ? 'Bakery display is running saved directions.' :
     contract.temporaryArrow ? 'Temporary arrow is directing the bakery queue.' :
+    arrowWait ? 'Arrow is being put out · ' + arrowWait + ' s. Resume the shift to finish setup.' :
     contract.bakeryResolution === 'shared' ? 'Site E has lost its feed. The bakery requests a sign advising customers that the sign is unavailable. Put out a temporary arrow to move the queue.' :
     'Bakery customers are gathering by the fire exit.') +
     ' Cable outage so far: ' + contract.bakeryDirected + ' directed, ' + contract.bakeryMissed + ' missed.');
@@ -1630,6 +1649,11 @@ function showReport() {
     row.textContent = check.label + ' — ' + check.value + ' · ' + comparison + check.target + ' · ' + note + '.';
     return row;
   }));
+  const budget = document.createElement('li');
+  const spending = STARTING_FUNDS + contract.advertReceipts - contract.cash;
+  budget.textContent = 'Budget — ' + gbp.format(STARTING_FUNDS) + ' opening funds, ' +
+    gbp.format(contract.advertReceipts) + ' advert receipts, ' + gbp.format(spending) +
+    ' spent, ' + gbp.format(contract.cash) + ' left.';
   const visits = document.createElement('li');
   visits.textContent = 'Engineer call-outs — ' + contract.visits + ' · ' + gbp.format(contract.serviceCharges) + ' charged.';
   if (contract.bakeryResolution) {
@@ -1654,7 +1678,7 @@ function showReport() {
   filing.textContent = 'Mrs Pritchard, The Authority · Outstanding work orders: ' + contract.orders.length +
     '. Millennium assurance: ' + (contract.millennium === 'tested' ? 'tested by Dave' : 'supplied by management') +
     '. This certificate does not constitute an endorsement.';
-  element('checks').append(visits,attention,filing);
+  element('checks').append(budget,visits,attention,filing);
   reportDialog.showModal();
 }
 

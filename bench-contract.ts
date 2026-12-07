@@ -5,6 +5,9 @@ type Outcome = 'correct' | 'wrong' | 'paid' | 'pass';
 type Reaction = {audience: Audience; screen: ScreenPosition; notice: Notice; outcome: Outcome};
 type Programme = [Notice, Notice, Notice];
 type WorkOrder = {kind:'windows'|'rodent'|'spill'; screen:ScreenPosition};
+const BAKERY_MISS_LIMIT = 1;
+const ARROW_SETUP_SECONDS = 5;
+const STARTING_FUNDS = 850;
 const BAKERY_COST = {interrupt:20, shared:45, install:75};
 type BakeryAction = keyof typeof BAKERY_COST;
 
@@ -70,22 +73,26 @@ class BenchContract {
   protectedRun = false;
   calmAdvert = false;
   bakeryResolution: BakeryAction|null = null;
-  temporaryArrow = false;
+  arrowReadyAt: number|null = null;
+  get temporaryArrow(): boolean {
+    return this.arrowReadyAt !== null && this.elapsed >= this.arrowReadyAt;
+  }
   cableDowntime = 0;
   bakeryDirected = 0;
   bakeryMissed = 0;
   serviceCharges = 0;
+  advertReceipts = 0;
 
   placeTemporaryArrow(): boolean {
-    if (this.closed || this.temporaryArrow || this.bakeryResolution === 'install' ||
+    if (this.closed || this.arrowReadyAt !== null || this.bakeryResolution === 'install' ||
       !this.orders.some(order => order.kind === 'rodent')) return false;
-    this.temporaryArrow = true;
+    this.arrowReadyAt = this.elapsed + ARROW_SETUP_SECONDS;
     return true;
   }
   visits = 0;
   lastService = '';
   elapsed = 0;
-  cash = 850;
+  cash = STARTING_FUNDS;
   attentionSeconds = 0;
   counts = {correct: 0, wrong: 0, paid: 0, pass: 0};
   last: Reaction[] = [];
@@ -195,7 +202,7 @@ class BenchContract {
       const {order, action} = this.visit;
       this.orders = this.orders.filter(ticket => ticket !== order);
       if (action === 'protect') this.protectedRun = true;
-      if (order.kind === 'rodent') this.temporaryArrow = false;
+      if (order.kind === 'rodent') this.arrowReadyAt = null;
       this.lastService = action === 'clean'
         ? 'Panel cleaned. The advertiser has requested that the incident be counted as engagement.'
         : action === 'protect' ? 'Armoured conduit fitted. The animal has not signed the handover.'
@@ -220,7 +227,8 @@ class BenchContract {
     if (this.orders.some(order => order.kind === 'rodent')) {
       this.cableDowntime++;
       if (this.cableDowntime % 3 === 0) {
-        if (this.temporaryArrow || this.bakeryResolution === 'install') this.bakeryDirected++;
+        const arrowInPlace = this.arrowReadyAt !== null && this.elapsed + 1 >= this.arrowReadyAt;
+        if (arrowInPlace || this.bakeryResolution === 'install') this.bakeryDirected++;
         else this.bakeryMissed++;
       }
     }
@@ -230,7 +238,11 @@ class BenchContract {
       this.counts[reaction.outcome]++;
       if (reaction.outcome === 'paid') this.attentionSeconds += this.calmAdvert ? 2 : 4;
       else if (reaction.outcome === 'correct' || reaction.outcome === 'wrong') this.attentionSeconds++;
-      if (reaction.outcome === 'paid') this.cash += this.calmAdvert ? 1 : 2;
+      if (reaction.outcome === 'paid') {
+        const receipt = this.calmAdvert ? 1 : 2;
+        this.cash += receipt;
+        this.advertReceipts += receipt;
+      }
     }
     this.elapsed++;
     this.closed = this.elapsed >= SHIFT_SECONDS;
@@ -242,6 +254,10 @@ class BenchContract {
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
       { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
+    if (this.bakeryResolution) checks.push({
+      label: 'Bakery customers who missed the waiting line during a cable outage',
+      value:this.bakeryMissed, target:BAKERY_MISS_LIMIT, limit:true, met:this.bakeryMissed <= BAKERY_MISS_LIMIT
+    });
     return {passed: checks.every(check => check.met), checks};
   }
 }
