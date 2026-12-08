@@ -49,14 +49,17 @@ function openDesk(view: DeskView) {
   }
 }
 for (const view of deskViews) {
-  element('desk-' + view).addEventListener('click', () => openDesk(view));
+  element('desk-' + view).addEventListener('click', () => {
+    openDesk(view);
+    if (view === 'results') renderLiveTargets();
+  });
 }
 let practiceSeconds = 0;
 let tenths = 0;
 
 const notices: Record<Outcome, string> = {
   correct: 'Customer seated on replacement bench. Previous bench remains in position.',
-  wrong: 'Original bench occupied in error. No penalty applies under standing orders.',
+  wrong: 'Original bench occupied in error. The Authority has counted the sitting.',
   paid: 'Half a Kitchen confirms receipt of the required attention.',
   pass: 'Customer proceeded without requiring a seating determination.'
 };
@@ -426,6 +429,7 @@ function render() {
     running ? 'New faults pause the shift.' :
     !tested ? 'Test the entrance programme first. Open the player register to check its status.' :
     contract.elapsed === 0 ? 'Revise and test the slots, or start the shift when ready.' : 'Resume the shift when ready.');
+  if (!element('desk-results-view').hidden) renderLiveTargets();
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {
       const item = document.createElement('li');
@@ -434,6 +438,21 @@ function render() {
     }));
   }
   redrawMap();
+}
+
+function renderLiveTargets() {
+  const list = element('live-targets');
+  const {checks} = contract.report();
+  const rows = checks.map(({label,value,target,limit,met}) => {
+    const row = document.createElement('li');
+    row.dataset.state = met ? 'met' : limit ? 'failed' : 'pending';
+    const progress = limit
+      ? (met ? target - value + ' to spare' : value - target + ' over limit')
+      : (met ? 'target reached' : target - value + ' still needed');
+    row.textContent = label + ' · ' + value + ' / ' + (limit ? 'max ' : '') + target + ' · ' + progress;
+    return row;
+  });
+  list.replaceChildren(...rows);
 }
 
 function showReport() {

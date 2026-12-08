@@ -60,7 +60,7 @@ you’ve tested the programme, press **▶** to start the shift.
 
 Use **Playlist** to test messages, **Job inbox** to answer requests and
 **Players** to commission or repair a display. **Shift results** shows the
-targets and recent observations. **Ⅱ** pauses the clock and **»** toggles
+live contract targets, how far you are from each one, and recent observations. **Ⅱ** pauses the clock and **»** toggles
 fast-forward.
 
 ## Beyond the first shift

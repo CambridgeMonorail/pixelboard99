@@ -87,6 +87,10 @@
 .contract-play{display:inline-flex;align-items:center;min-height:34px;margin-top:4px;font:inherit;font-weight:bold;line-height:1.2;text-decoration:none;cursor:pointer}
 .contract-play:focus-visible{outline:2px solid #1c345e;outline-offset:2px}
 .personnel-intro{margin:4px 0 8px}.personnel-summary{margin:7px 0;padding-left:8px;border-left:2px solid #9a8c65}.personnel-summary p{margin:3px 0}
+.target-list{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:5px}
+.target-list li{padding:6px 8px;border-left:4px solid #858a72;background:#eeead8}
+.target-list li[data-state=met]{border-color:#3c795b}
+.target-list li[data-state=failed]{border-color:#aa553b;background:#f5e0cf}
 </style>
 </head>
 <body>
@@ -182,7 +186,7 @@
 <section class="panel"><div class="bar">Bench display</div><div class="body"><p class="brief" id="bench-caption">£450 to put directions at the benches and sell more time at the entrance.</p><button class="btn" id="buy">Install bench player · £450</button><div class="slots" id="bench" hidden></div><p id="bench-now" class="now" hidden></p></div></section>
 </div>
 <div class="right" id="desk-results-view" hidden>
-<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="distinction-goals"></p><p class="brief">Send at least 95 customers to the new collection seat, deliver 110 paid views, and send at most 34 customers to the old seat.</p><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
+<section class="panel"><div class="bar">Public observations</div><div class="body"><p class="distinction-goals"></p><h2>Contract targets</h2><ul class="target-list" id="live-targets"></ul><h2>Recent observations</h2><ul class="log" id="observations"><li>The original bench has been retained until a decision is made concerning its retention.</li></ul></div></section>
 </div>
 </div>
 </div>
@@ -1448,14 +1452,17 @@ function openDesk(view          ) {
   }
 }
 for (const view of deskViews) {
-  element('desk-' + view).addEventListener('click', () => openDesk(view));
+  element('desk-' + view).addEventListener('click', () => {
+    openDesk(view);
+    if (view === 'results') renderLiveTargets();
+  });
 }
 let practiceSeconds = 0;
 let tenths = 0;
 
 const notices                          = {
   correct: 'Customer seated on replacement bench. Previous bench remains in position.',
-  wrong: 'Original bench occupied in error. No penalty applies under standing orders.',
+  wrong: 'Original bench occupied in error. The Authority has counted the sitting.',
   paid: 'Half a Kitchen confirms receipt of the required attention.',
   pass: 'Customer proceeded without requiring a seating determination.'
 };
@@ -1825,6 +1832,7 @@ function render() {
     running ? 'New faults pause the shift.' :
     !tested ? 'Test the entrance programme first. Open the player register to check its status.' :
     contract.elapsed === 0 ? 'Revise and test the slots, or start the shift when ready.' : 'Resume the shift when ready.');
+  if (!element('desk-results-view').hidden) renderLiveTargets();
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {
       const item = document.createElement('li');
@@ -1833,6 +1841,21 @@ function render() {
     }));
   }
   redrawMap();
+}
+
+function renderLiveTargets() {
+  const list = element('live-targets');
+  const {checks} = contract.report();
+  const rows = checks.map(({label,value,target,limit,met}) => {
+    const row = document.createElement('li');
+    row.dataset.state = met ? 'met' : limit ? 'failed' : 'pending';
+    const progress = limit
+      ? (met ? target - value + ' to spare' : value - target + ' over limit')
+      : (met ? 'target reached' : target - value + ' still needed');
+    row.textContent = label + ' · ' + value + ' / ' + (limit ? 'max ' : '') + target + ' · ' + progress;
+    return row;
+  });
+  list.replaceChildren(...rows);
 }
 
 function showReport() {
