@@ -769,7 +769,7 @@ let benchInProgress = false;
 
 function showPersonnelFile() {
   const canReturn = benchInProgress && !contract.closed;
-  put('enter-game',canReturn ? '▶ Return to A Bench Too Far' : '▶ New game');
+  put('enter-game',canReturn ? '▶ Return to A Bench Too Far' : '▶ Start first shift');
   for (const id of ['bench','station'] as const) {
     const record = readPersonnel(id);
     const summary = element('personnel-' + id);

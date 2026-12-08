@@ -27,7 +27,7 @@ first message on the entrance display and test what Jean does. The edit
 carries over to the full playlist. The shift clock stays paused
 while you learn.
 
-Choose **New game** to start the contract or **Sandbox mode** to build your
+Choose **Start first shift** to start the contract or **Sandbox mode** to build your
 own installation.
 
 Then run the Half a Kitchen advert and the directions past the same three
