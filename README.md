@@ -58,7 +58,7 @@ you’ve tested the programme, press **▶** to start the shift.
    Pass the contract to qualify for **Queue Stewardship** (at most 12 parcel
    shoppers leave without directions) or **Budget Restraint** (£875 left).
 
-Use **Playlist** to test messages, **Job inbox** to answer requests and
+The playlist shows the sign each slot puts on screen and how shoppers respond. Use **Playlist** to test messages and the full three-slot loop, **Job inbox** to answer requests and
 **Players** to commission or repair a display. **Shift results** shows the
 live contract targets, how far you are from each one, and recent observations. **Ⅱ** pauses the clock and **»** toggles
 fast-forward.

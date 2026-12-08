@@ -84,7 +84,7 @@ function reset() {
   cancelAnimationFrame(bakeryFrame);
   bakeryProgress = 0;
   chosenBakerySite = null;
-  put('site-description','Select E or F on the map or here to compare the trade-off.');
+  put('site-description','Pick a location to see what it costs and what happens if the cable fails.');
   openingWalker = openingDestination = null;
   openingResult = '';
   tutorial = 'choose';
@@ -104,6 +104,13 @@ function reset() {
   render();
 }
 
+const signContent: Record<Notice, {headline: string; copy: string; effect: string}> = {
+  replacement: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the new collection seat (C).', effect: 'Sends parcel customers to the seat where staff bring orders.'},
+  original: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the old seat (B).', effect: 'Sends parcel customers to the old seat. Staff deliver parcels to C.'},
+  paid: {headline: '50% OF A KITCHEN', copy: '100% finance available. The other half is extra.', effect: 'Earns money when shoppers watch. Parcel customers get no directions.'},
+  safety: {headline: 'KEEP ROUTE CLEAR', copy: 'The fire exit is to remain unoccupied, including temporarily.', effect: 'Shows a safety notice. It earns no advertising money and gives no parcel directions.'}
+};
+
 function programmeUI() {
   const boxes: [ScreenPosition, Programme | null][] = [
     ['entrance',contract.programme], ['bench',contract.benchProgramme]
@@ -114,18 +121,40 @@ function programmeUI() {
     container.replaceChildren();
     if (!programme) continue;
     for (const [slot, value] of programme.entries()) {
+      const row = document.createElement('div');
       const label = document.createElement('label');
       label.textContent = 'Slot ' + (slot + 1);
       const select = document.createElement('select');
       select.setAttribute('aria-label', (position === 'entrance' ? 'Entrance' : 'Bench') + ' slot ' + (slot + 1));
       for (const [key,name] of Object.entries(NOTICES)) select.add(new Option(name,key,false,key === value));
+      const sign = document.createElement('div');
+      sign.className = 'slot-sign';
+      const headline = document.createElement('strong');
+      const copy = document.createElement('span');
+      sign.append(headline, copy);
+      const effect = document.createElement('p');
+      effect.className = 'slot-effect';
+      effect.id = position + '-slot-' + (slot + 1) + '-effect';
+      select.setAttribute('aria-describedby', effect.id);
+      function updateSign(notice: Notice) {
+        const message = signContent[notice];
+        sign.dataset.notice = notice;
+        headline.textContent = message.headline;
+        copy.textContent = message.copy;
+        effect.textContent = notice === 'paid' && position === 'bench'
+          ? 'Earns money from views. Parcel customers at the benches follow the old sign instead.'
+          : message.effect;
+      }
+      updateSign(value);
       select.addEventListener('change', () => {
         programme[slot] = select.value as Notice;
+        updateSign(programme[slot]);
         put('test-result','Programme revised. Run another test to see the effect.');
         render();
       });
       label.append(select);
-      container.append(label);
+      row.append(label, sign, effect);
+      container.append(row);
     }
   }
   element('bench-now').hidden = !contract.benchProgramme;
@@ -311,7 +340,7 @@ function render() {
   put('speed-label',fast ? '4×' : '1×');
   buyButton.disabled = contract.closed || contract.cash < SECOND_SCREEN_COST;
   put('correct','New seat ' + contract.counts.correct + ' / ' + TARGET.correct);
-  put('paid','Paid ' + contract.counts.paid + ' / ' + TARGET.paid);
+  put('paid','Paid views ' + contract.counts.paid + ' / ' + TARGET.paid);
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   const queued = contract.collectionQueue.length;
@@ -420,6 +449,15 @@ function render() {
     : order?.kind === 'rodent' ? 'Dave, Field Engineering · Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
     : order?.kind === 'spill' ? 'Clive, Commercial · A customer has returned the promotional film to the screen. Please retain the original viewing figure.'
     : 'Heartbeat present. Panel showing the scheduled programme.'));
+  const repairOptions = order?.kind === 'windows'
+    ? 'Both options restore the screen. Deferring updates also prevents the scheduled restart later this shift.'
+    : order?.kind === 'rodent'
+      ? 'Either repair takes 12 seconds once you resume. Armouring the cable costs £45 more and protects against another bite.'
+      : order?.kind === 'spill'
+        ? 'Cleaning restores the screen after 12 seconds of shift time. The calmer advert reduces repeat incidents and earns £1 per view instead of £2. You can do both.'
+        : '';
+  element('repair-options').hidden = !repairOptions;
+  put('repair-options', repairOptions);
   if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
   else put('service-feedback',contract.lastService);
@@ -540,8 +578,8 @@ function runPreview(notice: 'paid'|'replacement') {
   const card = element('preview-card');
   card.hidden = false;
   card.dataset.notice = notice;
-  put('preview-headline',notice === 'paid' ? '50% OF A KITCHEN' : 'ORDER COLLECTION →');
-  put('preview-copy',notice === 'paid' ? '100% finance available. The other half is extra.' : 'Please wait at the new collection seat.');
+  put('preview-headline',signContent[notice].headline);
+  put('preview-copy',signContent[notice].copy);
 
   put('preview-summary','Observation underway. Shift paused.');
   let seconds = 0;
@@ -566,7 +604,7 @@ function runPreview(notice: 'paid'|'replacement') {
       put('playlist-coach','Now try directions. Compare what the collection customer does when the arrow appears.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
     } else {
-      put('playlist-coach','Use the directions and advert together. Keep the starting slots or edit them below, then choose Test programme.');
+      put('playlist-coach','Use the directions and advert together. Keep the starting slots or edit them below, then choose Test all three slots.');
       put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
     }
   }

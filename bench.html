@@ -71,7 +71,7 @@
 .contract-bench{position:absolute;top:60%;width:23px;height:5px;background:#c68f74;box-shadow:0 4px #5e483d}
 .contract-bench:first-child{left:6%}.contract-bench:nth-child(2){right:6%;background:#f0d58c}
 @media(max-width:760px){.title-hero{grid-template-columns:1fr;gap:12px}.title-cover{max-width:620px}}
-#opening-slots .slots label:not(:first-child){display:none}
+#opening-slots .slots > div:not(:first-child){display:none}
 .map{position:relative}
 .site-pin{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;min-width:30px;font-weight:bold}
 .site-pin[aria-pressed=true]{background:#f2d283;outline:2px solid #21372e}
@@ -82,6 +82,9 @@
 .contract-play{display:inline-flex;align-items:center;min-height:34px;margin-top:4px;font:inherit;font-weight:bold;line-height:1.2;text-decoration:none;cursor:pointer}
 .contract-play:focus-visible{outline:2px solid #1c345e;outline-offset:2px}
 .personnel-intro{margin:4px 0 8px}.personnel-summary{margin:7px 0;padding-left:8px;border-left:2px solid #9a8c65}.personnel-summary p{margin:3px 0}
+.slot-sign{display:grid;gap:2px;margin-top:4px;padding:6px 8px;border:2px solid #59685a;background:#19392f;color:#f8efc9;font:12px/1.35 ui-monospace,monospace}
+.slot-sign[data-notice=paid]{background:#202261;color:#fff1bf;border-color:#bc8d5f}
+.slot-effect{font-size:12px}
 .target-list{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:5px}
 .target-list li{padding:6px 8px;border-left:4px solid #858a72;background:#eeead8}
 .target-list li[data-state=met]{border-color:#3c795b}
@@ -138,10 +141,10 @@
 <button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
 </nav>
 <div class="right" id="desk-playlist-view">
-<section class="panel"><div class="bar">Entrance programme</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">The screen repeats these three slots in order, for five seconds each.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. The screen loops all three. A shopper only sees the message that is on when they arrive.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test programme</button><p id="test-result" role="status"></p></div></section>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test all three slots</button><p id="test-result" role="status"></p></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
@@ -152,20 +155,20 @@
 <fieldset id="bakery-sites"><legend>Compare display sites</legend>
 <label><input type="radio" name="bakery-site" id="choose-shared"> E · By the shared cable · £45</label>
 <label><input type="radio" name="bakery-site" id="choose-install"> F · At the waiting line · £75</label>
-<p id="site-description" role="status">Select E or F on the map or here to compare the trade-off.</p>
+<p id="site-description" role="status">Pick a location to see what it costs and what happens if the cable fails.</p>
 </fieldset>
-<div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-install" disabled>Install selected display</button><button class="btn" id="bakery-interrupt">Use entrance screen · refund £20</button></div>
-<p id="bakery-result" role="status"></p><p class="task-note">This job is optional. Press ▶ above the map to start the five-minute shift. Incoming jobs and faults pause the clock.</p>
+<div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-install" disabled>Install selected display</button><button class="btn" id="bakery-interrupt">Replace the entrance advert with bakery directions · refund £20</button></div>
+<p id="bakery-result" role="status"></p><p class="task-note">You can leave this job open and press ▶ above the map. If you take it, missed bakery customers during a cable outage count toward your result.</p>
 </div></section>
 <section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
-<p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can check the player by hand.</p>
-<div class="controls"><button class="btn primary" id="millennium-test">Pay Dave to test it · £40</button><button class="btn" id="millennium-declare">Declare it ready · £0</button></div>
+<p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can test the entrance screen for £40 and prevent its first Windows outage. Filing the form is free. If the screen goes blue, you can repair it during the shift.</p>
+<div class="controls"><button class="btn primary" id="millennium-test">Pay Dave to test it · £40</button><button class="btn" id="millennium-declare">File the form without a test · £0</button></div>
 <p id="millennium-result" role="status"></p></div></section>
 </div>
 <div class="right" id="desk-players-view" hidden>
-<section class="panel"><div class="bar">Player register</div><div class="body">
+<section class="panel"><div class="bar">Screen status and repairs</div><div class="body">
 <p class="brief" id="next-step"></p>
-<div class="controls"><button class="btn" id="inspect-entrance">Inspect RP-01 · Entrance</button><button class="btn" id="inspect-bench" disabled>Inspect RP-02 · Benches</button></div>
+<div class="controls"><button class="btn" id="inspect-entrance">Inspect entrance screen</button><button class="btn" id="inspect-bench" disabled>Inspect bench screen</button></div>
 <p id="register" class="now"></p>
 <div id="entrance-controls" hidden>
 <p id="live-queue-detail"></p>
@@ -173,8 +176,8 @@
 <p id="interrupt-feedback" role="status"></p>
 </div>
 <div id="work-order" hidden>
-<p id="fault" role="status"></p>
-<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow · 5 s</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Air calmer advert · £1/view</button></div>
+<p id="fault" role="status"></p><p id="repair-options" class="brief" hidden></p>
+<div class="controls"><button class="btn" id="check-signal">Check signal</button><button class="btn" id="commission">Commission player</button><button class="btn" id="reboot">Restart Windows player</button><button class="btn" id="defer">Restart and defer updates</button><button class="btn" id="temporary-arrow" hidden>Put out a temporary arrow · 5 s</button><button class="btn" id="patch">Send engineer: patch · £65</button><button class="btn" id="protect">Send engineer: armour cable · £110</button><button class="btn" id="clean">Send cleaner · £65</button><button class="btn" id="calm">Switch to calmer advert · earns £1 per view</button></div>
 </div>
 <p id="queue-feedback" hidden></p><p id="service-feedback" role="status"></p>
 </div></section>
