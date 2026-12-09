@@ -78,7 +78,7 @@ A commissioned bench screen can give directions during the advert. Watch the map
 Platform 2 while Half a Kitchen has paid for the concourse board. Update
 the entrance, decide what to do about the advert, and see who catches the
 train. Use **A**, **B** or **J** on the map to inspect the boards or junction
-display. Watch passengers walk through the junction and queue beside the tracks. Call
+display. Watch passengers walk through the junction and queue beside the tracks. Set the boards before choosing **Start departure countdown** beside the job. Call
 the wrong-platform queue across in groups of two. The recall panel shows
 how many can reach the train. Calling during the advert refunds its booking. The 14:28 then moves back to Platform 1. Your remaining cash, both
 boards and any hired junction display carry over. Get at least nine passengers

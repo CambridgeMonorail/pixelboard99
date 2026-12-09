@@ -1542,6 +1542,7 @@ let bakeryProgress = 0;
 let bakeryFrame = 0;
 
 const PARCEL_WALK_SECONDS = 3;
+const reducedParcelMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let parcelWalkers                                                                         = [];
 
 let contract = new BenchContract();
@@ -1781,6 +1782,10 @@ function redrawMap() {
     drawCustomer(from.x,from.y,'#ecac72');
   }
   for (const walker of parcelWalkers) {
+    if (reducedParcelMotion.matches) {
+      drawCustomer(walker.to.x,walker.to.y,walker.colour);
+      continue;
+    }
     const progress = Math.min(1, (contract.elapsed + tenths / 10 - walker.start) / PARCEL_WALK_SECONDS);
     const onPath = progress >= .25;
     const from = onPath ? walker.path : walker.from;

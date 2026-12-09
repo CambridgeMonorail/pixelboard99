@@ -58,7 +58,7 @@ function showStation() {
     : 'The concourse gets the first four arrivals and its advert runs until four seconds before departure. Your cash and signs carry over. The junction is the last display passengers see.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Rush running' : 'Rush paused');
-  stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start the rush');
+  stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start departure countdown');
   stationText('board-entrance',departure.train + ' · Platform ' + station.boards.entrance);
   stationText('board-concourse',station.advertOn ? 'Half a Kitchen · Paid advert · ' + (departure.advertSeconds-station.elapsed) + ' s'
     : departure.train + ' · Platform ' + station.boards.concourse);
