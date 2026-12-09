@@ -82,7 +82,7 @@ display. Watch passengers walk through the junction and queue beside the tracks.
 the wrong-platform queue across in groups of two. The recall panel shows
 how many can reach the train. Calling during the advert refunds its booking. The 14:28 then moves back to Platform 1. Your remaining cash, both
 boards and any hired junction display carry over. Get at least nine passengers
-onto each train. Choose either contract directly in the **Contract Register**.
+onto each train. Choose any contract directly in the **Contract Register**, or use the one-minute station link on the title screen. The station report records the advert decision and passenger outcome for each train.
 Use **Home** from either contract or Sandbox mode to return to the title screen.
 The **Personnel File** remembers your best completed result and all earned
 distinctions in this browser. Use **Replay** to try for a better result or a

@@ -54,6 +54,7 @@ h2{font-size:19px}
 #station-event{margin:7px 0 0}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
+.departure-recap{list-style:none;margin:8px 0;padding:0}.departure-recap li{margin:5px 0;padding:6px 8px;background:#eae4cf;border:1px solid #a2a38e}.departure-recap strong{margin-inline-end:6px}
 </style>
 </head>
 <body>
@@ -74,6 +75,7 @@ h2{font-size:19px}
 </section>
 <div id="station-report" hidden>
 <h2 id="report-heading" tabindex="-1"></h2>
+<ul id="departure-recap" class="departure-recap"></ul>
 <p id="station-report-text"></p>
 <p id="station-distinction"></p><p id="station-save-note" role="status"></p>
 <button class="btn primary" id="next-departure">Prepare the second departure</button>
@@ -1405,6 +1407,24 @@ function animateStation(now       ) {
   if (stationRunning) walkFrame = requestAnimationFrame(animateStation);
 }
 
+function departureRecap() {
+  const list = stationElement('departure-recap');
+  list.replaceChildren(...station.outcomes.map((result,index) => {
+    const line = document.createElement('li');
+    const train = document.createElement('strong');
+    train.textContent = DEPARTURES[index].train;
+    const advert = result.refunded ? 'You cut the advert and refunded £' + result.refunded + '.'
+      : 'You let Half a Kitchen’s advert run in full.';
+    const people = result.crossing
+      ? result.crossing + (result.crossing === 1 ? ' passenger was' : ' passengers were') + ' still crossing when the train left. The call was heard in full.'
+      : result.rescued ? 'Your recall got ' + result.rescued + (result.rescued === 1 ? ' passenger' : ' passengers') + ' aboard.'
+      : result.missed === 0 ? 'Everyone caught the train.'
+      : result.missed + (result.missed === 1 ? ' passenger waited' : ' passengers waited') + ' at a platform without a train.';
+    line.append(train,document.createTextNode(' ' + advert + ' ' + people));
+    return line;
+  }));
+}
+
 function showStation() {
   const departure = station.departure;
   const junction = station.junction;
@@ -1477,12 +1497,9 @@ function showStation() {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
-    const rescued = station.outcomes.reduce((sum,result) => sum+result.rescued,0);
-    const stillCrossing = station.outcomes.reduce((sum,result) => sum+result.crossing,0);
+    departureRecap();
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
-      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.' +
-      (rescued ? ' ' + rescued + ' caught a train after being called across.' : '') +
-      (stillCrossing ? ' ' + stillCrossing + ' were still crossing when their train left.' : ''));
+      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
     stationText('station-distinction',station.crossingCount ?
       'The station confirms that the announcement was made in time to be heard.' : station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
       ? 'Joint commendation. Everyone caught a train and both adverts ran in full.' : station.missed

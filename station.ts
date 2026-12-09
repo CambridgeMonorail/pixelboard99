@@ -48,6 +48,24 @@ function animateStation(now:number) {
   if (stationRunning) walkFrame = requestAnimationFrame(animateStation);
 }
 
+function departureRecap() {
+  const list = stationElement('departure-recap');
+  list.replaceChildren(...station.outcomes.map((result,index) => {
+    const line = document.createElement('li');
+    const train = document.createElement('strong');
+    train.textContent = DEPARTURES[index].train;
+    const advert = result.refunded ? 'You cut the advert and refunded £' + result.refunded + '.'
+      : 'You let Half a Kitchen’s advert run in full.';
+    const people = result.crossing
+      ? result.crossing + (result.crossing === 1 ? ' passenger was' : ' passengers were') + ' still crossing when the train left. The call was heard in full.'
+      : result.rescued ? 'Your recall got ' + result.rescued + (result.rescued === 1 ? ' passenger' : ' passengers') + ' aboard.'
+      : result.missed === 0 ? 'Everyone caught the train.'
+      : result.missed + (result.missed === 1 ? ' passenger waited' : ' passengers waited') + ' at a platform without a train.';
+    line.append(train,document.createTextNode(' ' + advert + ' ' + people));
+    return line;
+  }));
+}
+
 function showStation() {
   const departure = station.departure;
   const junction = station.junction;
@@ -120,12 +138,9 @@ function showStation() {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
-    const rescued = station.outcomes.reduce((sum,result) => sum+result.rescued,0);
-    const stillCrossing = station.outcomes.reduce((sum,result) => sum+result.crossing,0);
+    departureRecap();
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
-      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.' +
-      (rescued ? ' ' + rescued + ' caught a train after being called across.' : '') +
-      (stillCrossing ? ' ' + stillCrossing + ' were still crossing when their train left.' : ''));
+      caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
     stationText('station-distinction',station.crossingCount ?
       'The station confirms that the announcement was made in time to be heard.' : station.final && station.outcomes.every(result => result.missed === 0 && result.refunded === 0)
       ? 'Joint commendation. Everyone caught a train and both adverts ran in full.' : station.missed
