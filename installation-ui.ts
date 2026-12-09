@@ -7,7 +7,7 @@ const ink = plan.getContext('2d')!;
 const money = (amount:number) => '£' + amount;
 const mountCost = DISPLAY_OPTIONS.budget.cost + PLAYER_OPTIONS.stick.cost;
 const tileKey = ({x,y}:Point) => `${x},${y}`;
-const planPoint = ({x,y}:Point):[number,number] => [118 + (x-8)*82, 58 + (y-5)*49];
+const planPoint = ({x,y}:Point):[number,number] => [213 + (x-8)*54 - (y-7)*37, 116 + (x-8)*19 + (y-7)*24];
 let cableTool: CableKind|'lift' = 'tape';
 let preview:InstallationRoute | undefined;
 let opened = false;
@@ -59,7 +59,7 @@ function drawFacilities(x:number,y:number) {
   const entering = Math.min(1,facilitiesProgress/.27);
   const leaving = Math.max(0,(facilitiesProgress-.72)/.28);
   const vanX = x-58 - (1-entering)*155 + leaving*245;
-  const vanY = y-17;
+  const vanY = y-17 + (vanX-x)*.22;
   ink.fillStyle = '#10221c';
   ink.fillRect(vanX-28,vanY+6,60,13);
   ink.fillStyle = '#d7d6b4';
@@ -85,32 +85,64 @@ function drawFacilities(x:number,y:number) {
   }
 }
 
+function planFace(points:readonly [number,number][], colour:string) {
+  ink.fillStyle = colour;
+  ink.beginPath();
+  points.forEach(([x,y],index) => index ? ink.lineTo(x,y) : ink.moveTo(x,y));
+  ink.closePath();
+  ink.fill();
+}
+
+function footprint(x:number,y:number,width:number,depth:number):[number,number][] {
+  return [{x,y},{x:x+width,y},{x:x+width,y:y+depth},{x,y:y+depth}].map(planPoint);
+}
+
+function drawUnit(x:number,y:number,name:string,roof:string) {
+  const ground = footprint(x,y,1.2,.83);
+  const ridge = ground.map(([px,py]):[number,number] => [px,py-25]);
+  planFace([ground[3],ground[2],ridge[2],ridge[3]],'#9f9b81');
+  planFace([ground[1],ground[2],ridge[2],ridge[1]],'#747a66');
+  planFace(ridge,roof);
+  const [px,py] = ridge[3];
+  ink.fillStyle = '#23382d';
+  ink.fillRect(px+7,py+3,42,12);
+  ink.fillStyle = '#f3e0ac';
+  ink.font = 'bold 7px Tahoma, sans-serif';
+  ink.textAlign = 'center';
+  ink.fillText(name,px+28,py+12);
+}
+
 function drawPlan() {
-  ink.fillStyle = '#223b31';
+  ink.fillStyle = '#1c322b';
   ink.fillRect(0,0,plan.width,plan.height);
-  ink.fillStyle = '#374f3b';
-  ink.fillRect(18,34,684,48);
-  ink.fillStyle = '#43594b';
-  ink.fillRect(18,183,684,47);
-  ink.fillStyle = '#536d51';
-  ink.fillRect(18,242,684,44);
-  const [crossX,crossY] = planPoint(DELIVERY_CROSSING);
-  ink.fillStyle = '#78664c';
-  ink.fillRect(crossX-25,crossY-30,50,61);
-  for (let offset = -18; offset < 20; offset += 9) {
-    ink.fillStyle = '#c2a16c';
-    ink.fillRect(crossX+offset,crossY-28,4,8);
-    ink.fillRect(crossX+offset,crossY+20,4,8);
+  planFace(footprint(6.8,4.35,8.35,6.3),'#42624a');
+  planFace(footprint(7,4.55,8,1.3),'#5d6858');
+  planFace(footprint(7,5.85,8,1.18),'#76836b');
+  planFace(footprint(7,7.03,8,1.9),'#b5a98a');
+  planFace(footprint(7,7.65,8,0.76),'#5d6357');
+  planFace(footprint(7,8.93,8,1.39),'#8c9c77');
+  for (let x = 7; x < 15; x++) {
+    planFace(footprint(x+.08,7.11,.82,.44),'#c3b393');
+    planFace(footprint(x+.08,8.44,.82,.42),'#c3b393');
+    planFace(footprint(x+.08,9.05,.83,.55),'#a5a786');
   }
+  planFace(footprint(8.58,7.64,.84,.78),'#8b795b');
+  for (let offset = 0; offset < 4; offset++) {
+    planFace(footprint(8.67 + offset*.18,7.71,.075,.65),'#d4ba81');
+  }
+  drawUnit(11.7,4.45,'PARCELS','#77654b');
+  drawUnit(13.36,4.45,'UNIT 4½','#825f4c');
+  drawUnit(12.6,9.76,'ESTATES','#65716b');
+  const [crossX,crossY] = planPoint(DELIVERY_CROSSING);
   const label = (value:string,x:number,y:number,colour='#f7e9c2', size=16) => {
     ink.fillStyle = colour;
     ink.font = `bold ${size}px Tahoma, sans-serif`;
     ink.textAlign = 'center';
     ink.fillText(value,x,y);
   };
-  label('SERVICE LANE',525,26);
-  label('DELIVERY CROSSING',229,238,'#f5d597',13);
-  label('SHOPFRONT WALKWAY',546,303);
+  label('SERVICE LANE',336,33,'#f7e9c2',13);
+  label('DELIVERY CROSSING',crossX-4,crossY+42,'#fff0c4',11);
+  label('SHOPFRONT WALKWAY',419,324,'#f7e9c2',13);
 
   const cables = new Map(install.network.cables);
   const planned = new Set(newRouteTiles(install.network,preview?.tiles ?? []).map(tileKey));
@@ -141,8 +173,12 @@ function drawPlan() {
   ink.setLineDash([]);
   const [cx,cy] = planPoint(install.network.cabinet);
   ink.fillStyle = '#a1cb8b';
-  ink.fillRect(cx-13,cy-19,26,34);
-  label('CABINET',cx,cy+32,'#eff5d9',13);
+  ink.fillRect(cx-11,cy-20,22,24);
+  ink.fillStyle = '#6c946e';
+  ink.fillRect(cx+7,cy-18,6,24);
+  ink.fillStyle = '#e3e8aa';
+  ink.fillRect(cx-7,cy-16,3,3);
+  label('CABINET',cx-25,cy-27,'#eff5d9',11);
   if (install.clearance?.removed) {
     label('×',crossX,crossY+8,'#ffc2ad',42);
     label('CLEARED',crossX,crossY-22,'#ffe8da',13);
@@ -151,7 +187,7 @@ function drawPlan() {
     for (const [site, point] of Object.entries(SPONSOR_SITES)) {
       const [x,y] = planPoint(point);
       const active = site === install.sponsorSite;
-      const audienceY = site === 'opening' ? y-68 : y+86;
+      const audienceY = site === 'opening' ? y-69 : y+72;
       ink.strokeStyle = active ? '#c9ffff' : '#929d8d';
       ink.lineWidth = 2;
       ink.setLineDash([4,4]);
@@ -160,7 +196,7 @@ function drawPlan() {
       ink.lineTo(x,audienceY);
       ink.stroke();
       ink.setLineDash([]);
-      label(site === 'opening' ? 'OPENING GUESTS' : 'DELIVERY DRIVERS', site === 'opening' ? x : 85, audienceY-5, ink.strokeStyle, 12);
+      label(site === 'opening' ? 'OPENING GUESTS' : 'DELIVERY DRIVERS', site === 'opening' ? x+44 : x-16, audienceY-5, ink.strokeStyle, 12);
       if (!active) label('○',x,y+5,ink.strokeStyle,18);
     }
   }
@@ -186,7 +222,7 @@ function drawPlan() {
     const online = Boolean(screen?.connected);
     const delivery = index === 2 && install.sponsorSite === 'delivery';
     const groupX = delivery ? x+25 : x-16;
-    const groupY = delivery ? y+52 : y-68;
+    const groupY = delivery ? y+49 : y-64;
     const count = index === 1 ? 3 : 2;
     const reaction = assigned && !online;
     const shift = reaction && index !== 1 ? 9 : 0;
