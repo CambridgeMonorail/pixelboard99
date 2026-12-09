@@ -1086,14 +1086,14 @@ element('practice').addEventListener('click',() => {
   reportDialog.close();
   render();
 });
+const titleGuide = element<HTMLDialogElement>('title-guide');
+element('title-help').addEventListener('click', () => titleGuide.showModal());
 const guide = element<HTMLDialogElement>('game-guide');
-for (const id of ['title-help','game-help']) {
-  element(id).addEventListener('click',() => {
-    running = false;
-    render();
-    guide.showModal();
-  });
-}
+element('game-help').addEventListener('click', () => {
+  running = false;
+  render();
+  guide.showModal();
+});
 let benchInProgress = false;
 
 function showPersonnelFile() {

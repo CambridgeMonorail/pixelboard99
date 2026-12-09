@@ -10,7 +10,8 @@ need to go and earn money by showing adverts.
 
 **[▶ Play Signage Tycoon ’99](https://cambridgemonorail.github.io/signage-tycoon-99/)**
 
-Free in your browser. No installation or account required.
+Free in your browser. No installation or account required. Open **How to play**
+on the home page for an overview of contracts and Sandbox.
 
 ![The Lower Grumbling estate map beside an open bakery job with options to refund the advert or install a dedicated queue display](docs/lower-grumbling-shift.jpg)
 
