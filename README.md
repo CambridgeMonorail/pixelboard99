@@ -49,7 +49,7 @@ and choose **Start 5-minute contract** when you are ready.
    Advertisers count the people who stop and look. Sometimes it’s the same
    person.
 4. **Keep the estate working.** When Keith the Rat chews the shared cable,
-   the £75 display at the bakery keeps its saved directions. The £45
+   the £75 display at the bakery keeps its saved directions. Comparing E and F shows the shared run on the map. During the outage, the map marks the bite and labels each screen that loses its feed. The £45
    display reuses the shared cable and needs a temporary arrow while Dave
    drives to the site. The arrow takes five seconds to set up. If you
    accept the bakery job, more than one customer missing the waiting line

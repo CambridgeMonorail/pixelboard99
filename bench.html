@@ -87,6 +87,7 @@
 .contract-play{display:inline-flex;align-items:center;min-height:34px;margin-top:4px;font:inherit;font-weight:bold;line-height:1.2;text-decoration:none;cursor:pointer}
 .contract-play:focus-visible{outline:2px solid #1c345e;outline-offset:2px}
 .personnel-intro{margin:4px 0 8px}.personnel-summary{margin:7px 0;padding-left:8px;border-left:2px solid #9a8c65}.personnel-summary p{margin:3px 0}
+.cable-map-status{margin:0;padding:6px 10px;background:#203930;color:#fff1c5;font-size:13px}
 .parcel-map-key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 10px;background:#e9e2cc;color:#24332c;font-size:13px}
 .parcel-map-key i{display:inline-block;width:10px;height:10px;border:1px solid #534a3b;margin-right:5px}
 .parcel-waiting{background:#ecac72}.parcel-directed{background:#9ee3ad}.parcel-left{background:#e69b9a}
@@ -154,6 +155,7 @@
     </div>
   </section>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
+  <p id="cable-map-status" class="cable-map-status" role="status" hidden></p>
   <div id="parcel-map-key" class="parcel-map-key" hidden>
     <span><i class="parcel-waiting"></i>Waiting for directions</span>
     <span><i class="parcel-directed"></i>Walking to collection</span>

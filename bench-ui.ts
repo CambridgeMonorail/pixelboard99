@@ -89,8 +89,8 @@ function reset(replayProgramme?: Programme) {
   world.grid[9][10] = 'path';
   world.grid[9][2] = 'path';
   world.screens = [makeScreen(entranceDisplay)];
-  world.cables.set('7,8','conduit');
-  world.cables.set('6,8','conduit');
+  world.cables.set('8,7','conduit');
+  world.cables.set('7,7','conduit');
   running = practice = fast = tested = contractStarted = false;
   tenths = practiceSeconds = 0;
   inspected = null;
@@ -266,6 +266,52 @@ function drawParkLandmarks() {
   if (tested || contract.cableDowntime) parkSign({x:4.7,y:8.9},'KEEP EXIT CLEAR');
 }
 
+function drawBakeryCable(cableOut: boolean, bakerySite: BakerySite|null) {
+  const junction = {x:8,y:7};
+  const branch = {x:7,y:7};
+  const bite = {x:8,y:7.55};
+  const colour = cableOut ? '#ff9979' : '#9beac8';
+  const routes = [[junction,branch,entranceDisplay]];
+  if (bakerySite === 'shared') routes.push([branch,bakerySites.shared]);
+  if (contract.benchProgramme) routes.push([junction,{x:11,y:7},benchDisplay]);
+  if (cableOut) {
+    routes.push([world.cabinet,{x:8,y:7.72}], [{x:8,y:7.38},junction]);
+  } else routes.push([world.cabinet,junction]);
+  context.save();
+  context.lineJoin = context.lineCap = 'round';
+  for (const route of routes) {
+    context.beginPath();
+    route.forEach((point,index) => {
+      const [x,y] = renderer.iso(point.x,point.y);
+      if (index) context.lineTo(x,y);
+      else context.moveTo(x,y);
+    });
+    context.strokeStyle = '#172d29';
+    context.lineWidth = 9;
+    context.stroke();
+    context.strokeStyle = colour;
+    context.lineWidth = 4;
+    if (cableOut) context.setLineDash([6,4]);
+    context.stroke();
+    context.setLineDash([]);
+  }
+  if (cableOut) {
+    const [x,y] = renderer.iso(bite.x,bite.y);
+    context.fillStyle = '#452920';
+    context.fillRect(x-9,y-9,18,18);
+    context.strokeStyle = colour;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(x-5,y-5);
+    context.lineTo(x+5,y+5);
+    context.moveTo(x+5,y-5);
+    context.lineTo(x-5,y+5);
+    context.stroke();
+    mapNote(x+162,y-53,'KEITH’S BITE',colour);
+  }
+  context.restore();
+}
+
 function redrawMap() {
   for (const [index, screen] of world.screens.entries()) {
     const position = index === 0 ? 'entrance' : 'bench';
@@ -274,6 +320,10 @@ function redrawMap() {
   }
   renderer.draw(world,null,null);
   drawParkLandmarks();
+  const cableOut = !contract.closed && contract.orders.some(order => order.kind === 'rodent');
+  const fitted = contract.bakeryResolution;
+  const siteOnMap = fitted === 'shared' || fitted === 'install' ? fitted : !fitted ? chosenBakerySite : null;
+  if (cableOut || siteOnMap) drawBakeryCable(cableOut,siteOnMap);
   const highlightedDestination = tutorial === 'walking' ? openingDestination
     : tutorial === 'arrived' && openingBooking === 'replacement' ? newBench : null;
   if (highlightedDestination) {
@@ -311,9 +361,9 @@ function redrawMap() {
   const onAir = tutorial === 'arrived' ? openingBooking ?? 'replacement'
     : tutorial === 'done' ? contract.activeNotice('entrance',practice ? practiceSeconds : contract.elapsed,!practice && !contract.closed)
       : contract.programme[0];
-  const screenMessage = contract.faultFor('entrance') && !contract.closed ? 'OFF' :
+  const screenMessage = cableOut ? 'NO FEED' : contract.faultFor('entrance') && !contract.closed ? 'OFF' :
     onAir === 'paid' ? 'ADVERT' : onAir === 'safety' ? 'NOTICE' : onAir === 'replacement' ? 'TO C' : 'TO B';
-  tag(entranceDisplay,'A · ' + screenMessage,onAir === 'paid' ? '#ffdd9c' : '#b4f1cf',false,true);
+  tag(entranceDisplay,'A · ' + screenMessage,cableOut ? '#ff9979' : onAir === 'paid' ? '#ffdd9c' : '#b4f1cf',false,true);
   if (waiting) {
     const [x,y] = renderer.iso(queueScreen.x,queueScreen.y);
     mapNote(x-39,y-38,waiting + ' waiting for directions', '#ffdd9c');
@@ -336,20 +386,25 @@ function redrawMap() {
   }
   tag(oldBench,'B','#f3b197',true);
   tag(newBench,'C','#f9db8e',true);
-  if (contract.benchProgramme) tag(benchDisplay,'RP-02','#b4f1cf',false);
+  if (contract.benchProgramme) tag(benchDisplay,cableOut ? 'RP-02 · NO FEED' : 'RP-02',
+    cableOut ? '#ff9979' : '#b4f1cf',false,true);
   if (tested || contract.cableDowntime) {
     tag(bakeryExit,'D','#f8d184',false);
     const [lineX,lineY] = renderer.iso(bakeryLine.x,bakeryLine.y);
     context.fillStyle = '#fff2b0';
     context.fillRect(lineX-27,lineY+6,54,3);
-    const cableOut = contract.orders.some(order => order.kind === 'rodent');
-    const fitted = contract.bakeryResolution;
     if (fitted === 'install' || fitted === 'shared') {
       const [screenX,screenY] = renderer.iso(bakerySites[fitted].x,bakerySites[fitted].y);
       context.fillStyle = '#233b30';
       context.fillRect(screenX+8,screenY-28,29,20);
       context.fillStyle = cableOut && fitted === 'shared' ? '#be7c67' : '#b4f1cf';
       context.fillRect(screenX+11,screenY-25,23,12);
+    }
+    if (siteOnMap) {
+      const [siteX,siteY] = renderer.iso(bakerySites[siteOnMap].x,bakerySites[siteOnMap].y);
+      const siteLabel = siteOnMap === 'shared' ? cableOut ? 'E · NO FEED' : 'E · SHARED FEED'
+        : cableOut && fitted === 'install' ? 'F · STILL ON' : 'F · SAVED DIRECTIONS';
+      mapNote(siteX+(siteOnMap === 'shared' ? 116 : 5),siteY+62,siteLabel,cableOut && siteOnMap === 'shared' ? '#ff9979' : '#b4f1cf');
     }
     const hasDirections = contract.temporaryArrow || contract.bakeryResolution === 'install';
     if (cableOut && contract.temporaryArrow) {
@@ -450,6 +505,18 @@ function render() {
   put('live-queue',queued + ' waiting · ' + contract.queueLeft + ' left without directions (max ' + PARCEL_QUEUE_LIMIT + ')');
   renderAirtime(queued);
   element('parcel-map-key').hidden = tutorial !== 'done';
+  const cableStatus = element('cable-map-status');
+  const cableOutNow = !contract.closed && contract.orders.some(order => order.kind === 'rodent');
+  const bakery = contract.bakeryResolution ?? chosenBakerySite;
+  const sharedScreens = 'Screen A' + (contract.benchProgramme ? ', bench screen RP-02' : '') +
+    (bakery === 'shared' ? ' and bakery screen E' : '');
+  cableStatus.hidden = tutorial !== 'done' || (!cableOutNow && bakery !== 'shared' && bakery !== 'install');
+  const cableMessage = cableOutNow
+    ? 'Keith bit the shared cable. No feed: ' + sharedScreens + '.' +
+      (bakery === 'install' ? ' Screen F is still showing its saved directions.' : '')
+    : 'Shared cable: ' + sharedScreens + '.' +
+      (bakery === 'install' ? ' F can show saved directions during an outage.' : '');
+  if (cableStatus.textContent !== cableMessage) cableStatus.textContent = cableMessage;
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
   element<HTMLButtonElement>('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
@@ -470,7 +537,7 @@ function render() {
   for (const site of ['shared','install'] as const) {
     const pin = element('site-' + site);
     const [x,y] = renderer.iso(bakerySites[site].x,bakerySites[site].y);
-    const pinOffset = site === 'shared' ? 32 : -27;
+    const pinOffset = site === 'shared' ? 70 : -27;
     pin.style.left = ((x+pinOffset)/plan.width*100) + '%';
     pin.style.top = ((y-24)/plan.height*100) + '%';
     pin.hidden = !tested || bakeryActions;
@@ -802,8 +869,8 @@ for (const site of ['shared','install'] as const) {
     chosenBakerySite = site;
     openDesk('jobs');
     put('site-description',site === 'shared'
-      ? 'Site E uses the existing cable. It costs £30 less, but loses its directions if the cable goes down.'
-      : 'Site F costs £30 more. It keeps a copy of the directions at the waiting line, so the queue can move when the cable goes down.');
+      ? 'Site E shares screen A’s cable. Pay £45 now. If that cable breaks, both lose their live feed.'
+      : 'Site F costs £75. It keeps a copy of the directions at the waiting line, so the queue can move when screen A loses its feed.');
     render();
   }
   element('site-' + site).addEventListener('click',compareSite);
@@ -956,8 +1023,7 @@ element('calm').addEventListener('click', () => {
 buyButton.addEventListener('click',() => {
   if (!contract.buyScreen()) return;
   world.screens.push(makeScreen(benchDisplay));
-  world.cables.set('9,8','conduit');
-  world.cables.set('10,8','conduit');
+  for (const x of [9,10,11]) world.cables.set(x + ',7','conduit');
   inspected = 'bench';
   put('test-result','RP-02 installed. Check its signal and commission it in the player register.');
   programmeUI();
