@@ -63,6 +63,13 @@ The playlist shows the sign each slot puts on screen and how shoppers respond. U
 live contract targets, how far you are from each one, and recent observations. **Ⅱ** pauses the clock and **»** toggles
 fast-forward.
 
+**Start shift** begins the five-minute clock and brings in live customers.
+Playlist tests are off the clock. During play, Half a Kitchen has three
+five-second entrance-screen bookings. Run the advert to earn views, or refund
+£12 and put parcel directions on the entrance screen for that booking.
+At most 30 parcel shoppers may leave without directions for the contract to pass.
+A commissioned bench screen can give directions during the advert.
+
 ## Beyond the first shift
 
 **[Platform Indifference](https://cambridgemonorail.github.io/signage-tycoon-99/platform-indifference.html)** is a short second contract at Middle Wittering Central. The 14:20 moves to

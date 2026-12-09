@@ -330,9 +330,13 @@ function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
-  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || (contract.closed && !practice);
+  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || contract.bookingPending || (contract.closed && !practice);
   const playLabel = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
   startButton.title = playLabel;
+  startButton.textContent = '▶ ' + playLabel;
+  const playlistStart = element<HTMLButtonElement>('start-from-playlist');
+  playlistStart.hidden = contract.elapsed > 0 || running || contract.closed;
+  playlistStart.disabled = startButton.disabled;
   startButton.setAttribute('aria-label',playLabel);
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
@@ -344,12 +348,13 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   const queued = contract.collectionQueue.length;
-  put('live-queue','Parcel queue ' + queued);
+  put('live-queue',queued + ' waiting · ' + contract.queueLeft + ' left without directions (max ' + PARCEL_QUEUE_LIMIT + ')');
+  renderAirtime(queued);
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
   element<HTMLButtonElement>('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
-    Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
-  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. ' +
+    contract.bookingAt() !== undefined || Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
+  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. Maximum ' + PARCEL_QUEUE_LIMIT + ' to pass. ' +
     (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
@@ -478,6 +483,35 @@ function render() {
   redrawMap();
 }
 
+function renderAirtime(queued: number) {
+  const booking = contract.bookingAt();
+  const next = BOOKED_AIRTIME.find(start => start > contract.elapsed);
+  const pending = contract.bookingPending;
+  element('airtime').hidden = tutorial !== 'done' || contract.closed;
+  element('airtime-actions').hidden = !pending;
+  const fault = contract.faultFor('entrance');
+  element<HTMLButtonElement>('refund-booking').disabled = Boolean(fault) || contract.cash < BOOKING_REFUND;
+  if (pending) {
+    put('airtime-status',queued + ' waiting for parcel directions. The advert takes over screen A for five seconds. ' +
+      (contract.benchCommissioned ? 'The bench screen can keep showing its own playlist.' : 'Show directions instead to serve the entrance queue.') +
+      (fault ? ' Screen A is down. The booking can be left in place.' : ''));
+  } else if (booking !== undefined) {
+    put('airtime-status',(contract.bookingChoices.get(booking) === 'directions' ? '£12 refunded. Parcel directions override the booking.' :
+      'Booked advert on screen A while the screen is working.') + ' The normal playlist resumes in ' + (booking + SLOT_SECONDS - contract.elapsed) + ' s.');
+  } else {
+    put('airtime-status',next === undefined ? 'All booking windows have ended.' :
+      'Next takeover at ' + shiftTimeLabel(SHIFT_SECONDS - next) + ' remaining. The shift pauses for your decision.');
+  }
+}
+
+for (const [id, choice] of [['keep-booking','advert'], ['refund-booking','directions']] as const) {
+  element(id).addEventListener('click', () => {
+    if (!contract.chooseBooking(choice)) return;
+    render();
+    startButton.focus();
+  });
+}
+
 function renderLiveTargets() {
   const list = element('live-targets');
   const {checks} = contract.report();
@@ -526,7 +560,8 @@ function showReport() {
   const queueResult = document.createElement('li');
   queueResult.textContent = 'Parcel queue — ' + contract.queueDirected + ' shown directions, ' +
     contract.queueLeft + ' left without directions, ' + contract.collectionQueue.length + ' still waiting at closing. ' +
-    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting slots.' +
+    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting ordinary slots. ' +
+    gbp.format(contract.bookingRefunds) + ' refunded for booked airtime.' +
     (contract.queueLeft ? ' Half a Kitchen has asked whether departures qualify as repeat visits.' : '');
   element('checks').append(queueResult);
   const budget = document.createElement('li');
@@ -794,6 +829,7 @@ for (const response of ['test','declare'] as const) {
     startButton.focus();
   });
 }
+element('start-from-playlist').addEventListener('click', () => startButton.click());
 startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
@@ -902,6 +938,11 @@ setInterval(() => {
       openDesk('jobs');
       render();
       element('millennium-heading').focus();
+    }
+    if (contract.bookingPending) {
+      running = false;
+      render();
+      element('keep-booking').focus();
     }
     if (contract.closed) showReport();
     else if (contract.orders.length > previous) {

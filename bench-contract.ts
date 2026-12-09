@@ -7,6 +7,9 @@ type Programme = [Notice, Notice, Notice];
 type WorkOrder = {kind:'windows'|'rodent'|'spill'; screen:ScreenPosition};
 const BAKERY_MISS_LIMIT = 1;
 const ARROW_SETUP_SECONDS = 5;
+const PARCEL_QUEUE_LIMIT = 30;
+const BOOKED_AIRTIME = [60, 155, 250];
+const BOOKING_REFUND = 12;
 const STARTING_FUNDS = 850;
 const DISTINCTION = {queueLimit:12, cashTarget:875};
 const BAKERY_COST = {interrupt:20, shared:45, install:75};
@@ -85,12 +88,35 @@ class BenchContract {
   advertReceipts = 0;
   foregoneReceipts = 0;
   directionsUntil = 0;
+  bookingChoices = new Map<number, 'advert' | 'directions'>();
+  bookingRefunds = 0;
+
+  bookingAt(second = this.elapsed): number | undefined {
+    return BOOKED_AIRTIME.find(start => second >= start && second < start + SLOT_SECONDS);
+  }
+
+  get bookingPending(): boolean {
+    const start = this.bookingAt();
+    return start !== undefined && !this.bookingChoices.has(start);
+  }
+
+  chooseBooking(choice: 'advert' | 'directions'): boolean {
+    const start = this.bookingAt();
+    if (this.closed || start === undefined || !this.bookingPending) return false;
+    if (choice === 'directions') {
+      if (this.cash < BOOKING_REFUND || this.faultFor('entrance')) return false;
+      this.cash -= BOOKING_REFUND;
+      this.bookingRefunds += BOOKING_REFUND;
+    }
+    this.bookingChoices.set(start, choice);
+    return true;
+  }
   collectionQueue: number[] = [];
   queueDirected = 0;
   queueLeft = 0;
 
   interruptAdvert(): boolean {
-    if (this.closed || !this.elapsed || this.faultFor('entrance') ||
+    if (this.closed || !this.elapsed || this.bookingAt() !== undefined || this.faultFor('entrance') ||
       this.activeNotice('entrance',this.elapsed,true) !== 'paid') return false;
     this.directionsUntil = (Math.floor(this.elapsed / SLOT_SECONDS) + 1) * SLOT_SECONDS;
     return true;
@@ -180,7 +206,11 @@ class BenchContract {
   }
 
   activeNotice(position: ScreenPosition, seconds = this.elapsed, live = false): Notice {
-    if (live && position === 'entrance' && seconds < this.directionsUntil) return 'replacement';
+    if (live && position === 'entrance') {
+      const booking = this.bookingAt(seconds);
+      if (booking !== undefined) return this.bookingChoices.get(booking) === 'directions' ? 'replacement' : 'paid';
+      if (seconds < this.directionsUntil) return 'replacement';
+    }
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
     return slots?.[activeSlot(seconds)] ?? 'safety';
   }
@@ -279,6 +309,7 @@ class BenchContract {
     const checks = [
       { label: 'Customers sent to the new collection seat', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
+      { label: 'Parcel shoppers who left without directions', value: this.queueLeft, target:PARCEL_QUEUE_LIMIT, limit:true, met: this.queueLeft <= PARCEL_QUEUE_LIMIT },
       { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
     if (this.bakeryResolution) checks.push({

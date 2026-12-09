@@ -126,8 +126,16 @@
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
-  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
+  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶ Start shift</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span><span id="live-queue">Parcel queue 0</span></div>
+  <section id="airtime" class="body" aria-label="Booked airtime" hidden>
+    <strong>Half a Kitchen · booked airtime</strong>
+    <p id="airtime-status"></p>
+    <div id="airtime-actions" class="controls" hidden>
+      <button class="btn" id="keep-booking">Run the booked advert</button>
+      <button class="btn" id="refund-booking">Show parcel directions · refund £12</button>
+    </div>
+  </section>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
@@ -146,10 +154,10 @@
 <button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
 </nav>
 <div class="right" id="desk-playlist-view">
-<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. The screen loops all three. A shopper only sees the message that is on when they arrive.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. A shopper sees the message that is on when they arrive. Half a Kitchen has three separate five-second bookings that take over the entrance screen.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test all three slots</button><p id="test-result" role="status"></p></div></section>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start shift</button></div><p class="brief">Testing is free. Press Start shift when you’re ready for customers to arrive and the five-minute clock to run.</p><p id="test-result" role="status"></p></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
@@ -1065,6 +1073,9 @@ class VenueRenderer {
 
 const BAKERY_MISS_LIMIT = 1;
 const ARROW_SETUP_SECONDS = 5;
+const PARCEL_QUEUE_LIMIT = 30;
+const BOOKED_AIRTIME = [60, 155, 250];
+const BOOKING_REFUND = 12;
 const STARTING_FUNDS = 850;
 const DISTINCTION = {queueLimit:12, cashTarget:875};
 const BAKERY_COST = {interrupt:20, shared:45, install:75};
@@ -1143,12 +1154,35 @@ class BenchContract {
   advertReceipts = 0;
   foregoneReceipts = 0;
   directionsUntil = 0;
+  bookingChoices = new Map                                 ();
+  bookingRefunds = 0;
+
+  bookingAt(second = this.elapsed)                     {
+    return BOOKED_AIRTIME.find(start => second >= start && second < start + SLOT_SECONDS);
+  }
+
+  get bookingPending()          {
+    const start = this.bookingAt();
+    return start !== undefined && !this.bookingChoices.has(start);
+  }
+
+  chooseBooking(choice                         )          {
+    const start = this.bookingAt();
+    if (this.closed || start === undefined || !this.bookingPending) return false;
+    if (choice === 'directions') {
+      if (this.cash < BOOKING_REFUND || this.faultFor('entrance')) return false;
+      this.cash -= BOOKING_REFUND;
+      this.bookingRefunds += BOOKING_REFUND;
+    }
+    this.bookingChoices.set(start, choice);
+    return true;
+  }
   collectionQueue           = [];
   queueDirected = 0;
   queueLeft = 0;
 
   interruptAdvert()          {
-    if (this.closed || !this.elapsed || this.faultFor('entrance') ||
+    if (this.closed || !this.elapsed || this.bookingAt() !== undefined || this.faultFor('entrance') ||
       this.activeNotice('entrance',this.elapsed,true) !== 'paid') return false;
     this.directionsUntil = (Math.floor(this.elapsed / SLOT_SECONDS) + 1) * SLOT_SECONDS;
     return true;
@@ -1238,7 +1272,11 @@ class BenchContract {
   }
 
   activeNotice(position                , seconds = this.elapsed, live = false)         {
-    if (live && position === 'entrance' && seconds < this.directionsUntil) return 'replacement';
+    if (live && position === 'entrance') {
+      const booking = this.bookingAt(seconds);
+      if (booking !== undefined) return this.bookingChoices.get(booking) === 'directions' ? 'replacement' : 'paid';
+      if (seconds < this.directionsUntil) return 'replacement';
+    }
     const slots = position === 'bench' ? this.benchProgramme : this.programme;
     return slots?.[activeSlot(seconds)] ?? 'safety';
   }
@@ -1337,6 +1375,7 @@ class BenchContract {
     const checks = [
       { label: 'Customers sent to the new collection seat', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
+      { label: 'Parcel shoppers who left without directions', value: this.queueLeft, target:PARCEL_QUEUE_LIMIT, limit:true, met: this.queueLeft <= PARCEL_QUEUE_LIMIT },
       { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
     if (this.bakeryResolution) checks.push({
@@ -1736,9 +1775,13 @@ function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
   put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
-  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || (contract.closed && !practice);
+  startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || contract.bookingPending || (contract.closed && !practice);
   const playLabel = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
   startButton.title = playLabel;
+  startButton.textContent = '▶ ' + playLabel;
+  const playlistStart = element                   ('start-from-playlist');
+  playlistStart.hidden = contract.elapsed > 0 || running || contract.closed;
+  playlistStart.disabled = startButton.disabled;
   startButton.setAttribute('aria-label',playLabel);
   pauseButton.disabled = !running;
   speedButton.setAttribute('aria-pressed',String(fast));
@@ -1750,12 +1793,13 @@ function render() {
   put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   const queued = contract.collectionQueue.length;
-  put('live-queue','Parcel queue ' + queued);
+  put('live-queue',queued + ' waiting · ' + contract.queueLeft + ' left without directions (max ' + PARCEL_QUEUE_LIMIT + ')');
+  renderAirtime(queued);
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
   element                   ('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
-    Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
-  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. ' +
+    contract.bookingAt() !== undefined || Boolean(contract.faultFor('entrance')) || contract.activeNotice('entrance',contract.elapsed,true) !== 'paid';
+  put('live-queue-detail',queued + ' waiting · ' + contract.queueLeft + ' left without directions. Maximum ' + PARCEL_QUEUE_LIMIT + ' to pass. ' +
     (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
@@ -1884,6 +1928,35 @@ function render() {
   redrawMap();
 }
 
+function renderAirtime(queued        ) {
+  const booking = contract.bookingAt();
+  const next = BOOKED_AIRTIME.find(start => start > contract.elapsed);
+  const pending = contract.bookingPending;
+  element('airtime').hidden = tutorial !== 'done' || contract.closed;
+  element('airtime-actions').hidden = !pending;
+  const fault = contract.faultFor('entrance');
+  element                   ('refund-booking').disabled = Boolean(fault) || contract.cash < BOOKING_REFUND;
+  if (pending) {
+    put('airtime-status',queued + ' waiting for parcel directions. The advert takes over screen A for five seconds. ' +
+      (contract.benchCommissioned ? 'The bench screen can keep showing its own playlist.' : 'Show directions instead to serve the entrance queue.') +
+      (fault ? ' Screen A is down. The booking can be left in place.' : ''));
+  } else if (booking !== undefined) {
+    put('airtime-status',(contract.bookingChoices.get(booking) === 'directions' ? '£12 refunded. Parcel directions override the booking.' :
+      'Booked advert on screen A while the screen is working.') + ' The normal playlist resumes in ' + (booking + SLOT_SECONDS - contract.elapsed) + ' s.');
+  } else {
+    put('airtime-status',next === undefined ? 'All booking windows have ended.' :
+      'Next takeover at ' + shiftTimeLabel(SHIFT_SECONDS - next) + ' remaining. The shift pauses for your decision.');
+  }
+}
+
+for (const [id, choice] of [['keep-booking','advert'], ['refund-booking','directions']]         ) {
+  element(id).addEventListener('click', () => {
+    if (!contract.chooseBooking(choice)) return;
+    render();
+    startButton.focus();
+  });
+}
+
 function renderLiveTargets() {
   const list = element('live-targets');
   const {checks} = contract.report();
@@ -1932,7 +2005,8 @@ function showReport() {
   const queueResult = document.createElement('li');
   queueResult.textContent = 'Parcel queue — ' + contract.queueDirected + ' shown directions, ' +
     contract.queueLeft + ' left without directions, ' + contract.collectionQueue.length + ' still waiting at closing. ' +
-    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting slots.' +
+    gbp.format(contract.foregoneReceipts) + ' in advert receipts forgone by interrupting ordinary slots. ' +
+    gbp.format(contract.bookingRefunds) + ' refunded for booked airtime.' +
     (contract.queueLeft ? ' Half a Kitchen has asked whether departures qualify as repeat visits.' : '');
   element('checks').append(queueResult);
   const budget = document.createElement('li');
@@ -2200,6 +2274,7 @@ for (const response of ['test','declare']         ) {
     startButton.focus();
   });
 }
+element('start-from-playlist').addEventListener('click', () => startButton.click());
 startButton.addEventListener('click',() => {
   if (previewTimer !== undefined) {
     cancelPreview();
@@ -2308,6 +2383,11 @@ setInterval(() => {
       openDesk('jobs');
       render();
       element('millennium-heading').focus();
+    }
+    if (contract.bookingPending) {
+      running = false;
+      render();
+      element('keep-booking').focus();
     }
     if (contract.closed) showReport();
     else if (contract.orders.length > previous) {

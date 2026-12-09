@@ -121,8 +121,16 @@
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
   <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
-  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
+  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶ Start shift</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span><span id="live-queue">Parcel queue 0</span></div>
+  <section id="airtime" class="body" aria-label="Booked airtime" hidden>
+    <strong>Half a Kitchen · booked airtime</strong>
+    <p id="airtime-status"></p>
+    <div id="airtime-actions" class="controls" hidden>
+      <button class="btn" id="keep-booking">Run the booked advert</button>
+      <button class="btn" id="refund-booking">Show parcel directions · refund £12</button>
+    </div>
+  </section>
   <div class="map"><canvas id="plan" width="1120" height="660" aria-label="Isometric estate plan showing the entrance display and the two benches"></canvas><button class="btn site-pin" id="site-shared" title="Compare site E, by the shared cable" aria-label="Compare site E, by the shared cable" aria-pressed="false" hidden>E</button><button class="btn site-pin" id="site-install" title="Compare site F, at the waiting line" aria-label="Compare site F, at the waiting line" aria-pressed="false" hidden>F</button></div>
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Old seat</li><li><b>C</b>New collection seat</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
@@ -141,10 +149,10 @@
 <button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
 </nav>
 <div class="right" id="desk-playlist-view">
-<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. The screen loops all three. A shopper only sees the message that is on when they arrive.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. A shopper sees the message that is on when they arrive. Half a Kitchen has three separate five-second bookings that take over the entrance screen.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><button class="btn" id="test">Test all three slots</button><p id="test-result" role="status"></p></div></section>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start shift</button></div><p class="brief">Testing is free. Press Start shift when you’re ready for customers to arrive and the five-minute clock to run.</p><p id="test-result" role="status"></p></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>

@@ -24,8 +24,10 @@ test('notices follow the audience and placement rules', () => {
   }
 });
 
-function finish(contract) {
+function finish(contract, manageQueue = false) {
   for (let s = 0; s < SHIFT_SECONDS; s++) {
+    if (contract.bookingPending) contract.chooseBooking('advert');
+    if (manageQueue && contract.elapsed % 15 === 12) contract.interruptAdvert();
     contract.tick();
     for (const order of contract.orders) {
       if (order.kind === 'windows') contract.recoverWindows(true);
@@ -53,7 +55,7 @@ test('stock programme fails and a preview does not consume time, funds or views'
 test('shared airtime and a separate bench display can both win', () => {
   const shared = new BenchContract();
   shared.programme = ['replacement','paid','paid'];
-  assert.equal(finish(shared).passed,true);
+  assert.equal(finish(shared,true).passed,true);
   const split = new BenchContract();
   assert.equal(split.buyScreen(),true);
   assert.equal(split.buyScreen(),false);
@@ -235,19 +237,37 @@ test('optional distinctions reward three different ways to manage the same shift
           shift.calmAdvert = true;
         }
       }
+      if (shift.bookingPending) shift.chooseBooking(strategy === 'active' ? 'directions' : 'advert');
       if (strategy === 'active' && shift.elapsed % 15 === 12) shift.interruptAdvert();
       shift.tick();
     }
     return shift;
   });
   const [passive,active,dedicated] = runs;
-  assert(runs.every(shift => shift.report().passed));
-  assert.equal(passive.queueLeft,42);
-  assert.equal(active.queueLeft,11);
-  assert.equal(dedicated.queueLeft,2);
-  assert.equal(passive.report().distinctions.cash,true);
+  assert.equal(passive.report().passed,false);
+  assert(passive.queueLeft > 30);
+  assert.equal(active.report().passed,true);
+  assert.equal(dedicated.report().passed,true);
   assert.equal(passive.report().distinctions.service,false);
   assert.equal(active.report().distinctions.service,true);
   assert.equal(dedicated.report().distinctions.service,true);
   assert(active.cash > dedicated.cash);
+});
+
+test('bookings override one entrance slot and can be refunded only once', () => {
+  const shift = new BenchContract();
+  shift.programme = ['replacement','replacement','safety'];
+  while (shift.elapsed < 60) shift.tick();
+  shift.recoverWindows(true);
+  assert.equal(shift.activeNotice('entrance',60,true),'paid');
+  assert.equal(shift.activeNotice('entrance',60),'replacement');
+  assert.equal(shift.interruptAdvert(),false);
+  const cash = shift.cash;
+  assert.equal(shift.chooseBooking('directions'),true);
+  assert.equal(shift.chooseBooking('directions'),false);
+  assert.equal(shift.cash,cash - 12);
+  assert.equal(shift.bookingRefunds,12);
+  assert.equal(shift.activeNotice('entrance',64,true),'replacement');
+  assert.equal(shift.activeNotice('entrance',65,true),'replacement');
+  assert.equal(shift.activeNotice('entrance',70,true),'safety');
 });
