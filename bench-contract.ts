@@ -27,8 +27,8 @@ const CONDUIT_SURCHARGE = 45;
 const ASSET_NAMES: Record<ScreenPosition,string> = {entrance:'RP-01 · Entrance',bench:'RP-02 · Benches'};
 const TARGET = {correct: 95, paid: 110, wrong: 34};
 const NOTICES: Record<Notice, string> = {
-  replacement: 'Order collection · new seat →',
-  original: 'Order collection · old seat →',
+  replacement: 'Order collection · Parcel Hatch bench →',
+  original: 'Order collection · Key Cutting bench →',
   paid: 'Paid notice · Half a Kitchen',
   safety: 'Keep route clear'
 };
@@ -317,10 +317,10 @@ class BenchContract {
 
   report() {
     const checks = [
-      { label: 'Customers sent to the new collection seat', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
+      { label: 'Customers sent to the Parcel Hatch bench', value: this.counts.correct, target:TARGET.correct, limit:false, met: this.counts.correct >= TARGET.correct },
       { label: 'Paid notices seen', value: this.counts.paid, target:TARGET.paid, limit:false, met: this.counts.paid >= TARGET.paid },
       { label: 'Parcel shoppers who left without directions', value: this.queueLeft, target:PARCEL_QUEUE_LIMIT, limit:true, met: this.queueLeft <= PARCEL_QUEUE_LIMIT },
-      { label: 'Customers sent to the old seat', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
+      { label: 'Customers sent to the Key Cutting bench', value: this.counts.wrong, target:TARGET.wrong, limit:true, met: this.counts.wrong <= TARGET.wrong }
     ];
     if (this.bakeryResolution) checks.push({
       label: 'Bakery customers who missed the waiting line during a cable outage',

@@ -20,8 +20,8 @@ Free in your browser. No installation or account required.
 
 **A Bench Too Far**, Lower Grumbling Retail Park · about five minutes
 
-Jean has come to collect a parcel. Staff bring parcels to the new waiting
-seat, but the entrance screen still sends her to the old one. Change the
+Jean has come to collect a parcel. Staff bring parcels to the Parcel Hatch
+bench (C), but the entrance screen still sends her to the Key Cutting bench (B). Change the
 first message on the entrance display and test what Jean does. The edit
 carries over to the full playlist. The shift clock stays paused
 while you learn. Once the contract starts, Half a Kitchen has booked time
@@ -69,8 +69,8 @@ fast-forward.
 Playlist tests are off the clock and show their result next to the start controls. Choose **Read optional bakery job** to inspect the request before starting. During play, Half a Kitchen has three
 five-second entrance-screen bookings. Run the advert to earn views, or refund
 £12 and put parcel directions on the entrance screen for that booking.
-To pass, direct at least 95 shoppers to the new seat and earn at least 110 paid views. Send at most 34 shoppers to the old seat and let at most 30 parcel shoppers leave without directions.
-A commissioned bench screen can give directions during the advert. Watch the map to see parcel shoppers wait, walk to collection or leave. The paved spur beside seat C leads to the parcel hatch.
+To pass, direct at least 95 shoppers to the Parcel Hatch bench and earn at least 110 paid views. Send at most 34 shoppers to the Key Cutting bench and let at most 30 parcel shoppers leave without directions.
+A commissioned bench screen can give directions during the advert. Watch the map to see parcel shoppers wait, walk to collection or leave. The Parcel Hatch bench (C) sits beside the paved spur to the hatch.
 
 ## Beyond the first shift
 

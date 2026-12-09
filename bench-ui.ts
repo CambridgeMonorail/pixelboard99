@@ -63,8 +63,8 @@ let practiceSeconds = 0;
 let tenths = 0;
 
 const notices: Record<Outcome, string> = {
-  correct: 'Customer seated on replacement bench. Previous bench remains in position.',
-  wrong: 'Original bench occupied in error. The Authority has counted the sitting.',
+  correct: 'Customer seated at the Parcel Hatch bench. The Key Cutting bench remains available for key cutting.',
+  wrong: 'Customer waited at the Key Cutting bench. The Authority has counted the sitting.',
   paid: 'Half a Kitchen confirms receipt of the required attention.',
   pass: 'Customer proceeded without requiring a seating determination.'
 };
@@ -121,8 +121,8 @@ function reset(replayProgramme?: Programme) {
 }
 
 const signContent: Record<Notice, {headline: string; copy: string; effect: string}> = {
-  replacement: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the new collection seat (C).', effect: 'Sends parcel customers to the seat where staff bring orders.'},
-  original: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the old seat (B).', effect: 'Sends parcel customers to the old seat. Staff deliver parcels to C.'},
+  replacement: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the Parcel Hatch bench.', effect: 'Sends parcel customers to the Parcel Hatch bench (C), where staff bring orders.'},
+  original: {headline: 'ORDER COLLECTION →', copy: 'Please wait at the Key Cutting bench.', effect: 'Sends parcel customers to the Key Cutting bench (B). Staff bring parcels to the Parcel Hatch bench (C).'},
   paid: {headline: '50% OF A KITCHEN', copy: '100% finance available. The other half is extra.', effect: 'Earns money when shoppers watch. Parcel customers get no directions.'},
   safety: {headline: 'KEEP ROUTE CLEAR', copy: 'The fire exit is to remain unoccupied, including temporarily.', effect: 'Shows a safety notice. It earns no advertising money and gives no parcel directions.'}
 };
@@ -158,7 +158,7 @@ function programmeUI() {
         headline.textContent = message.headline;
         copy.textContent = message.copy;
         effect.textContent = notice === 'paid' && position === 'bench'
-          ? 'Earns money from views. Parcel customers at the benches follow the old sign instead.'
+          ? 'Earns money from views. Parcel customers at the benches follow the sign to the Key Cutting bench instead.'
           : message.effect;
       }
       updateSign(value);
@@ -361,7 +361,7 @@ function updateParcelWalkers() {
   const left = contract.parcelDepartures.length - directed;
   if (left || directed) {
     put('parcel-observation', [
-      directed ? directed + ' followed the directions to seat C.' : '',
+      directed ? directed + ' followed the directions to the Parcel Hatch bench.' : '',
       left ? left + ' gave up waiting and left. No parcel was involved in the departure.' : ''
     ].filter(Boolean).join(' '));
   }
@@ -397,9 +397,9 @@ function render() {
   speedButton.title = fast ? 'Return to normal speed' : 'Fast forward ×4';
   put('speed-label',fast ? '4×' : '1×');
   buyButton.disabled = contract.closed || contract.cash < SECOND_SCREEN_COST;
-  put('correct','New seat ' + contract.counts.correct + ' / ' + TARGET.correct);
+  put('correct','Parcel Hatch bench ' + contract.counts.correct + ' / ' + TARGET.correct);
   put('paid','Paid views ' + contract.counts.paid + ' / ' + TARGET.paid);
-  put('wrong','Old seat ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
+  put('wrong','Key Cutting bench ' + contract.counts.wrong + ' / max ' + TARGET.wrong);
   put('cash','Funds ' + gbp.format(contract.cash));
   const queued = contract.collectionQueue.length;
   put('live-queue',queued + ' waiting · ' + contract.queueLeft + ' left without directions (max ' + PARCEL_QUEUE_LIMIT + ')');
@@ -454,11 +454,12 @@ function render() {
   if (slots.parentElement !== slotHost) slotHost.append(slots);
   const openingChoice = slots.querySelector('select');
   if (openingChoice) openingChoice.disabled = tutorial === 'walking';
-  put('ticket-sign','Entrance screen A · ' + NOTICES[contract.programme[0]]);
+  const openingSign = signContent[contract.programme[0]];
+  put('ticket-sign', 'Entrance screen A · ' + openingSign.headline + ' ' + openingSign.copy);
   put('tutorial-step', tutorial === 'choose' ? 'Inspect entrance screen A' :
     editing ? 'Edit the first message on the screen' : 'The new message works');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Jean is collecting a parcel. Staff bring parcels to the new waiting seat (C), but the entrance display still sends people to the old seat (B). Select screen A on the map or use Inspect to open its controls.'
+    ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or use Inspect to open its controls.'
     : tutorial === 'ready' ? 'Choose what screen A shows first. Test it to see what a parcel customer does when that message is on screen.'
     : tutorial === 'walking' ? 'Jean is checking the message on screen A.'
     : 'Half a Kitchen also pays to use screen A. Open the playlist to decide when the display should show directions and when it should run the advert.');
@@ -591,10 +592,10 @@ function reportAdvice(passed: boolean): string {
       ' left. Try sharing the entrance screen instead of buying a second one, or keep more booked adverts on air.';
     return 'Both distinctions awarded. Your next contract has two trains, two platforms and one advertiser with a very firm booking.';
   }
-  if (contract.counts.wrong > TARGET.wrong) return 'Too many shoppers followed the old directions. Check the playlist for any message that still sends people to seat B.';
+  if (contract.counts.wrong > TARGET.wrong) return 'Too many shoppers went to the Key Cutting bench. Check the playlist for any message that sends people there instead of the Parcel Hatch bench.';
   if (contract.queueLeft > PARCEL_QUEUE_LIMIT) return contract.queueLeft + ' shoppers left without directions. The limit is ' +
     PARCEL_QUEUE_LIMIT + '. Try interrupting an advert when the queue builds, or install a bench screen to show directions while the entrance runs adverts.';
-  if (contract.counts.correct < TARGET.correct) return 'Too few shoppers reached seat C. Give new-seat directions more time in the playlist and check that the screen is working.';
+  if (contract.counts.correct < TARGET.correct) return 'Too few shoppers reached the Parcel Hatch bench. Give those directions more time in the playlist and check that the screen is working.';
   if (contract.counts.paid < TARGET.paid) return 'Too few paid views. Add the Half a Kitchen advert to an entrance slot or let more of its booked adverts run.';
   return 'Too many bakery customers missed the waiting line during an outage. Try the display at site F or put out a temporary arrow when the cable fails.';
 }
@@ -617,8 +618,8 @@ function showReport() {
     row.textContent = name + ' · ' + (earned ? 'Awarded' : passed ? 'Target missed' : 'Contract pass required') + ' · ' + result + '.';
     return row;
   }));
-  put('decision',passed ? 'Passed. The Authority has approved the replacement bench for continued sitting.' :
-    'Contract missed. The original bench will remain available during any appeal.');
+  put('decision',passed ? 'Passed. The Authority has approved the Parcel Hatch bench for continued sitting.' :
+    'Contract missed. The Key Cutting bench will remain available during any appeal.');
   put('report-advice',reportAdvice(passed));
   element<HTMLDetailsElement>('report-breakdown').open = false;
   element('checks').replaceChildren(...checks.map(check => {
@@ -698,7 +699,7 @@ function runPreview(notice: 'paid'|'replacement') {
       const watching = seconds < person.watches;
       row.dataset.state = watching ? 'watching' : person.misses ? 'missed' : person.directed ? 'directed' : 'passed';
       const status = watching ? 'Watching · ' + seconds + ' s so far' : person.directed
-        ? 'Read directions in ' + person.watches + ' s. Went to the new seat.'
+        ? 'Read directions in ' + person.watches + ' s. Went to the Parcel Hatch bench.'
         : person.misses ? 'Watched ' + person.watches + ' s. The directions did not appear.'
           : person.watches ? 'Stopped for ' + person.watches + ' s.' : 'Walked past.';
       row.textContent = person.name + ' · ' + person.purpose + ' — ' + status;
@@ -714,7 +715,7 @@ function runPreview(notice: 'paid'|'replacement') {
       put('preview-summary',stopped + ' stopped · ' + looked + ' seconds watched · 1 collection customer missed the directions. Half a Kitchen records the pause as interest.');
     } else {
       put('playlist-coach','Use the directions and advert together. Keep the starting slots or edit them below, then choose Test all three slots.');
-      put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the new seat. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
+      put('preview-summary',stopped + ' stopped · ' + looked + ' second watched · the collection customer found the Parcel Hatch bench. Try directions in Slot 1 and the advert in Slot 2, then test the full programme.');
     }
   }
   showPeople();
@@ -733,12 +734,12 @@ element('test').addEventListener('click',() => {
   running = false;
   tested = true;
   const test = contract.trial();
-  const advice = test.wrong ? 'The old directions still send people to the wrong bench.' :
-    !test.correct ? 'Add new-seat directions to guide parcel customers.' :
+  const advice = test.wrong ? 'Your playlist still sends people to the Key Cutting bench.' :
+    !test.correct ? 'Add directions to the Parcel Hatch bench.' :
     !test.paid ? 'Add Half a Kitchen if you need more paid views.' :
     'Both directions and advertising reached shoppers. Watch the live queue when you start.';
-  put('test-result','15-second test · ' + test.correct + ' sent to the new seat, ' +
-    test.wrong + ' sent to the old seat, ' + test.paid + ' paid views. ' + advice);
+  put('test-result','15-second test · ' + test.correct + ' sent to the Parcel Hatch bench, ' +
+    test.wrong + ' sent to the Key Cutting bench, ' + test.paid + ' paid views. ' + advice);
   render();
 });
 element('open-bakery-job').addEventListener('click', () => {
@@ -848,8 +849,8 @@ function testOpeningMessage() {
     openingWalker = null;
     contract.last = [reaction];
     openingResult = reaction.outcome === 'correct'
-      ? 'Jean reached seat C. Staff can bring her parcel there.'
-      : reaction.outcome === 'wrong' ? 'Jean waited at seat B. Her parcel went to seat C. The shop now has two queues of one.'
+      ? 'Jean reached the Parcel Hatch bench (C). Staff can bring her parcel there.'
+      : reaction.outcome === 'wrong' ? 'Jean waited at the Key Cutting bench (B). Her parcel went to the Parcel Hatch bench (C). The shop now has two queues of one.'
       : reaction.outcome === 'paid' ? 'Jean saw half a kitchen. She still has nowhere to collect her whole parcel.'
       : 'Jean kept the route clear by leaving it. She still needs collection directions.';
     tutorial = reaction.outcome === 'correct' ? 'arrived' : 'ready';
@@ -1002,8 +1003,8 @@ for (const help of document.querySelectorAll('.distinction-goals')) {
 }
 
 reset();
-put('contract-targets', 'Guide at least ' + TARGET.correct + ' shoppers to seat C and earn ' + TARGET.paid +
-  ' paid views by showing adverts. Send at most ' + TARGET.wrong + ' to the old seat and let at most ' +
+put('contract-targets', 'Guide at least ' + TARGET.correct + ' shoppers to the Parcel Hatch bench and earn ' + TARGET.paid +
+  ' paid views by showing adverts. Send at most ' + TARGET.wrong + ' to the Key Cutting bench and let at most ' +
   PARCEL_QUEUE_LIMIT + ' leave without directions.');
 showPersonnelFile();
 window.addEventListener('pageshow',showPersonnelFile);
