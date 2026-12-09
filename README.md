@@ -104,7 +104,7 @@ Start beside the green comms cabinet. Hover over a tile
 or use the arrow keys to preview cable placement and its cost. Laid gaffer tape
 shows in gold and under-floor conduit in mint. The map confirms the tile and
 cost and updates the cable count. Inspecting objects can also turn up estate notices. Removing part of a run can take downstream
-screens offline. **Inspect** names the selected tile and shows its details directly above the map.
+screens offline. A snagged gaffer-tape tile only cuts off screens that lose their route to the cabinet. The map marks the snag and affected screens. In Free build, inspect a gaffer-tape tile to test a snag, then repair the tile to restore the feed. **Inspect** names the selected tile and shows its details directly above the map.
 
 **[Explore the sandbox estates](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html)**
 

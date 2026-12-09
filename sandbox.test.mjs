@@ -32,3 +32,24 @@ test('a free-build screen can exceed its budget and be fault-tested and repaired
   assert.match(free.repair(11, 8), /Repaired/);
   assert.equal(free.uptime, 100);
 });
+
+test('a tape snag isolates its branch and a conduit bypass restores the feed', () => {
+  const free = new Simulation('kings', 5000, true);
+  assert.match(free.lay(10, 8, 'tape'), /Laid/);
+  assert.match(free.lay(8, 8, 'tape'), /Laid/);
+  assert.match(free.build(11, 8, 'wall', 'stick'), /Online/);
+  assert.match(free.build(7, 8, 'wall', 'stick'), /Online/);
+  free.testCableSnag(10, 8);
+  assert.equal(free.screensWithoutCableFeed.size, 1);
+  assert.equal(free.uptime, 50);
+
+  assert.match(free.repair(10, 8), /Repaired/);
+  assert.equal(free.uptime, 100);
+  for (const x of [9, 10, 11]) {
+    assert.match(free.lay(x, 7, 'conduit'), /Laid/);
+  }
+  free.testCableSnag(10, 8);
+  assert.equal(free.cableBreaks.size, 1);
+  assert.equal(free.screensWithoutCableFeed.size, 0);
+  assert.equal(free.uptime, 100);
+});

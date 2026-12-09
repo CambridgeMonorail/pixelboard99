@@ -51,7 +51,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
 </nav>
 <div class="columns">
-<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="placement-preview" class="notice" hidden></p><section class="inspection-panel" aria-labelledby="inspection-heading">
+<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="cable-fault-status" class="notice" role="status" hidden></p><p id="placement-preview" class="notice" hidden></p><section class="inspection-panel" aria-labelledby="inspection-heading">
   <h2 class="bar" id="inspection-heading"><span>Inspect</span><span id="inspection-tile" aria-live="polite">No tile selected</span></h2>
   <div id="inspector" class="pane"><p>Select a tile to see what’s there. Select a screen to check its status or change its playlist.</p></div>
 </section>
@@ -72,7 +72,7 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 </dialog>
 <dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
 <dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
-<dialog id="help-dialog"><div class="bar">How to build a screen network <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Free build has no deadline, spending cap or power cap. Inspect a working screen to give it a test fault. Choose 12-month challenge and Open new estate to play for targets with a fixed budget. Closing the tab ends the run.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
+<dialog id="help-dialog"><div class="bar">How to build a screen network <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Free build has no deadline, spending cap or power cap. Inspect a working screen or intact gaffer tape to test a fault. Use Repair on the snagged tile to restore its feed. Choose 12-month challenge and Open new estate to play for targets with a fixed budget. Closing the tab ends the run.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
 <script>
 
 
@@ -144,7 +144,7 @@ function seededRandom(seed       )            {
   };
 }
 
-function cabinetReach(cabinet       , cables                                )              {
+function cabinetReach(cabinet       , cables                                , breaks                      )              {
   const visited = new Set        ();
   const queue          = [cabinet];
   const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
@@ -156,7 +156,7 @@ function cabinetReach(cabinet       , cables                                )   
       if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
       const key = `${nx},${ny}`;
       if (key === `${cabinet.x},${cabinet.y}`) continue;
-      if (visited.has(key) || !cables.has(key)) continue;
+      if (visited.has(key) || !cables.has(key) || breaks?.has(key)) continue;
       visited.add(key);
       queue.push({ x: nx, y: ny });
     }
@@ -185,6 +185,8 @@ class Simulation {
   shops                                        ;
   screens         ;
   cables                      ;
+  cableBreaks = new Set        ();
+  screensWithoutCableFeed = new Set        ();
   visitors          ;
   engineers       ;
   cash       ;
@@ -303,8 +305,15 @@ class Simulation {
           key(x       ,y       )        { return x+','+y; }
 
           recalcNetwork()      {
-    const reachable = cabinetReach(this.cabinet, this.cables);
-    for (const screen of this.screens) screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+    const reachable = cabinetReach(this.cabinet, this.cables, this.cableBreaks);
+    const intactReach = this.cableBreaks.size ? cabinetReach(this.cabinet, this.cables) : reachable;
+    this.screensWithoutCableFeed.clear();
+    for (const screen of this.screens) {
+      screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+      if (!screen.connected && touchesNetwork(screen.x, screen.y, this.cabinet, intactReach)) {
+        this.screensWithoutCableFeed.add(screen);
+      }
+    }
     if (this.screens.some(screen => screen.connected)) this.commissioned = true;
     this.recalcStats();
   }
@@ -413,7 +422,12 @@ class Simulation {
         this.addEvent(scheduled);
       }
     }
-    const snagRisk = [...this.cables.values()].filter(kind => kind === 'tape').length;
+    for (const [key, kind] of this.cables) {
+      if (kind === 'tape' && !this.cableBreaks.has(key) && this.rng() < 0.0007) {
+        this.snagCable(key);
+        break;
+      }
+    }
     for (const screen of this.screens) {
       if (!screen.connected || screen.fault) continue;
       if (screen.glare && this.tick % TICKS_PER_MONTH >= 80) screen.glare = false;
@@ -422,14 +436,21 @@ class Simulation {
         this.addEvent('Direct sunlight has met the relevant display specification. The display is presently unreadable.');
       }
       const chance = screen.player === 'stick' ? 0.009 : 0.001;
-      if (this.rng() < chance + Math.min(6,snagRisk)*0.0012) {
-        screen.fault = snagRisk && this.rng() < 0.38
-          ? 'Cable lifted during routine cleaning. Cleaning recorded as complete.'
-          : 'Player awaiting authorisation to finish turning itself off.';
+      if (this.rng() < chance) {
+        screen.fault = 'Player awaiting authorisation to finish turning itself off.';
         this.addEvent(screen.fault);
       }
     }
     if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
+      const brokenCable = this.cableBreaks.values().next().value;
+      if (brokenCable !== undefined) {
+        this.cableBreaks.delete(brokenCable);
+        this.cash -= 15;
+        this.addLedger('Engineer cable repair', -15);
+        this.addEvent('Engineer restored the cable. Routine cleaning is awaiting review.');
+        this.recalcNetwork();
+        return;
+      }
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -469,7 +490,7 @@ class Simulation {
     if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
     if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
-    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables,this.cableBreaks))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
     if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
@@ -486,6 +507,26 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+          snagCable(key        )         {
+    const [x,y] = key.split(',').map(Number);
+    const previouslyConnected = this.screens.filter(screen => screen.connected);
+    this.cableBreaks.add(key);
+    this.recalcNetwork();
+    const count = previouslyConnected.filter(screen => !screen.connected).length;
+    const message = 'Gaffer tape snagged at tile ' + (x+1) + ',' + (y+1) + '. ' +
+      (count === 1 ? 'One screen lost its feed.' : count + ' screens lost their feed.');
+    this.addEvent(message + ' Cleaning recorded as complete.');
+    return message;
+  }
+
+  testCableSnag(x        ,y        )         {
+    const key = this.key(x,y);
+    if (!this.freeBuild || this.cables.get(key) !== 'tape' || this.cableBreaks.has(key)) {
+      return 'Select intact gaffer tape to test a snag.';
+    }
+    return this.snagCable(key);
+  }
+
   testScreenFault(x        , y        )         {
     const screen = this.screens.find(item => item.x === x && item.y === y);
     if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
@@ -497,15 +538,27 @@ class Simulation {
 
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
+    const key = this.key(x,y);
+    const brokenCable = this.cableBreaks.has(key);
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
-    if (screen.fault === '' && !screen.glare) return 'No repair needed.';
+    if (!brokenCable && !screen) return 'No screen or snagged cable at tile '+(x+1)+','+(y+1)+'.';
+    if (!brokenCable && screen && !screen.fault && !screen.glare) {
+      return this.screensWithoutCableFeed.has(screen) ? 'Repair the snagged cable to restore the feed.' : 'No repair needed.';
+    }
     const cost = 25;
     if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
+    if (brokenCable) {
+      this.addLedger('Manual cable repair', -cost);
+      this.cableBreaks.delete(key);
+      this.recalcNetwork();
+      return 'Repaired gaffer tape at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
+    }
     this.addLedger('Manual repair', -cost);
-    screen.fault = '';
-    screen.glare = false;
+    if (screen) {
+      screen.fault = '';
+      screen.glare = false;
+    }
     this.recalcStats();
     return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
@@ -515,6 +568,7 @@ class Simulation {
     const index = this.screens.findIndex(screen => screen.x===x && screen.y===y);
     const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
     if (!removed) return 'No removable equipment here.';
+    this.cableBreaks.delete(this.key(x,y));
     this.recalcNetwork();
     return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
   }
@@ -716,6 +770,7 @@ class VenueRenderer {
     const c = this.ctx;
     const [cx, cy] = this.iso(x, y);
     const colour = style === 'tape' ? '#ffd46a' : '#92f8d7';
+    const broken = sim.cableBreaks.has(x + ',' + y);
     c.beginPath();
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
@@ -725,7 +780,7 @@ class VenueRenderer {
       if (!cable && !terminal) continue;
       const portion = terminal ? 1 : .5;
       const [ex,ey] = this.iso(x + dx*portion, y + dy*portion);
-      c.moveTo(cx,cy);
+      c.moveTo(...(broken ? this.iso(x+dx*.24,y+dy*.24) : [cx,cy]                   ));
       c.lineTo(ex,ey);
     }
     c.strokeStyle = '#173129';
@@ -734,10 +789,25 @@ class VenueRenderer {
     c.strokeStyle = colour;
     c.lineWidth = 4;
     c.stroke();
+    if (broken) return;
     c.fillStyle = '#173129';
     c.fillRect(cx - 5, cy - 4, 10, 8);
     c.fillStyle = colour;
     c.fillRect(cx - 3, cy - 2, 6, 4);
+  }
+
+          cableAlert(x        ,y        ,text        ,offset        ) {
+    const c = this.ctx;
+    const [cx,cy] = this.iso(x,y);
+    c.save();
+    c.font = 'bold 17px monospace';
+    c.textAlign = 'center';
+    const width = c.measureText(text).width;
+    c.fillStyle = '#3b251e';
+    c.fillRect(cx-width/2-5,cy+offset-17,width+10,22);
+    c.fillStyle = '#ffc0a1';
+    c.fillText(text,cx,cy+offset);
+    c.restore();
   }
 
   drawVisitor(cx        , cy        , dx        , dy        , jacket        ) {
@@ -907,6 +977,13 @@ class VenueRenderer {
     // Sort by depth and render
     drawables.sort((a, b) => a.depth - b.depth);
     for (const d of drawables) d.fn();
+    for (const key of sim.cableBreaks) {
+      const [x,y] = key.split(',').map(Number);
+      this.cableAlert(x,y,'× SNAG',6);
+    }
+    for (const screen of sim.screensWithoutCableFeed) {
+      this.cableAlert(screen.x,screen.y,'NO FEED',-31);
+    }
 
     // Hover highlight
     if (hover) {
@@ -1019,10 +1096,10 @@ function changeTool(next      ) {
     uiElement('screen-options').hidden = tool !== 'screen';
     uiElement('cable-options').hidden = tool !== 'cable';
     const hints                       = {
-        inspect: 'Select a tile to review the equipment docket.',
+        inspect: 'Select a tile to see what you’re inspecting.',
         screen: 'Mount a display on a clear tile beside the cabinet or a connected cable.',
         cable: 'Lay cable outward from the comms cabinet. Each segment must touch the run.',
-        repair: 'Select a faulty display for an intervention.',
+        repair: 'Select a snagged cable or a faulty display to repair it.',
         remove: 'Select a cable or display to decommission it.'
     };
     report(hints[tool]);
@@ -1083,7 +1160,9 @@ function populateInspector() {
     const screen = game.screens.find(item => item.x === x && item.y === y);
     const cable = game.cables.get(x + ',' + y);
     const kind = game.grid[y][x];
-    const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
+    const brokenCable = game.cableBreaks.has(x + ',' + y);
+    const lostFeed = Boolean(screen && game.screensWithoutCableFeed.has(screen));
+    const key = JSON.stringify([x, y, kind, screen, cable, brokenCable, lostFeed, game.outcome]);
     if (key === inspectorKey) return;
     inspectorKey = key;
     const tileLabel = 'Tile ' + (x + 1) + ',' + (y + 1) + ' · ';
@@ -1096,11 +1175,23 @@ function populateInspector() {
             entrance: ['Public entrance', 'Keep this tile clear. The public has been authorised to enter.']
         };
         const [name, details] = cable
-            ? [CABLE_OPTIONS[cable].name, 'Cable installed. Removing it can take downstream screens offline.']
+            ? [CABLE_OPTIONS[cable].name + (brokenCable ? ' · Snagged' : ''), brokenCable
+                ? 'This tile breaks the run. Use Repair here to restore the feed.'
+                : 'Cable installed. Removing it can take downstream screens offline.']
             : terrain[kind];
         textAt('inspection-tile', tileLabel + name);
         inspector.replaceChildren(makeParagraph(details));
         const tenantNotice = kind === 'shop' ? tenantNotices[name] : undefined;
+        if (game.freeBuild && cable === 'tape' && !brokenCable) {
+            const button = document.createElement('button');
+            button.className = 'btn';
+            button.textContent = 'Test a cable snag';
+            button.addEventListener('click', () => {
+                report(game.testCableSnag(x,y));
+                render();
+            });
+            inspector.append(button);
+        }
         if (kind === 'cabinet' || tenantNotice) {
             const label = document.createElement('details');
             const summary = document.createElement('summary');
@@ -1111,7 +1202,7 @@ function populateInspector() {
         return;
     }
     textAt('inspection-tile', tileLabel + DISPLAY_OPTIONS[screen.kind].name);
-    const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
+    const state = lostFeed ? 'No feed · cable snag' : screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
     const select = document.createElement('select');
     select.className = 'picker';
     select.setAttribute('aria-label', 'Display playlist');
@@ -1153,6 +1244,10 @@ function render() {
     uiElement                     ('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
     textAt('cable-count','Cable tiles ' + game.cables.size);
+    uiElement('cable-fault-status').hidden = !game.cableBreaks.size;
+    const affected = [...game.screensWithoutCableFeed].map(screen => (screen.x+1) + ',' + (screen.y+1));
+    textAt('cable-fault-status',game.cableBreaks.size + (game.cableBreaks.size === 1 ? ' cable snag. ' : ' cable snags. ') +
+        (affected.length ? 'Screens without feed: ' + affected.join(' · ') + '.' : 'All working routes retain their feed.'));
     const preview = uiElement('placement-preview');
     preview.hidden = tool !== 'cable';
     if (tool === 'cable') {

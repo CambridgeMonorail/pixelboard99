@@ -68,7 +68,7 @@ function seededRandom(seed:number):()=>number {
   };
 }
 
-function cabinetReach(cabinet: Point, cables: ReadonlyMap<string, CableKind>): Set<string> {
+function cabinetReach(cabinet: Point, cables: ReadonlyMap<string, CableKind>, breaks?: ReadonlySet<string>): Set<string> {
   const visited = new Set<string>();
   const queue: Point[] = [cabinet];
   const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
@@ -80,7 +80,7 @@ function cabinetReach(cabinet: Point, cables: ReadonlyMap<string, CableKind>): S
       if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
       const key = `${nx},${ny}`;
       if (key === `${cabinet.x},${cabinet.y}`) continue;
-      if (visited.has(key) || !cables.has(key)) continue;
+      if (visited.has(key) || !cables.has(key) || breaks?.has(key)) continue;
       visited.add(key);
       queue.push({ x: nx, y: ny });
     }
@@ -109,6 +109,8 @@ class Simulation {
   shops:Array<Point&{name:string;color:string}>;
   screens:Screen[];
   cables:Map<string,CableKind>;
+  cableBreaks = new Set<string>();
+  screensWithoutCableFeed = new Set<Screen>();
   visitors:Visitor[];
   engineers:number;
   cash:number;
@@ -227,8 +229,15 @@ class Simulation {
   private key(x:number,y:number):string { return x+','+y; }
 
   private recalcNetwork():void {
-    const reachable = cabinetReach(this.cabinet, this.cables);
-    for (const screen of this.screens) screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+    const reachable = cabinetReach(this.cabinet, this.cables, this.cableBreaks);
+    const intactReach = this.cableBreaks.size ? cabinetReach(this.cabinet, this.cables) : reachable;
+    this.screensWithoutCableFeed.clear();
+    for (const screen of this.screens) {
+      screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+      if (!screen.connected && touchesNetwork(screen.x, screen.y, this.cabinet, intactReach)) {
+        this.screensWithoutCableFeed.add(screen);
+      }
+    }
     if (this.screens.some(screen => screen.connected)) this.commissioned = true;
     this.recalcStats();
   }
@@ -337,7 +346,12 @@ class Simulation {
         this.addEvent(scheduled);
       }
     }
-    const snagRisk = [...this.cables.values()].filter(kind => kind === 'tape').length;
+    for (const [key, kind] of this.cables) {
+      if (kind === 'tape' && !this.cableBreaks.has(key) && this.rng() < 0.0007) {
+        this.snagCable(key);
+        break;
+      }
+    }
     for (const screen of this.screens) {
       if (!screen.connected || screen.fault) continue;
       if (screen.glare && this.tick % TICKS_PER_MONTH >= 80) screen.glare = false;
@@ -346,14 +360,21 @@ class Simulation {
         this.addEvent('Direct sunlight has met the relevant display specification. The display is presently unreadable.');
       }
       const chance = screen.player === 'stick' ? 0.009 : 0.001;
-      if (this.rng() < chance + Math.min(6,snagRisk)*0.0012) {
-        screen.fault = snagRisk && this.rng() < 0.38
-          ? 'Cable lifted during routine cleaning. Cleaning recorded as complete.'
-          : 'Player awaiting authorisation to finish turning itself off.';
+      if (this.rng() < chance) {
+        screen.fault = 'Player awaiting authorisation to finish turning itself off.';
         this.addEvent(screen.fault);
       }
     }
     if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
+      const brokenCable = this.cableBreaks.values().next().value;
+      if (brokenCable !== undefined) {
+        this.cableBreaks.delete(brokenCable);
+        this.cash -= 15;
+        this.addLedger('Engineer cable repair', -15);
+        this.addEvent('Engineer restored the cable. Routine cleaning is awaiting review.');
+        this.recalcNetwork();
+        return;
+      }
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -393,7 +414,7 @@ class Simulation {
     if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
     if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
-    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables,this.cableBreaks))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
     if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
@@ -410,6 +431,26 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+  private snagCable(key: string): string {
+    const [x,y] = key.split(',').map(Number);
+    const previouslyConnected = this.screens.filter(screen => screen.connected);
+    this.cableBreaks.add(key);
+    this.recalcNetwork();
+    const count = previouslyConnected.filter(screen => !screen.connected).length;
+    const message = 'Gaffer tape snagged at tile ' + (x+1) + ',' + (y+1) + '. ' +
+      (count === 1 ? 'One screen lost its feed.' : count + ' screens lost their feed.');
+    this.addEvent(message + ' Cleaning recorded as complete.');
+    return message;
+  }
+
+  testCableSnag(x: number,y: number): string {
+    const key = this.key(x,y);
+    if (!this.freeBuild || this.cables.get(key) !== 'tape' || this.cableBreaks.has(key)) {
+      return 'Select intact gaffer tape to test a snag.';
+    }
+    return this.snagCable(key);
+  }
+
   testScreenFault(x: number, y: number): string {
     const screen = this.screens.find(item => item.x === x && item.y === y);
     if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
@@ -421,15 +462,27 @@ class Simulation {
 
   repair(x:number, y:number):string {
     if (this.outcome !== 'playing') return 'This contract is closed.';
+    const key = this.key(x,y);
+    const brokenCable = this.cableBreaks.has(key);
     const screen = this.screens.find(s => s.x===x && s.y===y);
-    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
-    if (screen.fault === '' && !screen.glare) return 'No repair needed.';
+    if (!brokenCable && !screen) return 'No screen or snagged cable at tile '+(x+1)+','+(y+1)+'.';
+    if (!brokenCable && screen && !screen.fault && !screen.glare) {
+      return this.screensWithoutCableFeed.has(screen) ? 'Repair the snagged cable to restore the feed.' : 'No repair needed.';
+    }
     const cost = 25;
     if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
+    if (brokenCable) {
+      this.addLedger('Manual cable repair', -cost);
+      this.cableBreaks.delete(key);
+      this.recalcNetwork();
+      return 'Repaired gaffer tape at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
+    }
     this.addLedger('Manual repair', -cost);
-    screen.fault = '';
-    screen.glare = false;
+    if (screen) {
+      screen.fault = '';
+      screen.glare = false;
+    }
     this.recalcStats();
     return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
@@ -439,6 +492,7 @@ class Simulation {
     const index = this.screens.findIndex(screen => screen.x===x && screen.y===y);
     const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
     if (!removed) return 'No removable equipment here.';
+    this.cableBreaks.delete(this.key(x,y));
     this.recalcNetwork();
     return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
   }

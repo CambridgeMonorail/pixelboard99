@@ -75,10 +75,10 @@ function changeTool(next: Tool) {
     uiElement('screen-options').hidden = tool !== 'screen';
     uiElement('cable-options').hidden = tool !== 'cable';
     const hints: Record<Tool, string> = {
-        inspect: 'Select a tile to review the equipment docket.',
+        inspect: 'Select a tile to see what you’re inspecting.',
         screen: 'Mount a display on a clear tile beside the cabinet or a connected cable.',
         cable: 'Lay cable outward from the comms cabinet. Each segment must touch the run.',
-        repair: 'Select a faulty display for an intervention.',
+        repair: 'Select a snagged cable or a faulty display to repair it.',
         remove: 'Select a cable or display to decommission it.'
     };
     report(hints[tool]);
@@ -139,7 +139,9 @@ function populateInspector() {
     const screen = game.screens.find(item => item.x === x && item.y === y);
     const cable = game.cables.get(x + ',' + y);
     const kind = game.grid[y][x];
-    const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
+    const brokenCable = game.cableBreaks.has(x + ',' + y);
+    const lostFeed = Boolean(screen && game.screensWithoutCableFeed.has(screen));
+    const key = JSON.stringify([x, y, kind, screen, cable, brokenCable, lostFeed, game.outcome]);
     if (key === inspectorKey) return;
     inspectorKey = key;
     const tileLabel = 'Tile ' + (x + 1) + ',' + (y + 1) + ' · ';
@@ -152,11 +154,23 @@ function populateInspector() {
             entrance: ['Public entrance', 'Keep this tile clear. The public has been authorised to enter.']
         };
         const [name, details] = cable
-            ? [CABLE_OPTIONS[cable].name, 'Cable installed. Removing it can take downstream screens offline.']
+            ? [CABLE_OPTIONS[cable].name + (brokenCable ? ' · Snagged' : ''), brokenCable
+                ? 'This tile breaks the run. Use Repair here to restore the feed.'
+                : 'Cable installed. Removing it can take downstream screens offline.']
             : terrain[kind];
         textAt('inspection-tile', tileLabel + name);
         inspector.replaceChildren(makeParagraph(details));
         const tenantNotice = kind === 'shop' ? tenantNotices[name] : undefined;
+        if (game.freeBuild && cable === 'tape' && !brokenCable) {
+            const button = document.createElement('button');
+            button.className = 'btn';
+            button.textContent = 'Test a cable snag';
+            button.addEventListener('click', () => {
+                report(game.testCableSnag(x,y));
+                render();
+            });
+            inspector.append(button);
+        }
         if (kind === 'cabinet' || tenantNotice) {
             const label = document.createElement('details');
             const summary = document.createElement('summary');
@@ -167,7 +181,7 @@ function populateInspector() {
         return;
     }
     textAt('inspection-tile', tileLabel + DISPLAY_OPTIONS[screen.kind].name);
-    const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
+    const state = lostFeed ? 'No feed · cable snag' : screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
     const select = document.createElement('select');
     select.className = 'picker';
     select.setAttribute('aria-label', 'Display playlist');
@@ -209,6 +223,10 @@ function render() {
     uiElement<HTMLProgressElement>('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
     textAt('cable-count','Cable tiles ' + game.cables.size);
+    uiElement('cable-fault-status').hidden = !game.cableBreaks.size;
+    const affected = [...game.screensWithoutCableFeed].map(screen => (screen.x+1) + ',' + (screen.y+1));
+    textAt('cable-fault-status',game.cableBreaks.size + (game.cableBreaks.size === 1 ? ' cable snag. ' : ' cable snags. ') +
+        (affected.length ? 'Screens without feed: ' + affected.join(' · ') + '.' : 'All working routes retain their feed.'));
     const preview = uiElement('placement-preview');
     preview.hidden = tool !== 'cable';
     if (tool === 'cable') {

@@ -175,6 +175,7 @@ class VenueRenderer {
     const c = this.ctx;
     const [cx, cy] = this.iso(x, y);
     const colour = style === 'tape' ? '#ffd46a' : '#92f8d7';
+    const broken = sim.cableBreaks.has(x + ',' + y);
     c.beginPath();
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
@@ -184,7 +185,7 @@ class VenueRenderer {
       if (!cable && !terminal) continue;
       const portion = terminal ? 1 : .5;
       const [ex,ey] = this.iso(x + dx*portion, y + dy*portion);
-      c.moveTo(cx,cy);
+      c.moveTo(...(broken ? this.iso(x+dx*.24,y+dy*.24) : [cx,cy] as [number,number]));
       c.lineTo(ex,ey);
     }
     c.strokeStyle = '#173129';
@@ -193,10 +194,25 @@ class VenueRenderer {
     c.strokeStyle = colour;
     c.lineWidth = 4;
     c.stroke();
+    if (broken) return;
     c.fillStyle = '#173129';
     c.fillRect(cx - 5, cy - 4, 10, 8);
     c.fillStyle = colour;
     c.fillRect(cx - 3, cy - 2, 6, 4);
+  }
+
+  private cableAlert(x: number,y: number,text: string,offset: number) {
+    const c = this.ctx;
+    const [cx,cy] = this.iso(x,y);
+    c.save();
+    c.font = 'bold 17px monospace';
+    c.textAlign = 'center';
+    const width = c.measureText(text).width;
+    c.fillStyle = '#3b251e';
+    c.fillRect(cx-width/2-5,cy+offset-17,width+10,22);
+    c.fillStyle = '#ffc0a1';
+    c.fillText(text,cx,cy+offset);
+    c.restore();
   }
 
   drawVisitor(cx: number, cy: number, dx: number, dy: number, jacket: string) {
@@ -366,6 +382,13 @@ class VenueRenderer {
     // Sort by depth and render
     drawables.sort((a, b) => a.depth - b.depth);
     for (const d of drawables) d.fn();
+    for (const key of sim.cableBreaks) {
+      const [x,y] = key.split(',').map(Number);
+      this.cableAlert(x,y,'× SNAG',6);
+    }
+    for (const screen of sim.screensWithoutCableFeed) {
+      this.cableAlert(screen.x,screen.y,'NO FEED',-31);
+    }
 
     // Hover highlight
     if (hover) {
