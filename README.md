@@ -82,7 +82,7 @@ the entrance, decide what to do about the advert, and see who catches the
 train. Use **A**, **B** or **J** on the map to inspect the boards or junction
 display. Watch passengers walk through the junction and queue beside the tracks. Set the boards before choosing **Start departure countdown** beside the job. Call
 the wrong-platform queue across in groups of two. The recall panel shows
-how many can reach the train. Calling during the advert refunds its booking. The 14:28 then moves back to Platform 1. Your remaining cash, both
+how many can reach the train. Calling during the advert refunds its booking. The **Later today** note shows the 14:28 advert’s £45 refund before you decide what to spend on the first train. Your remaining cash, both
 boards and any hired junction display carry over. Get at least nine passengers
 onto each train. Choose any contract directly in the **Contract Register**, or use the one-minute station link on the title screen. The station report records the advert decision and passenger outcome for each train. The final certificate suggests a replay strategy and links directly to Midnight.
 Use **Home** from any contract or Sandbox mode to return to the title screen, or **Contract Register** to go directly to the jobs.

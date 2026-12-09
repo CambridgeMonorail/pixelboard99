@@ -83,6 +83,18 @@ function showStation() {
   stationText('station-instructions',station.round === 0
     ? 'Get at least nine of twelve passengers onto each train. The first passengers come through the entrance. The concourse board has a paid booking. You can change the signs before starting the clock.'
     : 'The concourse gets the first four arrivals and its advert runs until four seconds before departure. Your cash and signs carry over. The junction is the last display passengers see.');
+  const later = station.round === 0 && !station.closed;
+  document.getElementById('later-today')!.hidden = !later;
+  if (later) {
+    const next = DEPARTURES[1];
+    stationText('later-booking', 'Half a Kitchen has booked the concourse board for the ' +
+      next.train + '. Cancelling that advert costs £' + next.refund + '.');
+    const afterRefund = station.cash - departure.refund;
+    stationText('later-affordability', station.advertOn && afterRefund >= 0 && afterRefund < next.refund
+      ? 'Refund this advert for £' + departure.refund + ' and you’ll have £' + afterRefund + ' left, £' +
+        (next.refund - afterRefund) + ' short of the next refund.'
+      : station.cash < next.refund ? 'You’re £' + (next.refund - station.cash) + ' short of the next refund.' : '');
+  }
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Countdown running' : 'Countdown paused');
   stationText('station-toggle',stationRunning ? 'Pause countdown' : station.elapsed || pausedFraction ? 'Resume countdown' : 'Start departure countdown');

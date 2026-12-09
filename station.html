@@ -42,6 +42,7 @@ h2{font-size:19px}
 .recall-box p{margin-bottom:6px}
 #recall-detail:empty{display:none}
 #advice:empty{display:none}
+#later-today{margin:8px 0;padding:6px 8px;border-inline-start:3px solid #9b743d;background:#eae4cf}
 #station-event{margin:7px 0 0}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
@@ -58,6 +59,7 @@ h2{font-size:19px}
 <div class="body">
 <h2 id="station-brief"></h2>
 <p id="station-instructions"></p><p id="advice"></p><p id="station-selection" role="status"></p>
+<p id="later-today" hidden><strong>Later today.</strong> <span id="later-booking"></span> Your remaining cash and any hired junction display carry over. <span id="later-affordability"></span></p>
 <div class="actions"><button class="btn" id="update-entrance">Update entrance · free</button><button class="btn" id="update-concourse">Update concourse · refund £20</button><button class="btn" id="hire-junction">Hire junction display · £30 · ready in 4 s</button><button class="btn" id="update-junction" hidden>Update junction · free</button><button class="btn" id="off-junction" hidden>Switch off junction</button></div>
 <div class="actions station-transport"><button class="btn primary" id="station-toggle">Start the rush</button></div>
 <section id="recall-box" class="recall-box" aria-labelledby="recall-heading" hidden>
