@@ -22,6 +22,7 @@
 <div class="source-options">
 <div><strong>Graham’s approved clock</strong><p>Already on the board. It will still show 4 when the square reaches midnight.</p></div>
 <div><strong>Dave’s backup clock</strong><p>Accurate. The board shows its input menu for three seconds while it switches.</p></div>
+<div><strong>Confetti machine</strong><p>Shares Dave’s socket. The council tests the motor with five seconds left. Disconnect it to keep Dave’s signal, or use manual control and keep the confetti.</p></div>
 <div><strong>Manual control</strong><p>Holds the last number, even if the input menu is up. Step the board down using the square clock. Press the last step as the square reaches zero.</p></div>
 </div>
 <section class="panel certificate" id="midnight-report" hidden aria-labelledby="certificate-title">
@@ -43,10 +44,12 @@
 <div class="actions">
   <button class="btn primary" id="start-midnight">Start 12-second countdown</button>
   <button class="btn" id="backup" aria-describedby="switch-advice" hidden>Switch to Dave’s clock</button>
+  <button class="btn" id="confetti">Disconnect confetti</button>
   <button class="btn" id="manual" hidden>Take manual control</button>
   <button class="btn primary" id="advance-board" hidden>Advance board one second</button>
 </div>
 <p id="switch-advice" class="brief" hidden></p>
+<p id="confetti-status" class="brief" role="status"></p>
 </div>
 </section>
 </div>

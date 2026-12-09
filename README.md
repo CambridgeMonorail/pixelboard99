@@ -90,7 +90,7 @@ remaining distinction. A shorter or failed replay leaves an existing pass intact
 
 ## Midnight, Subject to Approval
 
-**[Play Contract 003](https://cambridgemonorail.github.io/signage-tycoon-99/midnight-subject-to-approval.html)** at Wittering Civic Square. The council’s approved countdown runs four seconds slow. Switch to Dave’s accurate clock with three seconds to spare, or take manual control and step the display down using the square clock. The crowd reacts at midnight and the Certificate of Adequacy records what the board showed.
+**[Play Contract 003](https://cambridgemonorail.github.io/signage-tycoon-99/midnight-subject-to-approval.html)** at Wittering Civic Square. The council’s approved countdown runs four seconds slow. Switch to Dave’s accurate clock with three seconds to spare, or take manual control and step the display down using the square clock. With five seconds left, the confetti motor overloads Dave’s socket unless you disconnect it. Manual control can keep the countdown and the confetti. The crowd reacts at midnight and the certificate records what the board showed.
 
 ## Sandbox
 

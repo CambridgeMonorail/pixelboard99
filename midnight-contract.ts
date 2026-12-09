@@ -1,12 +1,21 @@
 const MIDNIGHT_SECONDS = 12;
 const APPROVED_DELAY = 4;
 const INPUT_DELAY = 3000;
+const CONFETTI_TEST_AT = 7000;
 
 type CountdownSource = 'approved'|'switching'|'backup'|'manual';
 
 class MidnightContract {
   elapsed = 0;
   source: CountdownSource = 'approved';
+  confettiEnabled = true;
+
+  get confettiTested() { return this.elapsed >= CONFETTI_TEST_AT; }
+  get backupHasSignal() { return !this.confettiEnabled || !this.confettiTested; }
+
+  disconnectConfetti() {
+    if (!this.closed) this.confettiEnabled = false;
+  }
   private inputReadyAt = 0;
   private heldNumber = MIDNIGHT_SECONDS + APPROVED_DELAY;
   private manualZeroAt: number|null = null;
@@ -15,7 +24,7 @@ class MidnightContract {
   get switchSeconds() { return this.source === 'switching' ? Math.ceil(Math.max(0,this.inputReadyAt - this.elapsed) / 1000) : 0; }
   get closed() { return this.remaining === 0; }
   get board(): number|null {
-    if (this.source === 'switching') return null;
+    if (this.source === 'switching' || (this.source === 'backup' && !this.backupHasSignal)) return null;
     if (this.source === 'approved') return this.remaining + APPROVED_DELAY;
     return this.source === 'manual' ? this.heldNumber : this.remaining;
   }
@@ -34,7 +43,9 @@ class MidnightContract {
 
   selectManual() {
     if (this.closed || this.source === 'manual') return;
-    this.heldNumber = this.board ?? this.heldNumber;
+    this.heldNumber = this.board ?? (this.source === 'backup' && this.inputReadyAt < CONFETTI_TEST_AT
+      ? MIDNIGHT_SECONDS - CONFETTI_TEST_AT / 1000
+      : this.heldNumber);
     this.source = 'manual';
   }
 
@@ -46,7 +57,7 @@ class MidnightContract {
 
   get result() {
     if (this.manualZeroAt !== null && this.manualZeroAt < MIDNIGHT_SECONDS * 1000) return 'early';
-    if (this.board === null) return 'blank';
+    if (this.board === null) return this.source === 'backup' ? 'no-signal' : 'blank';
     return this.board === 0 ? 'on-time' : 'late';
   }
 }

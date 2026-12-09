@@ -17,6 +17,7 @@ test('the approved source is still four seconds slow at midnight', () => {
 
 test('a backup change blanks the board for three seconds and can miss midnight', () => {
   const early = new MidnightContract();
+  early.disconnectConfetti();
   early.advanceTo(9000);
   early.selectBackup();
   early.advanceTo(11999);
@@ -46,4 +47,23 @@ test('manual control can rescue an input change or declare midnight early', () =
     contract.advanceTo(12000);
     assert.equal(contract.result, outcome);
   }
+});
+
+
+test('the confetti motor can kill the backup signal and disconnecting it restores the clock', () => {
+  const contract = new MidnightContract();
+  contract.selectBackup();
+  contract.advanceTo(6999);
+  assert.equal(contract.board, 6);
+  contract.advanceTo(7000);
+  assert.equal(contract.board, null);
+  contract.disconnectConfetti();
+  assert.equal(contract.board, 5);
+  contract.advanceTo(12000);
+  assert.equal(contract.result, 'on-time');
+
+  const unattended = new MidnightContract();
+  unattended.selectBackup();
+  unattended.advanceTo(12000);
+  assert.equal(unattended.result, 'no-signal');
 });

@@ -4,6 +4,7 @@ let midnight = new MidnightContract();
 let countdownStartedAt: number|null = null;
 let animation = 0;
 let midnightAnnounced = false;
+let confettiTestAnnounced = false;
 let reportOpen = false;
 
 function midnightElement<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -49,7 +50,7 @@ function drawSquare(cheering: boolean) {
   c.font = 'bold 9px monospace';
   c.textAlign = 'center';
   c.fillText('CONFETTI POST',159,176);
-  if (cheering) {
+  if (cheering && midnight.confettiEnabled) {
     for (let piece = 0; piece < 28; piece++) {
       c.fillStyle = ['#eac887','#9bc7bd','#be7884'][piece%3];
       c.fillRect(205 + piece*79%300,120 + piece*43%94,3,2);
@@ -85,17 +86,23 @@ function drawSquare(cheering: boolean) {
 function updateMidnight() {
   const board = midnight.board;
   midnightText('square-clock',String(midnight.remaining));
-  midnightText('public-clock',board === null ? 'INPUT MENU' : String(board));
-  midnightElement('display-box').dataset.source = midnight.source;
+  const lostSignal = midnight.source === 'backup' && !midnight.backupHasSignal;
+  midnightText('public-clock',board === null ? lostSignal ? 'NO SIGNAL' : 'INPUT MENU' : String(board));
+  midnightElement('display-box').dataset.source = lostSignal ? 'switching' : midnight.source;
   midnightText('source-status',{
     approved: 'On screen · Graham’s clock, four seconds slow',
     switching: midnight.closed ? 'The input menu was on screen at midnight.' :
       'Dave’s input connects in ' + midnight.switchSeconds + ' s. Public countdown unavailable.',
-    backup: 'On screen · Dave’s clock, in sync with the square',
+    backup: lostSignal ? 'Dave’s clock lost power. Disconnect the confetti machine or take manual control.'
+      : 'On screen · Dave’s clock, in sync with the square',
     manual: 'On screen · manual control. Use the square clock to time each step.'
   }[midnight.source]);
   midnightElement<HTMLButtonElement>('backup').disabled = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
   midnightElement<HTMLButtonElement>('manual').disabled = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
+  midnightElement<HTMLButtonElement>('confetti').disabled = !midnight.confettiEnabled || midnight.closed;
+  midnightText('confetti-status',midnight.confettiEnabled
+    ? midnight.confettiTested ? 'Motor test complete. Dave’s socket is overloaded.' : 'Confetti motor test with five seconds left. It shares Dave’s socket.'
+    : 'Confetti cancelled. The paperwork will be released as planned.');
   midnightElement('start-midnight').hidden = countdownStartedAt !== null;
   midnightElement('backup').hidden = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
   midnightElement('manual').hidden = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
@@ -113,11 +120,15 @@ function finishMidnight() {
   const result = midnight.result;
   if (result === 'on-time') midnightText('crowd-reaction','The square cheers. The public board shows zero.');
   midnightText('decision',result === 'on-time'
-    ? 'Passed. Both clocks reached zero at midnight. Graham credits the certificate.'
+    ? 'Passed. Both clocks reached zero at midnight. ' + (midnight.confettiEnabled
+      ? 'Graham credits the certificate. The confetti committee credits the confetti.'
+      : 'The square celebrated without confetti. Graham has filed this as a paperless event.')
+    : result === 'no-signal' ? 'The public board lost its signal. The confetti machine has passed its electrical inspection.'
     : result === 'blank' ? 'The crowd welcomed the Input Menu. Graham has filed it as an alternative countdown format.'
     : result === 'early' ? 'The board declared midnight early. Graham is checking whether the council can invoice for the extra year.'
     : 'The board was still on ' + midnight.board + '. Graham has filed an unscheduled early celebration.');
-  midnightText('replay-hint',midnight.source === 'approved' ? 'Try switching to Dave’s clock while more than three seconds remain.'
+  midnightText('replay-hint',result === 'no-signal' ? 'Try disconnecting the confetti to restore Dave’s clock, or take over manually and keep the display and confetti.'
+    : midnight.source === 'approved' ? 'Try switching to Dave’s clock while more than three seconds remain.'
     : midnight.source === 'manual' ? 'Try letting Graham’s clock run. It has an approved answer for every second.'
     : result === 'on-time' ? 'Try the switch with two seconds left. The council will still release its confetti.'
       : 'Try taking manual control while the input menu is still on screen.');
@@ -129,13 +140,19 @@ function syncMidnight(now: number) {
   if (countdownStartedAt === null || reportOpen) return;
   const elapsed = now - countdownStartedAt;
   midnight.advanceTo(elapsed);
+  if (midnight.confettiTested && midnight.confettiEnabled && !confettiTestAnnounced && !midnight.closed) {
+    confettiTestAnnounced = true;
+    midnightText('crowd-reaction','The confetti motor passes its test. Dave’s clock has lost power.');
+  }
   if (midnight.closed && !midnightAnnounced) {
     midnightAnnounced = true;
     drawSquare(true);
-    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. INPUT MENU receives a standing ovation.'
+    midnightText('crowd-reaction',midnight.board === null ? midnight.result === 'no-signal'
+      ? 'The square cheers. Confetti falls in front of NO SIGNAL.'
+      : 'The square cheers. INPUT MENU receives a standing ovation.'
       : midnight.board === 0 && midnight.result === 'on-time' ? 'The square cheers. The public board shows zero.'
       : midnight.board === 0 ? 'The square cheers. The public board got there first.'
-      : 'The square cheers. Council confetti is released. The board is still on ' + midnight.board + '.');
+      : 'The square cheers. The board is still on ' + midnight.board + '.');
   }
   if (elapsed >= MIDNIGHT_SECONDS*1000 + REPORT_DELAY_MS) {
     finishMidnight();
@@ -162,6 +179,12 @@ midnightElement('backup').addEventListener('click',() => {
   midnight.selectBackup();
   updateMidnight();
 });
+midnightElement('confetti').addEventListener('click',() => {
+  syncMidnight(performance.now());
+  midnight.disconnectConfetti();
+  if (midnight.source === 'backup' && !midnight.closed) midnightText('crowd-reaction','Dave’s signal is back. The confetti committee has requested a meeting.');
+  updateMidnight();
+});
 midnightElement('manual').addEventListener('click',() => {
   syncMidnight(performance.now());
   midnight.selectManual();
@@ -180,7 +203,7 @@ midnightElement('replay').addEventListener('click',() => {
   cancelAnimationFrame(animation);
   midnight = new MidnightContract();
   countdownStartedAt = null;
-  midnightAnnounced = reportOpen = false;
+  midnightAnnounced = confettiTestAnnounced = reportOpen = false;
   midnightElement('midnight-report').hidden = true;
   midnightText('crowd-reaction','The crowd is ready. The clocks have been introduced.');
   drawSquare(false);
