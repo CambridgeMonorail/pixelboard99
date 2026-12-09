@@ -91,7 +91,8 @@ const CABLE_OPTIONS                                               = {
 const SCENARIO_OPTIONS                         = {
   romsey: 'Lower Grumbling Retail Park',
   kings: 'King’s Cross Concourse',
-  legacy: 'The Legacy Estate'
+  legacy: 'The Legacy Estate',
+  extension: 'Lower Grumbling Extension'
 };
 const TICKS_PER_MONTH = 100;
 const MONTHS = 12;
@@ -111,6 +112,10 @@ const SCENARIO_DATA
     shops:[shop(4,5,'FURNISHINGS','#ae6950'),shop(10,5,'POST OFFICE','#a7473c'),
            shop(5,10,'BAKERY','#ca904e'),shop(11,10,'KEY CUTTING','#5d838d')],
     powerLimit:650, rent:90, goal:{ awareness:75, revenue:38 }, visitorCount:22, visitorSpeed:0.09
+  },
+  extension: {
+    cabinet:{x:8,y:8}, routes:[across(7), across(8), across(9)],
+    shops:[], powerLimit:650, rent:0, goal:{awareness:0,revenue:0}, visitorCount:0, visitorSpeed:0
   },
   kings: {
     cabinet:{ x:9, y:8 }, routes:[across(7), across(8), down(7), down(8)],

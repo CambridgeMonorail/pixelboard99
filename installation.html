@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Temporary Installation · Signage Tycoon ’99</title>
+<link rel="icon" type="image/png" href="FAVICON_DATA">
+<style>
+/* CONTRACT_CHROME */
+*{box-sizing:border-box}
+body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}
+main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}
+header h1{font-size:18px;margin:0}
+nav,.actions{display:flex;flex-wrap:wrap;gap:6px}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr);gap:10px;padding:10px;align-items:start}
+.body{padding:10px}
+h2{font-size:18px;margin:0 0 6px}
+p{margin:6px 0}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.65;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2px}
+#plan{display:block;width:100%;height:auto;background:#243d32}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0;padding:7px 10px;font-size:13px}
+.legend b{font-family:monospace;font-size:16px}
+#screen-list{list-style:none;padding:0;margin:0}
+#screen-list li{display:grid;grid-template-columns:1fr auto;gap:2px 6px;border-top:1px solid #a6a48f;padding:5px 0}
+#screen-list small{grid-column:1/-1}
+.state{font-weight:bold}.state[data-state=dark]{color:#9a3527}.state[data-state=online]{color:#28573b}
+#route-options{display:grid;gap:7px;margin:8px 0}
+.route-choice{border:1px solid #979a84;background:#efead5;padding:7px}
+.route-choice p{font-size:13px}
+.status{padding:7px 9px;background:#273d33;color:#fff1bf}
+#clearance-report,#certificate{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:760px){main{margin:4px}.layout{grid-template-columns:1fr;padding:6px}.body{padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<header class="bar"><h1>A Temporary Installation</h1><nav aria-label="Game navigation"><a class="home-control" href="./index.html">Home</a><a class="home-control" href="./index.html#contract-register">Contract Register</a></nav></header>
+<div class="layout">
+<section class="panel" aria-labelledby="map-title">
+<div class="bar"><span id="map-title">Lower Grumbling · Extension works</span><span id="balance"></span></div>
+<canvas id="plan" width="720" height="326" role="img" aria-label="Installation plan"></canvas>
+<p class="legend"><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span></p>
+<div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
+</section>
+<section class="panel" aria-labelledby="order-title">
+<div class="bar">Contract 004 · Opening day</div>
+<div class="body">
+<h2 id="order-title"></h2>
+<p id="brief">Put three displays live before the ribbon is cut. Facilities will remove surface cable from the marked delivery crossing after the third sign-off. You can reroute before opening. The ribbon is on a separate contract.</p>
+<p id="reserve"></p>
+<div id="route-options" aria-label="Cable route options"></div>
+<div class="actions">
+<button class="btn" id="mount">Mount display · £295</button>
+<button class="btn primary" id="commission">Put message on screen and sign off</button>
+<button class="btn primary" id="open-extension" hidden>Open the extension</button>
+</div>
+<p class="status" id="notice" role="status">Choose a cable route and mount the entrance display. Either can go in first.</p>
+<section id="clearance-report" hidden><h2>Facilities clearance</h2><p id="clearance-story"></p></section>
+<section id="certificate" hidden><h2 id="certificate-heading" tabindex="-1">Certificate of Adequacy</h2><p id="certificate-story"></p><div class="actions"><button class="btn" id="replay">Replay installation</button><a class="btn" href="./index.html#contract-register">Choose another contract</a></div></section>
+</div>
+</section>
+</div>
+</main>
+<script>
+/* GAME_SOURCES */
+</script>
+</body>
+</html>

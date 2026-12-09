@@ -86,6 +86,8 @@ how many can reach the train. Calling during the advert refunds its booking. The
 boards and any hired junction display carry over. Get at least nine passengers
 onto each train. Choose any contract directly in the **Contract Register**, or use the one-minute station link on the title screen. The station report records the advert decision and passenger outcome for each train. The final certificate suggests a replay strategy and links directly to Midnight.
 Use **Home** from any contract or Sandbox mode to return to the title screen, or **Contract Register** to go directly to the jobs.
+**[A Temporary Installation](https://cambridgemonorail.github.io/signage-tycoon-99/a-temporary-installation.html)** is Contract 004 at the Lower Grumbling extension. Mount and commission three displays on one budget. **Preview on map** shows each cable route and its cost. Choose a temporary crossing or the shopfront route, then decide whether parcels should have a separate feed. After the third sign-off, Facilities lifts any surface cable on the crossing. The map marks the cleared section and any displays with **No feed**. Lay a bypass if needed, then **Open the extension** to see what survived and what you spent.
+
 The **Personnel File** remembers your best completed result and all earned
 distinctions in this browser. Use **Replay** to try for a better result or a
 remaining distinction. A shorter or failed replay leaves an existing pass intact.

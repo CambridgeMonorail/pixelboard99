@@ -1,0 +1,57 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const sources = ['simulation.ts', 'installation-contract.ts'].map(name =>
+  stripTypeScriptTypes(readFileSync(new URL(name, import.meta.url), 'utf8'))
+);
+const { InstallationContract } = runInNewContext(sources.join('\n') + '\n;({InstallationContract});');
+
+function layRun(contract, tiles) {
+  for (const [x,y] of tiles) assert.match(contract.lay(x, y, 'tape'), /^Laid/);
+}
+
+function commission(contract) {
+  for (let count = 0; count < 3; count++) {
+    assert.match(contract.mountCurrentScreen(), /^Built/);
+    assert.match(contract.signOffCurrentOrder(), /commissioned/);
+  }
+}
+
+test('a shopfront run survives clearance on the shared budget', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[8,9],[9,9],[10,9],[11,9],[11,8],[12,9],[13,9],[13,8],[14,9],[14,8]]);
+  commission(contract);
+  assert.equal(contract.clearance.removed, false);
+  assert.equal(contract.clearance.survived.length, 3);
+  assert.equal(contract.readyToOpen, true);
+  assert.equal(contract.network.cash, 80);
+});
+
+test('a short crossing can go dark and still leave enough money to reroute', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[9,8],[10,8],[11,8],[12,8],[13,8],[14,8]]);
+  commission(contract);
+  assert.equal(contract.clearance.removed, true);
+  assert.equal(contract.clearance.dark.length, 3);
+  assert.equal(contract.readyToOpen, false);
+  assert.match(contract.lay(9, 8, 'tape'), /Facilities/);
+  layRun(contract, [[8,9],[9,9],[10,9]]);
+  assert.equal(contract.readyToOpen, true);
+  assert.equal(contract.network.cash, 90);
+  assert.equal(contract.clearance.dark.length, 3);
+});
+
+test('the separate parcel feed stays live when the shared crossing goes dark', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[9,8],[10,8],[11,8],[12,8],[13,8],[14,8]]);
+  layRun(contract, [[8,7],[8,6],[8,5],[9,5],[10,5],[11,5],[12,5],[13,5],[13,6]]);
+  commission(contract);
+  assert.equal(contract.clearance.survived.join(), 'Parcel collection screen');
+  assert.equal(contract.clearance.dark.length, 2);
+  layRun(contract, [[8,9],[9,9],[10,9]]);
+  assert.equal(contract.readyToOpen, true);
+  assert.equal(contract.network.cash, 0);
+});

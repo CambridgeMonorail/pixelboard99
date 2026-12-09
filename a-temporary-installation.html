@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Temporary Installation · Signage Tycoon ’99</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR4nGOQM9VlGEg8oJaPOgCrA8Q0TP/TEg9eB8AUxNd00hSjO2TwOsAsLZKqeOg6gNJsNvwc8P/+hP/Y8MhxAC6MyyHDzwG4ogBXlAw/Bwx4FAy4AwY8G9LdAQNeGQ2YAwa8QUJ3B6A7ZOS1ionFpFpACA9+B1A7yAedAwCFUFQQRA9D9AAAAABJRU5ErkJggg==">
+<style>
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,#25466d);color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}
+.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}
+.btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
+.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+.primary{background:#efd182;font-weight:bold}
+
+.bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
+.bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
+.bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+
+*{box-sizing:border-box}
+body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}
+main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}
+header h1{font-size:18px;margin:0}
+nav,.actions{display:flex;flex-wrap:wrap;gap:6px}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr);gap:10px;padding:10px;align-items:start}
+.body{padding:10px}
+h2{font-size:18px;margin:0 0 6px}
+p{margin:6px 0}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.65;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2px}
+#plan{display:block;width:100%;height:auto;background:#243d32}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0;padding:7px 10px;font-size:13px}
+.legend b{font-family:monospace;font-size:16px}
+#screen-list{list-style:none;padding:0;margin:0}
+#screen-list li{display:grid;grid-template-columns:1fr auto;gap:2px 6px;border-top:1px solid #a6a48f;padding:5px 0}
+#screen-list small{grid-column:1/-1}
+.state{font-weight:bold}.state[data-state=dark]{color:#9a3527}.state[data-state=online]{color:#28573b}
+#route-options{display:grid;gap:7px;margin:8px 0}
+.route-choice{border:1px solid #979a84;background:#efead5;padding:7px}
+.route-choice p{font-size:13px}
+.status{padding:7px 9px;background:#273d33;color:#fff1bf}
+#clearance-report,#certificate{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:760px){main{margin:4px}.layout{grid-template-columns:1fr;padding:6px}.body{padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<header class="bar"><h1>A Temporary Installation</h1><nav aria-label="Game navigation"><a class="home-control" href="./index.html">Home</a><a class="home-control" href="./index.html#contract-register">Contract Register</a></nav></header>
+<div class="layout">
+<section class="panel" aria-labelledby="map-title">
+<div class="bar"><span id="map-title">Lower Grumbling · Extension works</span><span id="balance"></span></div>
+<canvas id="plan" width="720" height="326" role="img" aria-label="Installation plan"></canvas>
+<p class="legend"><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span></p>
+<div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
+</section>
+<section class="panel" aria-labelledby="order-title">
+<div class="bar">Contract 004 · Opening day</div>
+<div class="body">
+<h2 id="order-title"></h2>
+<p id="brief">Put three displays live before the ribbon is cut. Facilities will remove surface cable from the marked delivery crossing after the third sign-off. You can reroute before opening. The ribbon is on a separate contract.</p>
+<p id="reserve"></p>
+<div id="route-options" aria-label="Cable route options"></div>
+<div class="actions">
+<button class="btn" id="mount">Mount display · £295</button>
+<button class="btn primary" id="commission">Put message on screen and sign off</button>
+<button class="btn primary" id="open-extension" hidden>Open the extension</button>
+</div>
+<p class="status" id="notice" role="status">Choose a cable route and mount the entrance display. Either can go in first.</p>
+<section id="clearance-report" hidden><h2>Facilities clearance</h2><p id="clearance-story"></p></section>
+<section id="certificate" hidden><h2 id="certificate-heading" tabindex="-1">Certificate of Adequacy</h2><p id="certificate-story"></p><div class="actions"><button class="btn" id="replay">Replay installation</button><a class="btn" href="./index.html#contract-register">Choose another contract</a></div></section>
+</div>
+</section>
+</div>
+</main>
+<script>
+
+
+
+
+const contentOptions                              = { balanced: 'Mixed information', ads: 'Paid advertising', safety: 'Safety bulletin' };
+
+
+
+
+
+const DISPLAY_OPTIONS                                                              = {
+  budget: { name: '43″ consumer TV', cost: 250, watts: 110 },
+  commercial: { name: '55″ high-nit panel', cost: 1200, watts: 210 },
+  wall: { name: '3×3 video wall', cost: 6500, watts: 680 },
+  totem: { name: 'Outdoor totem', cost: 4000, watts: 300 }
+};
+const PLAYER_OPTIONS                                                = {
+  stick: { name: 'Android stick', cost: 45 },
+  industrial: { name: 'Industrial player', cost: 450 }
+};
+const CABLE_OPTIONS                                               = {
+  tape: { name: 'Gaffer tape', cost: 10 },
+  conduit: { name: 'Under-floor conduit', cost: 60 }
+};
+const SCENARIO_OPTIONS                         = {
+  romsey: 'Lower Grumbling Retail Park',
+  kings: 'King’s Cross Concourse',
+  legacy: 'The Legacy Estate',
+  extension: 'Lower Grumbling Extension'
+};
+const TICKS_PER_MONTH = 100;
+const MONTHS = 12;
+const GAZE_RATE = 0.02;
+const LEDGER_MAX = 60;
+
+
+const shop = (x       , y       , name       , color       )      => ({ x, y, name, color });
+const across = (y       )       => [{ x:0, y },{ x:15, y }];
+const down = (x       )       => [{ x, y:0 },{ x, y:15 }];
+const SCENARIO_DATA
+
+
+   = {
+  romsey: {
+    cabinet:{ x:8, y:8 }, routes:[across(7), across(8)],
+    shops:[shop(4,5,'FURNISHINGS','#ae6950'),shop(10,5,'POST OFFICE','#a7473c'),
+           shop(5,10,'BAKERY','#ca904e'),shop(11,10,'KEY CUTTING','#5d838d')],
+    powerLimit:650, rent:90, goal:{ awareness:75, revenue:38 }, visitorCount:22, visitorSpeed:0.09
+  },
+  extension: {
+    cabinet:{x:8,y:8}, routes:[across(7), across(8), across(9)],
+    shops:[], powerLimit:650, rent:0, goal:{awareness:0,revenue:0}, visitorCount:0, visitorSpeed:0
+  },
+  kings: {
+    cabinet:{ x:9, y:8 }, routes:[across(7), across(8), down(7), down(8)],
+    shops:[shop(4,5,'TICKETS','#6c788c'),shop(11,5,'LEFT LUGGAGE','#718c60'),
+           shop(4,10,'REFRESHMENTS','#b07745'),shop(11,10,'TIME OFFICE','#8d565a')],
+    powerLimit:760, rent:170, goal:{ awareness:82, revenue:75 }, visitorCount:37, visitorSpeed:0.12
+  },
+  legacy: {
+    cabinet:{ x:8, y:6 }, routes:[across(6), across(7), down(5), down(11)],
+    shops:[shop(3,4,'UNIT 14','#80766a'),shop(12,4,'UNIT 14A','#9f694f'),
+           shop(3,9,'FACILITIES','#668483'),shop(12,9,'ESTATES','#806a8e')],
+    powerLimit:530, rent:135, goal:{ awareness:80, revenue:50 }, visitorCount:27, visitorSpeed:0.085
+  }
+};
+
+function seededRandom(seed       )            {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function cabinetReach(cabinet       , cables                                , breaks                      )              {
+  const visited = new Set        ();
+  const queue          = [cabinet];
+  const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+  while (queue.length > 0) {
+    const cur = queue.pop() ;
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+      const key = `${nx},${ny}`;
+      if (key === `${cabinet.x},${cabinet.y}`) continue;
+      if (visited.has(key) || !cables.has(key) || breaks?.has(key)) continue;
+      visited.add(key);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return visited;
+}
+
+function touchesNetwork(x        , y        , cabinet       , reachable                     )          {
+  if (x < 0 || x >= 16 || y < 0 || y >= 16) return false;
+  const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+  for (const [dx, dy] of dirs) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16) continue;
+    if (nx === cabinet.x && ny === cabinet.y) return true;
+    if (reachable.has(`${nx},${ny}`)) return true;
+  }
+  return false;
+}
+
+class Simulation {
+  scenarioId       ;
+  scenarioName       ;
+  grid             ;
+  cabinet      ;
+  shops                                        ;
+  screens         ;
+  cables                      ;
+  cableBreaks = new Set        ();
+  screensWithoutCableFeed = new Set        ();
+  visitors          ;
+  engineers       ;
+  cash       ;
+  tick       ;
+  month       ;
+  awareness       ;
+  uptime       ;
+  monthRevenue       ;
+  lastMonthRevenue       ;
+  impressions       ;
+  powerUsed       ;
+  powerLimit       ;
+  outcome                       ;
+  goal                                  ;
+  ledger                                                 ;
+  events         ;
+          rng           ;
+          nextVisitorId       ;
+          visitorRoutes = new Map               ();
+          outageTicks = 0;
+          commissioned        ;
+          scenarioData                             ;
+
+           freeBuild         ;
+
+  constructor(scenarioId       ='romsey', seed       =42, freeBuild=false) {
+    this.freeBuild = freeBuild;
+    this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
+    this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
+    this.rng = seededRandom(seed);
+    this.nextVisitorId = 0;
+    this.commissioned = false;
+    this.tick = 0;
+    this.month = 1;
+    this.cash = 5000;
+    this.awareness = 0;
+    this.uptime = 100;
+    this.monthRevenue = 0;
+    this.lastMonthRevenue = 0;
+    this.impressions = 0;
+    this.engineers = 0;
+    this.powerUsed = 0;
+    this.outcome = 'playing';
+    this.screens = [];
+    this.cables = new Map();
+    this.visitors = [];
+    this.ledger = [];
+    this.events = [];
+
+    const data = SCENARIO_DATA[scenarioId] || SCENARIO_DATA['romsey'];
+    this.scenarioData = data;
+    this.cabinet = {x:data.cabinet.x, y:data.cabinet.y};
+    this.shops = data.shops.map(s=>({...s}));
+    this.powerLimit = data.powerLimit;
+    this.goal = {...data.goal};
+
+    this.grid = [];
+    for (let y=0;y<16;y++) {
+      this.grid[y] = [];
+      for (let x=0;x<16;x++) this.grid[y][x] = 'grass';
+    }
+    for (const [from, to] of data.routes) {
+      for (let y=from.y; y<=to.y; y++) for (let x=from.x; x<=to.x; x++) this.grid[y][x] = 'path';
+      this.grid[from.y][from.x] = this.grid[to.y][to.x] = 'entrance';
+    }
+    for (const {x,y} of this.shops) {
+      const corridor = data.routes.filter(([from,to]) => from.y === to.y)
+        .map(([from]) => from.y).sort((a,b) => Math.abs(a-y)-Math.abs(b-y))[0];
+      for (let access = Math.min(y,corridor); access < Math.max(y,corridor); access++) {
+        if (this.grid[access][x] === 'grass') this.grid[access][x] = 'path';
+      }
+      this.grid[y][x] = 'shop';
+    }
+    this.grid[this.cabinet.y][this.cabinet.x] = 'cabinet';
+    for (let i=0; i<data.visitorCount; i++) {
+      this.visitors.push(this.spawnVisitor(true));
+    }
+    this.addLedger('Contract mobilisation grant', this.cash);
+    this.addEvent('Control of the estate has transferred. No warranties were transferred.');
+    if (this.scenarioId === 'legacy') {
+      this.cables.set(this.key(8,7), 'tape');
+      this.screens.push({ x:9, y:7, kind:'budget', player:'stick', content:'balanced',
+        fault:'Previous contractor’s screen has been handed over in the Off position.', connected:true, glare:false });
+      this.addEvent('Display listed twice in the register. Both entries were confirmed operational.');
+      this.recalcNetwork();
+    }
+  }
+
+          spawnVisitor(scatter = false)         {
+    const routes = this.scenarioData.routes;
+    const route = routes[Math.floor(this.rng()*routes.length)];
+    const [origin, destination] = this.rng() < 0.5 ? route : [route[1], route[0]];
+    const speed = this.scenarioData.visitorSpeed * (0.75 + this.rng() * 0.5);
+    const distance = scatter ? this.rng() : 0;
+    const id = this.nextVisitorId++;
+    this.visitorRoutes.set(id, [origin, destination]);
+    return {
+      x: origin.x + (destination.x-origin.x)*distance,
+      y: origin.y + (destination.y-origin.y)*distance,
+      id,
+      dx: Math.sign(destination.x-origin.x)*speed,
+      dy: Math.sign(destination.y-origin.y)*speed
+    };
+  }
+
+          addLedger(label       , amount       )      {
+    this.ledger.push({label, amount, month:this.month});
+    if (this.ledger.length > LEDGER_MAX) this.ledger.splice(0, this.ledger.length - LEDGER_MAX);
+  }
+
+          addEvent(msg       )      {
+    this.events.unshift(msg);
+    if (this.events.length > 30) this.events.pop();
+  }
+
+          key(x       ,y       )        { return x+','+y; }
+
+          recalcNetwork()      {
+    const reachable = cabinetReach(this.cabinet, this.cables, this.cableBreaks);
+    const intactReach = this.cableBreaks.size ? cabinetReach(this.cabinet, this.cables) : reachable;
+    this.screensWithoutCableFeed.clear();
+    for (const screen of this.screens) {
+      screen.connected = touchesNetwork(screen.x, screen.y, this.cabinet, reachable);
+      if (!screen.connected && touchesNetwork(screen.x, screen.y, this.cabinet, intactReach)) {
+        this.screensWithoutCableFeed.add(screen);
+      }
+    }
+    if (this.screens.some(screen => screen.connected)) this.commissioned = true;
+    this.recalcStats();
+  }
+
+          recalcStats()      {
+    const active = this.screens.filter(screen => screen.connected && !screen.fault);
+    this.powerUsed = active.reduce((watts, screen) => watts + DISPLAY_OPTIONS[screen.kind].watts, 0);
+    this.uptime = this.screens.length ? Math.round(active.length / this.screens.length * 100) : 100;
+  }
+
+  step()      {
+    if (this.outcome !== 'playing') return;
+    this.tick++;
+    this.moveVisitors();
+    this.processFaults();
+    this.recalcStats();
+    this.processGaze();
+
+    const unusable = this.uptime < 50 || !this.screens.length;
+    this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
+    if (!this.freeBuild && this.outageTicks >= 2*TICKS_PER_MONTH) {
+      this.outcome = 'lost';
+      this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
+      return;
+    }
+    if (this.tick % TICKS_PER_MONTH === 0) {
+      this.lastMonthRevenue = this.monthRevenue;
+      this.cash -= this.scenarioData.rent;
+      this.addLedger('Estate service charge', -this.scenarioData.rent);
+      if (this.freeBuild) {
+        this.month++;
+        this.monthRevenue = 0;
+      } else if (this.cash < 0) {
+        this.outcome = 'lost';
+        this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
+      } else if (this.month >= 3 && this.awareness >= this.goal.awareness
+                 && this.lastMonthRevenue >= this.goal.revenue && this.uptime >= 50) {
+        this.outcome = 'won';
+        this.addEvent('The Authority confirms that the required amount of public attention has been recorded.');
+      } else if (this.month === MONTHS) {
+        this.outcome = 'lost';
+        this.addEvent('The contract has ended without moving to its operational phase.');
+      } else {
+        this.month++;
+        this.monthRevenue = 0;
+      }
+    }
+  }
+
+  moveVisitors()      {
+    for (let i=0; i<this.visitors.length; i++) {
+      const visitor = this.visitors[i];
+      const [, end] = this.visitorRoutes.get(visitor.id) ;
+      if (Math.abs(visitor.x-end.x)+Math.abs(visitor.y-end.y) <= Math.abs(visitor.dx)+Math.abs(visitor.dy)) {
+        this.visitorRoutes.delete(visitor.id);
+        this.visitors[i] = this.spawnVisitor();
+      } else {
+        visitor.x += visitor.dx;
+        visitor.y += visitor.dy;
+      }
+    }
+  }
+
+          processGaze()      {
+    const activeScreens = this.screens.filter(s => s.connected && s.fault==='' && !s.glare);
+    if (activeScreens.length === 0) return;
+
+    const estimates = { budget:1, commercial:1.35, wall:2.4, totem:1.55 };
+    let billable = 0;
+    for (const visitor of this.visitors) {
+      const nearby = activeScreens
+        .map(screen => ({ screen, distance:Math.abs(visitor.x-screen.x)+Math.abs(visitor.y-screen.y) }))
+        .filter(item => item.distance < 3)
+        .sort((a,b) => a.distance-b.distance);
+      if (!nearby.length) continue;
+      const {screen, distance} = nearby[0];
+      const chance = 0.42 * (1-distance/3) * estimates[screen.kind] / Math.max(1, nearby.length*0.62);
+      if (this.rng() >= chance) continue;
+      this.awareness = Math.min(100, this.awareness + (screen.content === 'balanced' ? 0.42 : 0.24));
+      billable += screen.content === 'ads' ? 22 : screen.content === 'balanced' ? 13 : 0;
+    }
+    const receipts = Math.round(billable * GAZE_RATE * 100) / 100;
+    this.impressions += billable;
+    this.monthRevenue = Math.round((this.monthRevenue + receipts)*100)/100;
+    this.cash = Math.round((this.cash + receipts)*100)/100;
+    if (receipts) {
+      const latest = this.ledger.at(-1);
+      if (latest?.label === 'Billable views' && latest.month === this.month) {
+        latest.amount = Math.round((latest.amount + receipts)*100)/100;
+      } else {
+        this.addLedger('Billable views', receipts);
+      }
+    }
+  }
+
+          processFaults()      {
+    if (this.tick === 125 || this.tick === 165) {
+      const scheduled = this.scenarioId === 'romsey' && this.tick === 125
+        ? 'Ribbon still attached. Display blank. Ceremony proceeds regardless.'
+        : this.scenarioId === 'kings' && this.tick === 165
+          ? 'Concourse display frozen at 11:59. Permit expires at 12:00.'
+          : '';
+      const target = this.screens.find(screen => screen.connected && !screen.fault);
+      if (scheduled && target) {
+        target.fault = scheduled;
+        this.addEvent(scheduled);
+      }
+    }
+    for (const [key, kind] of this.cables) {
+      if (kind === 'tape' && !this.cableBreaks.has(key) && this.rng() < 0.0007) {
+        this.snagCable(key);
+        break;
+      }
+    }
+    for (const screen of this.screens) {
+      if (!screen.connected || screen.fault) continue;
+      if (screen.glare && this.tick % TICKS_PER_MONTH >= 80) screen.glare = false;
+      if (screen.kind === 'budget' && this.tick % TICKS_PER_MONTH === 60 && !screen.glare) {
+        screen.glare = true;
+        this.addEvent('Direct sunlight has met the relevant display specification. The display is presently unreadable.');
+      }
+      const chance = screen.player === 'stick' ? 0.009 : 0.001;
+      if (this.rng() < chance) {
+        screen.fault = 'Player awaiting authorisation to finish turning itself off.';
+        this.addEvent(screen.fault);
+      }
+    }
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
+      const brokenCable = this.cableBreaks.values().next().value;
+      if (brokenCable !== undefined) {
+        this.cableBreaks.delete(brokenCable);
+        this.cash -= 15;
+        this.addLedger('Engineer cable repair', -15);
+        this.addEvent('Engineer restored the cable. Routine cleaning is awaiting review.');
+        this.recalcNetwork();
+        return;
+      }
+      const target = this.screens.find(screen => screen.connected && screen.fault);
+      if (target) {
+        target.fault = '';
+        this.cash -= 15;
+        this.addLedger('Engineer call-out', -15);
+        this.addEvent('Engineer has restored the picture. The incident remains open for reporting purposes.');
+      }
+    }
+  }
+
+  build(x       , y       , kind            , player           )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
+    const tile = this.grid[y][x];
+    if (tile !== 'path' && tile !== 'grass') return 'Cannot build on ' + tile + '.';
+    if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
+    if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
+    const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
+    if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    const dCost = DISPLAY_OPTIONS[kind].cost;
+    const pCost = PLAYER_OPTIONS[player].cost;
+    const total = dCost + pCost;
+    if (!this.freeBuild && this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    this.cash -= total;
+    this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
+    const screen        = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
+    this.screens.push(screen);
+    this.recalcNetwork();
+    return 'Built ' + DISPLAY_OPTIONS[kind].name + ' at '+(x+1)+','+(y+1)+'. '
+      + (screen.connected ? 'Online.' : 'Awaiting a cable connection.') + ' Cost £'+total.toFixed(2)+'.';
+  }
+
+  cablePlacementIssue(x       ,y       ,kind          )             {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
+    const tile = this.grid[y][x];
+    if (tile !== 'path' && tile !== 'grass') return 'Cannot lay cable on ' + tile + '.';
+    if (this.cables.has(this.key(x,y))) return 'Tile ' + (x+1) + ',' + (y+1) + ' already has cable.';
+    if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
+    if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables,this.cableBreaks))) return 'Choose a tile beside the cabinet or a connected cable.';
+    const cost = CABLE_OPTIONS[kind].cost;
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    return null;
+  }
+
+  lay(x       , y       , kind          )        {
+    const issue = this.cablePlacementIssue(x,y,kind);
+    if (issue) return issue;
+    const cost = CABLE_OPTIONS[kind].cost;
+    this.cash -= cost;
+    this.addLedger('Lay ' + CABLE_OPTIONS[kind].name, -cost);
+    this.cables.set(this.key(x,y), kind);
+    this.recalcNetwork();
+    return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
+  }
+
+          snagCable(key        )         {
+    const [x,y] = key.split(',').map(Number);
+    const previouslyConnected = this.screens.filter(screen => screen.connected);
+    this.cableBreaks.add(key);
+    this.recalcNetwork();
+    const count = previouslyConnected.filter(screen => !screen.connected).length;
+    const message = 'Gaffer tape snagged at tile ' + (x+1) + ',' + (y+1) + '. ' +
+      (count === 1 ? 'One screen lost its feed.' : count + ' screens lost their feed.');
+    this.addEvent(message + ' Cleaning recorded as complete.');
+    return message;
+  }
+
+  testCableSnag(x        ,y        )         {
+    const key = this.key(x,y);
+    if (!this.freeBuild || this.cables.get(key) !== 'tape' || this.cableBreaks.has(key)) {
+      return 'Select intact gaffer tape to test a snag.';
+    }
+    return this.snagCable(key);
+  }
+
+  testScreenFault(x        , y        )         {
+    const screen = this.screens.find(item => item.x === x && item.y === y);
+    if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
+    screen.fault = 'Test fault. Player has paused to obtain permission to continue.';
+    this.addEvent(screen.fault);
+    this.recalcStats();
+    return 'Test fault at tile ' + (x+1) + ',' + (y+1) + '. Repair it yourself or run the simulation with an engineer on staff.';
+  }
+
+  repair(x       , y       )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const key = this.key(x,y);
+    const brokenCable = this.cableBreaks.has(key);
+    const screen = this.screens.find(s => s.x===x && s.y===y);
+    if (!brokenCable && !screen) return 'No screen or snagged cable at tile '+(x+1)+','+(y+1)+'.';
+    if (!brokenCable && screen && !screen.fault && !screen.glare) {
+      return this.screensWithoutCableFeed.has(screen) ? 'Repair the snagged cable to restore the feed.' : 'No repair needed.';
+    }
+    const cost = 25;
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    this.cash -= cost;
+    if (brokenCable) {
+      this.addLedger('Manual cable repair', -cost);
+      this.cableBreaks.delete(key);
+      this.recalcNetwork();
+      return 'Repaired gaffer tape at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
+    }
+    this.addLedger('Manual repair', -cost);
+    if (screen) {
+      screen.fault = '';
+      screen.glare = false;
+    }
+    this.recalcStats();
+    return 'Repaired screen at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
+  }
+
+  remove(x       , y       )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const index = this.screens.findIndex(screen => screen.x===x && screen.y===y);
+    const removed = index >= 0 ? this.screens.splice(index,1).length > 0 : this.cables.delete(this.key(x,y));
+    if (!removed) return 'No removable equipment here.';
+    this.cableBreaks.delete(this.key(x,y));
+    this.recalcNetwork();
+    return (index >= 0 ? 'Display' : 'Cable') + ' removed from tile ' + (x+1) + ',' + (y+1) + '.';
+  }
+
+  setContent(x       , y       , content            )        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const screen = this.screens.find(s => s.x===x && s.y===y);
+    if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
+    screen.content = content;
+    return 'Set playlist to ' + contentOptions[content] + ' at tile '+(x+1)+','+(y+1)+'.';
+  }
+
+  hire()        {
+    if (this.outcome !== 'playing') return 'This contract is closed.';
+    const cost = 260;
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    this.cash -= cost;
+    this.addLedger('Hire engineer', -cost);
+    this.engineers++;
+    return 'Hired engineer #' + this.engineers + '. Cost £' + cost.toFixed(2) + '.';
+  }
+}
+
+;
+// The authored installation uses the same budget and cable graph as Sandbox.
+const INSTALLATION_BUDGET = 1065;
+const DELIVERY_CROSSING        = {x:9, y:8};
+const INSTALLATION_ORDERS = [
+  {name:'Entrance screen', content:'Welcome to Lower Grumbling', playlist:'balanced', x:11, y:7},
+  {name:'Parcel collection screen', content:'Parcel collection →', playlist:'safety', x:13, y:7},
+  {name:'Sponsor screen', content:'Half a Kitchen · Opening offer', playlist:'ads', x:14, y:7}
+]         ;
+
+class InstallationContract {
+           network = new Simulation('extension');
+  orderIndex = 0;
+  clearance                                                             = null;
+
+  constructor() {
+    this.network.cash = INSTALLATION_BUDGET;
+  }
+
+  get currentOrder() {
+    return INSTALLATION_ORDERS[this.orderIndex] ?? null;
+  }
+
+  screenAt(site       ) {
+    return this.network.screens.find(screen => screen.x === site.x && screen.y === site.y);
+  }
+
+  mountCurrentScreen()         {
+    const order = this.currentOrder;
+    if (!order) return 'All three displays have been mounted.';
+    return this.network.build(order.x, order.y, 'budget', 'stick');
+  }
+
+  lay(x       , y       , kind          )         {
+    if (this.clearance && kind === 'tape' && x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y) {
+      return 'Facilities has cleared the crossing. Use conduit or route around it.';
+    }
+    return this.network.lay(x, y, kind);
+  }
+
+  signOffCurrentOrder()         {
+    const order = this.currentOrder;
+    if (!order) return 'All work orders have been signed off.';
+    const screen = this.screenAt(order);
+    if (!screen?.connected) return 'Connect the screen to the cabinet before signing off.';
+    this.network.setContent(order.x, order.y, order.playlist);
+    this.orderIndex++;
+    if (!this.currentOrder) this.clearDeliveryCrossing();
+    return order.name + ' commissioned.';
+  }
+
+          clearDeliveryCrossing() {
+    const {x,y} = DELIVERY_CROSSING;
+    const removed = this.network.cables.get(`${x},${y}`) === 'tape';
+    if (removed) this.network.remove(x, y);
+    const dark          = [];
+    const survived          = [];
+    for (const order of INSTALLATION_ORDERS) {
+      (this.screenAt(order)?.connected ? survived : dark).push(order.name);
+    }
+    this.clearance = {removed, dark, survived};
+  }
+
+  get readyToOpen()          {
+    return this.clearance !== null && INSTALLATION_ORDERS.every(order => {
+      const screen = this.screenAt(order);
+      return screen?.connected && !screen.fault && screen.content === order.playlist;
+    });
+  }
+}
+
+// Tiles appear in cabinet-to-screen order, so each placement extends a live run.
+const CROSSING_RUN            = [
+  [{x:9,y:8},{x:10,y:8},{x:11,y:8}],
+  [{x:12,y:8},{x:13,y:8}],
+  [{x:14,y:8}]
+];
+const SHOPFRONT_RUN            = [
+  [{x:8,y:9},{x:9,y:9},{x:10,y:9},{x:11,y:9},{x:11,y:8}],
+  [{x:12,y:9},{x:13,y:9},{x:13,y:8}],
+  [{x:14,y:9},{x:14,y:8}]
+];
+const PARCEL_BRANCH          = [
+  {x:8,y:7},{x:8,y:6},{x:8,y:5},{x:9,y:5},{x:10,y:5},{x:11,y:5},{x:12,y:5},{x:13,y:5},{x:13,y:6}
+];
+const CROSSING_BYPASS = SHOPFRONT_RUN[0].slice(0,3);
+
+function newRouteTiles(network            , route                  )          {
+  return route.filter(({x,y}) => !network.cables.has(`${x},${y}`));
+}
+
+;
+
+
+const install = new InstallationContract();
+const installElement =                                      (id       ) => document.getElementById(id)     ;
+const plan = installElement                   ('plan');
+const ink = plan.getContext('2d') ;
+const money = (amount       ) => '£' + amount;
+const mountCost = DISPLAY_OPTIONS.budget.cost + PLAYER_OPTIONS.stick.cost;
+const tileKey = ({x,y}      ) => `${x},${y}`;
+const planPoint = ({x,y}      )                 => [58 + (x-8)*86, 58 + (y-5)*49];
+let mainRun                          ;
+let preview                              ;
+let opened = false;
+let routedOrder = -1;
+
+function routeOptions()                      {
+  const order = install.orderIndex;
+  if (order === 0) return [
+    {name:'Temporary crossing', detail:'Shorter and cheaper. Facilities will lift this cable before opening.', tiles:CROSSING_RUN[0], main:'crossing'},
+    {name:'Shopfront route', detail:'Runs around the delivery crossing and stays in place.', tiles:SHOPFRONT_RUN[0], main:'shopfront'}
+  ];
+  if (order === 1 || order === 2) {
+    const crossing = mainRun === 'crossing';
+    const mainTiles = crossing ? CROSSING_RUN : SHOPFRONT_RUN;
+    const shared = {name:'Extend the ' + (crossing ? 'crossing run' : 'shopfront run'),
+      detail: crossing ? 'Shares the first screen’s feed. Clearance can take both down.' : 'Shares the first screen’s feed and avoids clearance.',
+      tiles: order === 2 ? [...mainTiles[1], ...mainTiles[2]] : mainTiles[1]};
+    return order === 1 ? [shared, {name:'Give parcels a separate feed', detail:'Runs behind the units. The parcel display can stay online if the entrance goes dark.', tiles:PARCEL_BRANCH}] : [shared];
+  }
+  return install.readyToOpen ? [] : [{name:'Bypass the crossing', detail:'Reconnects the isolated run from the shopfront side.', tiles:CROSSING_BYPASS}];
+}
+
+function drawPlan() {
+  ink.fillStyle = '#223b31';
+  ink.fillRect(0,0,plan.width,plan.height);
+  ink.fillStyle = '#374f3b';
+  ink.fillRect(18,34,684,48);
+  ink.fillStyle = '#43594b';
+  ink.fillRect(18,183,684,47);
+  ink.fillStyle = '#536d51';
+  ink.fillRect(18,242,684,44);
+  const [crossX,crossY] = planPoint(DELIVERY_CROSSING);
+  ink.fillStyle = '#78664c';
+  ink.fillRect(crossX-25,crossY-30,50,61);
+  for (let offset = -18; offset < 20; offset += 9) {
+    ink.fillStyle = '#c2a16c';
+    ink.fillRect(crossX+offset,crossY-28,4,8);
+    ink.fillRect(crossX+offset,crossY+20,4,8);
+  }
+  const label = (value       ,x       ,y       ,colour='#f7e9c2', size=16) => {
+    ink.fillStyle = colour;
+    ink.font = `bold ${size}px Tahoma, sans-serif`;
+    ink.textAlign = 'center';
+    ink.fillText(value,x,y);
+  };
+  label('SERVICE LANE',525,26);
+  label('DELIVERY CROSSING',164,245,'#f5d597',13);
+  label('SHOPFRONT WALKWAY',546,303);
+
+  const cables = new Map(install.network.cables);
+  const planned = new Set(newRouteTiles(install.network,preview?.tiles ?? []).map(tileKey));
+  for (const key of planned) cables.set(key,'tape');
+  const reachable = cabinetReach(install.network.cabinet,install.network.cables);
+  const cabinet = tileKey(install.network.cabinet);
+  const segments = new Set        ();
+  for (const key of cables.keys()) {
+    const [x,y] = key.split(',').map(Number);
+    const [px,py] = planPoint({x,y});
+    for (const neighbour of [{x:x-1,y},{x:x+1,y},{x,y:y-1},{x,y:y+1}]) {
+      const other = tileKey(neighbour);
+      if (other !== cabinet && !cables.has(other)) continue;
+      const segment = [key,other].sort().join('|');
+      if (segments.has(segment)) continue;
+      segments.add(segment);
+      const ghost = planned.has(key) || planned.has(other);
+      ink.strokeStyle = ghost ? '#bcf1f0' : reachable.has(key) ? '#ffd47e' : '#ef9b88';
+      ink.lineWidth = ghost ? 4 : 6;
+      ink.setLineDash(ghost ? [7,6] : []);
+      ink.beginPath();
+      ink.moveTo(px,py);
+      ink.lineTo(...planPoint(neighbour));
+      ink.stroke();
+    }
+  }
+  ink.setLineDash([]);
+  const [cx,cy] = planPoint(install.network.cabinet);
+  ink.fillStyle = '#a1cb8b';
+  ink.fillRect(cx-13,cy-19,26,34);
+  label('CABINET',cx,cy+32,'#eff5d9',13);
+  if (install.clearance?.removed) {
+    label('×',crossX,crossY+8,'#ffc2ad',42);
+    label('CLEARED',crossX,crossY-22,'#ffe8da',13);
+  }
+  INSTALLATION_ORDERS.forEach((order,index) => {
+    const [x,y] = planPoint(order);
+    const screen = install.screenAt(order);
+    for (const neighbour of [{x:order.x-1,y:order.y},{x:order.x+1,y:order.y},{x:order.x,y:order.y-1},{x:order.x,y:order.y+1}]) {
+      const key = tileKey(neighbour);
+      if (!cables.has(key)) continue;
+      const ghost = !screen || planned.has(key);
+      ink.strokeStyle = ghost ? '#bcf1f0' : reachable.has(key) ? '#ffd47e' : '#ef9b88';
+      ink.lineWidth = ghost ? 3 : 4;
+      ink.setLineDash(ghost ? [4,4] : []);
+      ink.beginPath();
+      ink.moveTo(...planPoint(neighbour));
+      ink.lineTo(x,y);
+      ink.stroke();
+    }
+    ink.setLineDash([]);
+    ink.fillStyle = '#122324';
+    ink.fillRect(x-23,y-15,46,31);
+    ink.strokeStyle = screen?.connected ? '#b4e9be' : screen ? '#ffa991' : '#b9bb9d';
+    ink.lineWidth = 3;
+    ink.strokeRect(x-23,y-15,46,31);
+    label(String.fromCharCode(65+index),x,y+7);
+    label(screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,13);
+    label(['ARRIVALS','PARCELS','OPENING'][index],x,y-40,'#e9e4c2',12);
+  });
+  if (preview) {
+    const future = newRouteTiles(install.network, preview.tiles);
+    const [x,y] = planPoint(future.at(-1) || install.network.cabinet);
+    label(money(future.length*CABLE_OPTIONS.tape.cost),x+26,y+23,'#c9ffff',15);
+  }
+}
+
+function renderInstallation() {
+  const order = install.currentOrder;
+  const mounted = order && install.screenAt(order);
+  const remaining = INSTALLATION_ORDERS.filter(site => !install.screenAt(site)).length*mountCost;
+  installElement('balance').textContent = money(install.network.cash) + ' left';
+  installElement('order-title').textContent = opened ? 'Extension open' : order ?
+    `Work order ${install.orderIndex+1} of 3 · ${order.name}` : 'Opening-day check';
+  installElement('reserve').textContent = remaining ? money(remaining) + ' still needed for displays. Plan cable with what’s left.' : '';
+  const mount = installElement                   ('mount');
+  mount.hidden = !order || Boolean(mounted);
+  mount.disabled = install.network.cash < mountCost;
+  const commission = installElement                   ('commission');
+  commission.hidden = !order;
+  commission.disabled = !mounted?.connected;
+  installElement('open-extension').hidden = Boolean(order) || opened;
+  installElement                   ('open-extension').disabled = !install.readyToOpen;
+  const list = installElement('screen-list');
+  list.replaceChildren();
+  INSTALLATION_ORDERS.forEach((site,index) => {
+    const screen = install.screenAt(site);
+    const item = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = String.fromCharCode(65+index) + ' · ' + site.name;
+    const state = document.createElement('span');
+    state.className = 'state';
+    state.dataset.state = screen ? screen.connected ? 'online' : 'dark' : 'empty';
+    state.textContent = screen ? screen.connected ? 'Online' : 'No feed' : 'Not mounted';
+    const copy = document.createElement('small');
+    copy.textContent = (index < install.orderIndex ? 'Assigned message · ' : 'Required message · ') + site.content +
+      ' · ' + ['Faces arriving shoppers','Faces the collection queue','Faces the opening queue'][index];
+    item.append(name,state,copy);
+    list.append(item);
+  });
+  const options = installElement('route-options');
+  options.replaceChildren();
+  for (const route of opened || routedOrder === install.orderIndex || mounted?.connected ? [] : routeOptions()) {
+    const tiles = newRouteTiles(install.network,route.tiles);
+    if (!tiles.length) continue;
+    const cost = tiles.length*CABLE_OPTIONS.tape.cost;
+    const card = document.createElement('div');
+    card.className = 'route-choice';
+    const routeName = document.createElement('strong');
+    routeName.textContent = route.name + ' · ' + money(cost);
+    const hint = document.createElement('p');
+    hint.textContent = route.detail;
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const show = document.createElement('button');
+    show.className = 'btn';
+    show.textContent = 'Preview on map · ' + money(cost);
+    show.setAttribute('aria-label','Preview ' + route.name.toLowerCase() + ' · ' + money(cost));
+    show.addEventListener('click', () => {
+      preview = route;
+      installElement('notice').textContent = route.name + ' · ' + tiles.length + ' cable tiles · ' + money(cost) + '. ' + route.detail;
+      drawPlan();
+    });
+    const lay = document.createElement('button');
+    lay.className = 'btn';
+    lay.textContent = 'Lay ' + route.name.toLowerCase() + ' · ' + money(cost);
+    lay.disabled = install.network.cash - cost < remaining;
+    lay.addEventListener('click', () => {
+      for (const {x,y} of tiles) install.lay(x,y,'tape');
+      mainRun ??= route.main;
+      routedOrder = install.orderIndex;
+      preview = undefined;
+      const message = install.clearance ? 'Feed restored. All three displays are ready for opening.' : route.name + ' laid for ' + money(cost) + '.';
+      installElement('notice').textContent = message;
+      renderInstallation();
+      document.querySelector                   ('#commission:not(:disabled):not([hidden]), #mount:not([hidden]), #open-extension:not(:disabled):not([hidden])')?.focus();
+    });
+    actions.append(show,lay);
+    card.append(routeName,hint,actions);
+    options.append(card);
+  }
+  const clearance = install.clearance;
+  installElement('clearance-report').hidden = !clearance;
+  if (clearance) {
+    const dark = clearance.dark;
+    const survived = clearance.survived;
+    const affected = dark.length === 3 ? 'The delivery route was cleared on schedule. So were all three displays.'
+      : dark.length ? dark.join(' and ') + ' went dark. ' + survived.join(' and ') + ' stayed online on a separate feed.'
+      : 'All three displays stayed online. Facilities has recorded the absence of cable.';
+    installElement('clearance-story').textContent = (clearance.removed ? 'Facilities lifted the marked crossing cable. ' : '') + affected;
+  }
+  drawPlan();
+}
+
+installElement('mount').addEventListener('click', () => {
+  const message = install.mountCurrentScreen();
+  installElement('notice').textContent = message;
+  renderInstallation();
+  document.querySelector                   ('#commission:not(:disabled), #route-options button')?.focus();
+});
+installElement('commission').addEventListener('click', () => {
+  installElement('notice').textContent = install.signOffCurrentOrder();
+  preview = undefined;
+  renderInstallation();
+  document.querySelector                   ('#route-options button, #mount:not([hidden]), #open-extension:not(:disabled):not([hidden])')?.focus();
+});
+installElement('open-extension').addEventListener('click', () => {
+  if (!install.readyToOpen) return;
+  opened = true;
+  const dark = install.clearance?.dark ?? [];
+  installElement('certificate-story').textContent = dark.length ?
+    dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your bypass restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'
+    : 'All three displays stayed live when Facilities cleared the crossing. The ribbon was cut. The cable was not. ' + money(install.network.cash) + ' left.';
+  installElement('certificate').hidden = false;
+  renderInstallation();
+  installElement('certificate-heading').focus();
+});
+installElement('replay').addEventListener('click', () => location.reload());
+renderInstallation();
+
+</script>
+</body>
+</html>
