@@ -70,3 +70,29 @@ test('the delivery site draws directly from the cabinet and survives the cut', (
   assert.equal(contract.clearance.survived.join(), 'Sponsor screen');
   assert.equal(contract.clearance.dark.length, 2);
 });
+
+test('lifting cable returns its cost and respects feed requirements', () => {
+  const contract = new InstallationContract();
+  const initial = contract.network.cash;
+  assert.match(contract.lay(11, 7, 'tape'), /mount clear/);
+  assert.match(contract.lay(9, 8, 'tape'), /^Laid/);
+  assert.match(contract.lay(10, 8, 'tape'), /^Laid/);
+  assert.match(contract.lay(11, 8, 'tape'), /^Laid/);
+  assert.match(contract.mountCurrentScreen(), /Online/);
+  assert.equal(contract.canSignOff(), true);
+  assert.match(contract.lift(9, 8), /£10 returned/);
+  assert.equal(contract.network.cash, initial - 295 - 20);
+  assert.equal(contract.canSignOff(), false);
+  assert.match(contract.lift(9, 8), /no cable/);
+  assert.equal(contract.network.cash, initial - 295 - 20);
+});
+
+test('conduit on the crossing survives clearance', () => {
+  const contract = new InstallationContract();
+  assert.match(contract.lay(9, 8, 'conduit'), /^Laid/);
+  layRun(contract, [[10,8],[11,8],[12,8],[13,8],[14,8]]);
+  commission(contract);
+  assert.equal(contract.clearance.removed, false);
+  assert.equal(contract.readyToOpen, true);
+  assert.equal(contract.network.cash, 70);
+});

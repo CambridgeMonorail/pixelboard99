@@ -48,18 +48,47 @@ class InstallationContract {
     return this.network.build(order.x, order.y, 'budget', 'stick');
   }
 
-  lay(x:number, y:number, kind:CableKind): string {
+  get displayReserve(): number {
+    return this.orders.filter(site => !this.screenAt(site)).length *
+      (DISPLAY_OPTIONS.budget.cost + PLAYER_OPTIONS.stick.cost);
+  }
+
+  cableIssue(x:number, y:number, kind:CableKind): string|null {
+    if (this.orders.some(site => site.x === x && site.y === y) ||
+        Object.values(SPONSOR_SITES).some(site => site.x === x && site.y === y)) {
+      return 'Leave the display mount clear. The cable goes on the tile beside it.';
+    }
     if (this.clearance && kind === 'tape' && x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y) {
       return 'Facilities has cleared the crossing. Use conduit or route around it.';
     }
-    return this.network.lay(x, y, kind);
+    if (this.network.cash - CABLE_OPTIONS[kind].cost < this.displayReserve) {
+      return 'That would spend the money reserved for the remaining displays.';
+    }
+    return this.network.cablePlacementIssue(x,y,kind);
+  }
+
+  lay(x:number, y:number, kind:CableKind): string {
+    return this.cableIssue(x,y,kind) ?? this.network.lay(x,y,kind);
+  }
+
+  lift(x:number, y:number): string {
+    const kind = this.network.cables.get(`${x},${y}`);
+    if (!kind) return 'There is no cable to lift here.';
+    this.network.remove(x,y);
+    const credit = CABLE_OPTIONS[kind].cost;
+    this.network.cash += credit;
+    return 'Cable lifted. £' + credit + ' returned to the budget. Please wind it neatly.';
+  }
+
+  canSignOff(): boolean {
+    return this.orders.slice(0,this.orderIndex+1).every(site => this.screenAt(site)?.connected);
   }
 
   signOffCurrentOrder(): string {
     const order = this.currentOrder;
     if (!order) return 'All work orders have been signed off.';
     const screen = this.screenAt(order);
-    if (!screen?.connected) return 'Connect the screen to the cabinet before signing off.';
+    if (!screen?.connected || !this.canSignOff()) return 'Connect this display and any signed-off displays before proceeding.';
     this.network.setContent(order.x, order.y, order.playlist);
     this.orderIndex++;
     if (!this.currentOrder) this.clearDeliveryCrossing();
