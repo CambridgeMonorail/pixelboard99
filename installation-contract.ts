@@ -1,5 +1,6 @@
 // The authored installation uses the same budget and cable graph as Sandbox.
 const INSTALLATION_BUDGET = 1065;
+const RELOCATION_FEE = 15;
 const DELIVERY_CROSSING: Point = {x:9, y:8};
 const INSTALLATION_ORDERS = [
   {name:'Entrance screen', content:'Welcome to Lower Grumbling · Shops →', playlist:'balanced', x:11, y:7},
@@ -42,6 +43,28 @@ class InstallationContract {
     if (!this.currentOrder || !INSTALLATION_SITES[this.orderIndex][index] || this.screenAt(this.currentOrder)) return false;
     this.siteChoices[this.orderIndex] = index;
     return true;
+  }
+
+  moveIssue(orderIndex:number, siteIndex:number): string|null {
+    const from = this.orders[orderIndex];
+    const to = INSTALLATION_SITES[orderIndex]?.[siteIndex];
+    if (!from || !to || !this.screenAt(from)) return 'Choose a mounted display and a new site.';
+    if (from.x === to.x && from.y === to.y) return 'The display is already at this site.';
+    if (this.network.cash - RELOCATION_FEE < this.displayReserve) {
+      return 'The £15 move would spend the money reserved for unmounted displays.';
+    }
+    return null;
+  }
+
+  moveScreen(orderIndex:number, siteIndex:number): string {
+    const issue = this.moveIssue(orderIndex,siteIndex);
+    if (issue) return issue;
+    const to = INSTALLATION_SITES[orderIndex][siteIndex];
+    const screen = this.screenAt(this.orders[orderIndex])!;
+    const result = this.network.relocateScreen(screen,to.x,to.y,RELOCATION_FEE);
+    if (screen.x !== to.x || screen.y !== to.y) return result;
+    this.siteChoices[orderIndex] = siteIndex;
+    return 'Display moved to ' + to.label + ' for £' + RELOCATION_FEE + '. ' + result;
   }
 
   get matchingAudiences(): boolean[] {
@@ -104,12 +127,17 @@ class InstallationContract {
   }
 
   previewFeed(site:Point): Point[] | null {
+    return this.feedPlan(site)?.tiles ?? null;
+  }
+
+  feedPlan(site:Point): {source:Point; tiles:Point[]} | null {
     const live = cabinetReach(this.network.cabinet,this.network.cables);
-    if (touchesNetwork(site.x,site.y,this.network.cabinet,live)) return [];
     const frontier = [[this.network.cabinet], ...Array.from(live, key => {
       const [x,y] = key.split(',').map(Number);
       return [{x,y}];
     })];
+    const alreadyFed = frontier.find(([point]) => Math.abs(point.x-site.x)+Math.abs(point.y-site.y) === 1);
+    if (alreadyFed) return {source:alreadyFed[0],tiles:[]};
     const visited = new Set(frontier.map(([{x,y}]) => `${x},${y}`));
     while (frontier.length) {
       const path = frontier.shift()!;
@@ -121,7 +149,7 @@ class InstallationContract {
         if (visited.has(key)) continue;
         visited.add(key);
         const next = [...path,tile];
-        if (Math.abs(tile.x-site.x)+Math.abs(tile.y-site.y) === 1) return next.slice(1);
+        if (Math.abs(tile.x-site.x)+Math.abs(tile.y-site.y) === 1) return {source:next[0],tiles:next.slice(1)};
         frontier.push(next);
       }
     }

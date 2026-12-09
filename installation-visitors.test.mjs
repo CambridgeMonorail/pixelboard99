@@ -31,3 +31,14 @@ test('a delivery-gate advert draws drivers while the opening guests wait', () =>
   assert.equal(crowd.reached[2], 0);
   assert.equal(crowd.visitors.filter(person => person.route === 2 && person.phase === 'waiting').length, 2);
 });
+
+test('a relocation requires fresh arrivals from its new site', () => {
+  const crowd = new Crowd();
+  advance(crowd, 8, [false,false,false,false]);
+  advance(crowd, .2, [false,true,false,false]);
+  crowd.resetAudience(1);
+  advance(crowd, 2, [false,false,false,false]);
+  assert.equal(crowd.reached[1], 0);
+  advance(crowd, 13, [false,true,false,false]);
+  assert(crowd.reached[1] >= 2);
+});

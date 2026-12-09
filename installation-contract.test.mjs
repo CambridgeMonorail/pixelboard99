@@ -122,3 +122,39 @@ test('staff-facing placements can be powered without reaching the required audie
   assert.match(contract.signOffCurrentOrder(), /commissioned/);
   assert.equal(contract.matchingAudiences[0], false);
 });
+
+test('a signed-off display can move to a better sightline and reuse its live cable', () => {
+  const contract = new InstallationContract();
+  assert(contract.selectSite(2));
+  layRun(contract, [[8,9]]);
+  contract.mountCurrentScreen();
+  contract.signOffCurrentOrder();
+  const previous = contract.screenAt(contract.orders[0]);
+  const before = contract.network.cash;
+  assert.equal(contract.feedPlan({x:8,y:10}).tiles.length, 0);
+  assert.match(contract.moveScreen(0,1), /existing feed is live/);
+  assert.equal(contract.screenAt(contract.orders[0]), previous);
+  assert.equal(previous.content, 'balanced');
+  assert.equal(contract.network.cash, before-15);
+  assert.equal(contract.network.cables.size, 1);
+  assert.equal(contract.matchingAudiences[0], true);
+  assert.equal(contract.orderIndex, 1);
+});
+
+test('moving a sponsor display after clearance preserves its advert but requires a new feed', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[8,9],[9,9],[10,9],[11,9],[12,9],[13,9],[13,8],[11,8]]);
+  for (let i = 0; i < 2; i++) {
+    contract.mountCurrentScreen();
+    contract.signOffCurrentOrder();
+  }
+  assert(contract.selectSite(1));
+  contract.mountCurrentScreen();
+  contract.signOffCurrentOrder();
+  assert(contract.clearDeliveryCrossing());
+  assert.match(contract.moveScreen(2,0), /Connect a feed/);
+  assert.equal(contract.readyToOpen, false);
+  layRun(contract, [[14,8]]);
+  assert.equal(contract.readyToOpen, true);
+  assert.equal(contract.matchingAudiences[2], true);
+});

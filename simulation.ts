@@ -390,13 +390,32 @@ class Simulation {
     }
   }
 
-  build(x:number, y:number, kind:DisplayKind, player:PlayerKind):string {
+  private screenPlacementIssue(x:number, y:number):string|null {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     if (x<0||x>=16||y<0||y>=16) return 'Out of bounds.';
     const tile = this.grid[y][x];
     if (tile !== 'path' && tile !== 'grass') return 'Cannot build on ' + tile + '.';
     if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
     if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
+    return null;
+  }
+
+  relocateScreen(screen:Screen,x:number,y:number,cost:number):string {
+    if (!this.screens.includes(screen)) return 'Display not found.';
+    const issue = this.screenPlacementIssue(x,y);
+    if (issue) return issue;
+    if (!Number.isFinite(cost) || cost < 0 || (!this.freeBuild && this.cash < cost)) return 'Move cannot be funded.';
+    screen.x = x;
+    screen.y = y;
+    this.cash -= cost;
+    this.addLedger('Relocate ' + DISPLAY_OPTIONS[screen.kind].name, -cost);
+    this.recalcNetwork();
+    return screen.connected ? 'The existing feed is live.' : 'The message is saved. Connect a feed to bring it back.';
+  }
+
+  build(x:number, y:number, kind:DisplayKind, player:PlayerKind):string {
+    const issue = this.screenPlacementIssue(x,y);
+    if (issue) return issue;
     const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
     if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
     const dCost = DISPLAY_OPTIONS[kind].cost;

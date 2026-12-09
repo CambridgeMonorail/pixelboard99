@@ -79,6 +79,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <p id="site-sightline"></p>
 <button class="btn" type="button" id="site-feed">Preview cable to selected site</button>
 </fieldset>
+<div id="move-actions" hidden class="actions"></div>
+<fieldset id="move-preview" hidden>
+<legend id="move-heading">Move a display</legend>
+<label for="move-destination">New mounting site</label>
+<select id="move-destination"></select>
+<p id="move-audience"></p>
+<p id="move-cost"></p>
+<p id="move-reuse"></p>
+<p id="move-budget"></p>
+<div class="actions"><button class="btn primary" type="button" id="confirm-move">Move display · £15</button><button class="btn" type="button" id="cancel-move">Cancel move</button></div>
+</fieldset>
 <p id="opening-audience" hidden></p>
 <details id="route-guide"><summary>Route suggestions</summary><div id="route-options" aria-label="Cable route previews"></div></details>
 <div class="actions">

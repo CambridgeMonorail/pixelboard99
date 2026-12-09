@@ -7,6 +7,7 @@ type InstallationVisitor = {
   position: Point;
   delay: number;
   reader?:Point;
+  readingRevision?:number;
 };
 type InstallationWalk = {approach:Point[]; onward:Point[]; destination:string};
 const INSTALLATION_WALKS: InstallationWalk[] = [
@@ -26,6 +27,12 @@ class InstallationCrowd {
       route:index, slot, phase:'entering', leg:1, position:{...route.approach[0]}, delay:slot*.85+index*.45
     })));
   readonly reached = INSTALLATION_WALKS.map(() => 0);
+  private revisions = INSTALLATION_WALKS.map(() => 0);
+
+  resetAudience(route:number) {
+    this.revisions[route]++;
+    this.reached[route] = 0;
+  }
 
   step(seconds:number, canRead:readonly boolean[], delivery:boolean, readers:readonly (Point|undefined)[] = []) {
     for (const person of this.visitors) {
@@ -51,6 +58,7 @@ class InstallationCrowd {
       if (person.phase === 'waiting') {
         if (!canRead[person.route]) continue;
         person.phase = 'following';
+        person.readingRevision = this.revisions[person.route];
         person.leg = 0;
       }
       const path = person.phase === 'entering' ? route.approach : route.onward;
@@ -77,7 +85,7 @@ class InstallationCrowd {
         person.delay = .28 + person.slot*.2;
       } else {
         person.phase = 'arrived';
-        this.reached[person.route]++;
+        if (person.readingRevision === this.revisions[person.route]) this.reached[person.route]++;
         person.delay = 3.5 + person.slot*.42;
       }
     }

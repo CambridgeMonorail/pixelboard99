@@ -11,6 +11,7 @@ const planPoint = ({x,y}:Point):[number,number] => [213 + (x-8)*54 - (y-7)*37, 1
 let cableTool: CableKind|'lift' = 'tape';
 let preview:InstallationRoute | undefined;
 let opened = false;
+let moveSelection: {order:number;site:number} | null = null;
 let clearanceInProgress = false;
 let facilitiesProgress = 0;
 const reduceInstallationMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -235,9 +236,11 @@ function drawPlan() {
     label('×',crossX,crossY+8,'#ffc2ad',42);
     label('CLEARED',crossX,crossY-22,'#ffe8da',13);
   }
-  const current = install.currentOrder;
-  if (current && !install.screenAt(current)) {
-    for (const site of INSTALLATION_SITES[install.orderIndex]) {
+  const relocation = moveSelection && INSTALLATION_SITES[moveSelection.order][moveSelection.site];
+  const current = relocation || install.currentOrder;
+  if (current && (relocation || !install.screenAt(current))) {
+    const sites = relocation ? [relocation] : INSTALLATION_SITES[install.orderIndex];
+    for (const site of sites) {
       const [x,y] = planPoint(site);
       const selected = site.x === current.x && site.y === current.y;
       const accent = site.audience === null ? '#e2b78f' : coats[site.audience];
@@ -253,6 +256,18 @@ function drawPlan() {
         ink.moveTo(x,y);
         ink.lineTo(ax,ay);
         ink.stroke();
+        if (relocation) {
+          const feed = install.feedPlan(site);
+          if (feed && !feed.tiles.length) {
+            ink.strokeStyle = '#c9ffff';
+            ink.setLineDash([5,4]);
+            ink.beginPath();
+            ink.moveTo(...planPoint(feed.source));
+            ink.lineTo(x,y);
+            ink.stroke();
+            ink.setLineDash([]);
+          }
+        }
         label(site.audience === null ? 'STAFF ONLY' : INSTALLATION_AUDIENCES[site.audience].toUpperCase(),ax,ay-12,accent,10);
       }
     }
@@ -394,7 +409,7 @@ function readerPoint(site:InstallationSite): Point {
 function renderSiteChoices() {
   const options = installElement('site-choices');
   const current = install.currentOrder;
-  const choosing = Boolean(current && !install.screenAt(current));
+  const choosing = Boolean(!moveSelection && current && !install.screenAt(current));
   installElement('mounting-sites').hidden = !choosing;
   const markers = installElement('site-markers');
   markers.replaceChildren();
@@ -431,6 +446,94 @@ function renderSiteChoices() {
   installElement<HTMLButtonElement>('site-feed').disabled = !install.previewFeed(current)?.length;
 }
 
+function renderMoveControls() {
+  const actions = installElement('move-actions');
+  const panel = installElement('move-preview');
+  actions.replaceChildren();
+  actions.hidden = opened || clearanceInProgress || Boolean(moveSelection);
+  panel.hidden = !moveSelection || opened || clearanceInProgress;
+  if (!actions.hidden) {
+    for (const [index,site] of install.orders.entries()) {
+      if (!install.screenAt(site)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = 'Move ' + site.name.toLowerCase();
+      button.addEventListener('click', () => {
+        const other = INSTALLATION_SITES[index].findIndex(option =>
+          (option.x !== site.x || option.y !== site.y) && option.audience === index);
+        const first = INSTALLATION_SITES[index].findIndex(option => option.x !== site.x || option.y !== site.y);
+        moveSelection = {order:index,site:other === -1 ? first : other};
+        renderInstallation();
+        installElement('move-destination').focus({preventScroll:true});
+      });
+      actions.append(button);
+    }
+    actions.hidden = !actions.childElementCount;
+  }
+  if (!moveSelection || panel.hidden) return;
+  const {order,site} = moveSelection;
+  const current = install.orders[order];
+  const alternative = INSTALLATION_SITES[order][site];
+  installElement('move-heading').textContent = 'Move ' + current.name.toLowerCase();
+  const select = installElement<HTMLSelectElement>('move-destination');
+  select.replaceChildren();
+  for (const [index,option] of INSTALLATION_SITES[order].entries()) {
+    if (option.x === current.x && option.y === current.y) continue;
+    select.add(new Option(option.label,String(index),false,index === site));
+  }
+  const feed = install.feedPlan(alternative);
+  const cost = feed ? newRouteTiles(install.network,feed.tiles).length*CABLE_OPTIONS.tape.cost : null;
+  const audience = alternative.audience === null ? 'Only staff can see this site.' : INSTALLATION_AUDIENCES[alternative.audience] + ' can see this site.';
+  installElement('move-audience').textContent = audience + ' ' + alternative.note;
+  installElement('move-cost').textContent = cost === null ? money(RELOCATION_FEE) + ' to move. A new route is needed.' :
+    money(RELOCATION_FEE) + ' to move + ' + money(cost) + ' in additional tape. Estimated total ' + money(RELOCATION_FEE+cost) + '.';
+  const source = feed?.source;
+  const cabinet = source?.x === install.network.cabinet.x && source.y === install.network.cabinet.y;
+  installElement('move-reuse').textContent = (feed ? !feed.tiles.length ?
+    (cabinet ? 'Connects directly to the cabinet. No new cable.' : 'The existing live cable already reaches this site.') :
+    (cabinet ? 'Run new cable from the cabinet.' : 'Extend the live cable at tile ' +
+      (feed.source.x+1) + ',' + (feed.source.y+1) + '.') :
+    'No tape route is available from the live feed.') + ' The old cable stays in place. You can lift spare pieces for credit.';
+  preview = feed ? {name:alternative.label,detail:alternative.note,tiles:feed.tiles} : undefined;
+  const issue = install.moveIssue(order,site);
+  const confirm = installElement<HTMLButtonElement>('confirm-move');
+  confirm.disabled = Boolean(issue);
+  confirm.textContent = 'Move display · ' + money(RELOCATION_FEE);
+  installElement('move-budget').textContent = issue ??
+    (cost !== null && install.network.cash-install.displayReserve < RELOCATION_FEE+cost ?
+      'You can move now. Lift spare cable or find a cheaper feed before reconnecting.' : '');
+}
+
+installElement('move-destination').addEventListener('change',event => {
+  if (!moveSelection) return;
+  moveSelection.site = Number((event.target as HTMLSelectElement).value);
+  renderInstallation();
+});
+installElement('cancel-move').addEventListener('click',() => {
+  moveSelection = null;
+  preview = undefined;
+  renderInstallation();
+  installElement('move-actions').querySelector<HTMLButtonElement>('button')?.focus();
+});
+installElement('confirm-move').addEventListener('click',() => {
+  if (!moveSelection || opened || clearanceInProgress) return;
+  const {order,site} = moveSelection;
+  if (install.moveIssue(order,site)) return;
+  const message = install.moveScreen(order,site);
+  if (!message.startsWith('Display moved')) {
+    installElement('notice').textContent = message;
+    return;
+  }
+  crowd.resetAudience(order);
+  if (order === 2) crowd.resetAudience(3);
+  moveSelection = null;
+  preview = undefined;
+  installElement('notice').textContent = message;
+  renderInstallation();
+  installElement('notice').focus({preventScroll:true});
+});
+
 function missedAudiences() {
   return INSTALLATION_AUDIENCES.slice(0,3).filter((_,index) => !install.matchingAudiences[index]);
 }
@@ -444,7 +547,7 @@ function updateOpeningAudience() {
   const button = installElement<HTMLButtonElement>('open-extension');
   const needed = pendingAudiences();
   const missing = missedAudiences();
-  button.disabled = !install.readyToOpen || needed.length > 0;
+  button.disabled = !install.readyToOpen || needed.length > 0 || Boolean(moveSelection);
   summary.hidden = !install.readyToOpen || clearanceInProgress || opened;
   if (summary.hidden) return;
   button.textContent = missing.length ? 'Open with audience shortfall' : 'Open the extension';
@@ -464,16 +567,18 @@ function renderInstallation() {
   installElement('reserve').textContent = remaining ? money(remaining) + ' still needed for displays. Plan cable with what’s left.' : '';
   const mount = installElement<HTMLButtonElement>('mount');
   mount.hidden = !order || Boolean(mounted);
-  mount.disabled = install.network.cash < mountCost;
+  mount.disabled = install.network.cash < mountCost || Boolean(moveSelection);
   const commission = installElement<HTMLButtonElement>('commission');
   commission.hidden = !order;
-  commission.disabled = !install.canSignOff();
+  commission.disabled = !install.canSignOff() || Boolean(moveSelection);
   installElement('open-extension').hidden = Boolean(order) || opened || clearanceInProgress;
   renderSiteChoices();
+  renderMoveControls();
   updateOpeningAudience();
   installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
     clearanceInProgress ? 'Watch the delivery crossing and see which displays keep their picture.' :
-    !order ? install.readyToOpen ? 'Check the audience results before opening.' : 'Extend live cable around the cleared tile, or lay conduit across it.' :
+    moveSelection ? 'Compare the new sightline and cable cost, then move the display or cancel.' :
+    !order ? install.readyToOpen ? 'Check the audience results before opening.' : 'Connect the displays marked NO FEED. Use live cable or preview a route.' :
     install.canSignOff() ? 'Choose Put message on screen and sign off.' :
     mounted?.connected ? 'Reconnect any earlier display marked NO FEED before signing off.' :
     cableTool === 'lift' ? 'Select a cable tile marked − to lift it, or switch back to Lay tape.' :
@@ -509,7 +614,7 @@ function renderInstallation() {
   });
   const options = installElement('route-options');
   options.replaceChildren();
-  for (const route of opened || clearanceInProgress ? [] : routeOptions()) {
+  for (const route of opened || clearanceInProgress || moveSelection ? [] : routeOptions()) {
     const tiles = newRouteTiles(install.network,route.tiles);
     if (!tiles.length) continue;
     const cost = tiles.length*CABLE_OPTIONS.tape.cost;
@@ -590,7 +695,7 @@ function runClearance() {
       notice.textContent = clearance.dark.length ?
         'Facilities lifted the tape. No feed: ' + clearance.dark.join(', ') + '.' :
         clearance.removed ? 'Facilities lifted the tape. The displays stayed on their other feed.' :
-          'Facilities passed through. Every audience still has a picture.';
+          'Facilities passed through. All three displays still have power.';
       renderInstallation();
     }
     if (progress < 1) {
@@ -617,7 +722,7 @@ installElement('commission').addEventListener('click', () => {
   document.querySelector<HTMLButtonElement>('#mount:not([hidden])')?.focus();
 });
 installElement('open-extension').addEventListener('click', () => {
-  if (!install.readyToOpen || pendingAudiences().length) return;
+  if (!install.readyToOpen || pendingAudiences().length || moveSelection) return;
   opened = true;
   installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
@@ -633,7 +738,7 @@ installElement('open-extension').addEventListener('click', () => {
   installElement('certificate-audience').textContent = INSTALLATION_WALKS.slice(0,3).map((walk,index) =>
     crowd.reached[index] + ' reached the ' + walk.destination).join(' · ') +
     (install.deliverySponsor ? ' · ' + crowd.reached[3] + (crowd.reached[3] === 1 ? ' driver' : ' drivers') + ' reached the delivery bay' : '') + '.';
-  const replayBrief = missing.length ? 'Try a site that faces the missing audience.' :
+  const replayBrief = missing.length ? 'Try moving the screen to face the missing audience before opening.' :
     dark.length ? 'Try an opening with zero outages.' :
     install.network.cash < 100 ? 'Try opening with £100 left and all three screens still live.' :
     'Budget returned with £100 or more unspent. Procurement is investigating.';
