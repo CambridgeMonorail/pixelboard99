@@ -119,7 +119,10 @@ function makeParagraph(text: string) {
 
 function populateInspector() {
     if (!selection) {
-        if (inspectorKey) inspector.replaceChildren(makeParagraph('Select equipment on the plan for status and playlist controls.'));
+        if (inspectorKey) {
+            textAt('inspection-tile','No tile selected');
+            inspector.replaceChildren(makeParagraph('Choose a tile on the map to see what’s there. Choose a screen on the map to check its status or change its playlist.'));
+        }
         inspectorKey = '';
         return;
     }
@@ -130,17 +133,23 @@ function populateInspector() {
     const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
     if (key === inspectorKey) return;
     inspectorKey = key;
+    const tileLabel = 'Tile ' + (x + 1) + ',' + (y + 1) + ' · ';
     if (!screen) {
-        const details = cable ? CABLE_OPTIONS[cable].name
-            : kind === 'cabinet' ? 'Comms cabinet. This is the source of every cable run.'
-            : kind === 'shop' ? 'Tenant unit. The lease excludes your display equipment.'
-            : kind === 'entrance' ? 'Public entrance. Keep clear.'
-            : 'Clear ' + (kind === 'grass' ? 'service ground.' : 'concourse tile.');
+        const terrain: Record<TileKind,[string,string]> = {
+            grass: ['Grass', 'No equipment here. You can extend a connected cable or build a screen. The grass has raised no objection.'],
+            path: ['Walkway', 'No equipment here. You can extend a connected cable or build a screen. The public is currently using it to get somewhere.'],
+            cabinet: ['Comms cabinet', 'Start your cable run on a tile beside this cabinet. It is the source of every connection.'],
+            shop: [game.shops.find(shop => shop.x === x && shop.y === y)?.name ?? 'Shop', 'Tenant premises. The lease permits shopping. It does not permit your screen.'],
+            entrance: ['Public entrance', 'Keep this tile clear. The public has been authorised to enter.']
+        };
+        const [name, details] = cable
+            ? [CABLE_OPTIONS[cable].name, 'Cable installed. Removing it can take downstream screens offline.']
+            : terrain[kind];
+        textAt('inspection-tile', tileLabel + name);
         inspector.replaceChildren(makeParagraph(details));
         return;
     }
-    const title = document.createElement('strong');
-    title.textContent = DISPLAY_OPTIONS[screen.kind].name;
+    textAt('inspection-tile', tileLabel + DISPLAY_OPTIONS[screen.kind].name);
     const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
     const select = document.createElement('select');
     select.className = 'picker';
@@ -152,7 +161,7 @@ function populateInspector() {
         report(game.setContent(x, y, select.value as ContentKind));
         render();
     });
-    inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+    inspector.replaceChildren(makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
     if (game.freeBuild && screen.connected && !screen.fault) {
         const button = document.createElement('button');
         button.className = 'btn';

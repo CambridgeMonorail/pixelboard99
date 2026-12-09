@@ -28,6 +28,7 @@
 dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b #fff8e1;padding:0;width:min(510px,calc(100% - 30px));color:var(--ink);box-shadow:6px 7px #1c302a}dialog::backdrop{background:#0e251ccc}.dialog-body{padding:12px}.dialog-body p{margin:0 0 10px}.ledger-list{max-height:300px;overflow:auto}.ledger-list table{width:100%;border-collapse:collapse;font-size:12px}.ledger-list td{padding:5px;border-bottom:1px solid #b3baaa}.ledger-list td:last-child{text-align:right}
 @media(max-width:800px){.desktop{padding:8px}.workspace{padding:8px}.columns{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .window:last-child{grid-column:1/-1}.mast{align-items:start;flex-direction:column}.clock-control{flex-wrap:wrap}}@media(max-width:440px){.side{grid-template-columns:1fr}.tools{gap:4px}.tool{min-width:unset}}
 #placement-preview{margin:0;padding:4px 9px;background:#d7dcc6;color:#243931}#placement-preview[data-blocked=true]{background:#eed4a7}
+.inspection-panel .bar{margin:0}.inspection-panel .pane{min-height:60px}.inspection-panel .pane p{margin:0 0 6px}.inspection-panel .pane p:last-child{margin-bottom:0}.inspection-panel .pane select{margin:0 6px 4px 0}
 </style>
 </head>
 <body>
@@ -47,10 +48,14 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <div id="cable-options" class="selects" hidden><label for="cable">Cable</label><select id="cable" class="picker"></select></div>
 </nav>
 <div class="columns">
-<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="placement-preview" class="notice" hidden></p><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Gaffer tape</span><span><i style="--chip:#83dec0"></i>Under-floor conduit</span><span><i style="--chip:#a76047"></i>Fault</span><span id="cable-count">Cable tiles 0</span><span id="coordinate">Tile —</span></div></section>
+<section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="placement-preview" class="notice" hidden></p><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div>
+<section class="inspection-panel" aria-labelledby="inspection-heading">
+  <h2 class="bar" id="inspection-heading"><span>Inspect</span><span id="inspection-tile" aria-live="polite">No tile selected</span></h2>
+  <div id="inspector" class="pane"><p>Choose a tile on the map to see what’s there. Choose a screen on the map to check its status or change its playlist.</p></div>
+</section>
+<div class="legend"><span><i style="--chip:#dbb343"></i>Gaffer tape</span><span><i style="--chip:#83dec0"></i>Under-floor conduit</span><span><i style="--chip:#a76047"></i>Fault</span><span id="cable-count">Cable tiles 0</span><span id="coordinate">Tile —</span></div></section>
 <aside class="side" aria-label="Operations">
 <section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt id="balance-label">Estate balance</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong id="objective-title">Free build</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
-<section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
 <section class="window"><div class="bar">Incident register</div><ol class="notes" id="incidents"></ol></section>
 </aside>
 </div>
@@ -1050,7 +1055,10 @@ function makeParagraph(text        ) {
 
 function populateInspector() {
     if (!selection) {
-        if (inspectorKey) inspector.replaceChildren(makeParagraph('Select equipment on the plan for status and playlist controls.'));
+        if (inspectorKey) {
+            textAt('inspection-tile','No tile selected');
+            inspector.replaceChildren(makeParagraph('Choose a tile on the map to see what’s there. Choose a screen on the map to check its status or change its playlist.'));
+        }
         inspectorKey = '';
         return;
     }
@@ -1061,17 +1069,23 @@ function populateInspector() {
     const key = JSON.stringify([x, y, kind, screen, cable, game.outcome]);
     if (key === inspectorKey) return;
     inspectorKey = key;
+    const tileLabel = 'Tile ' + (x + 1) + ',' + (y + 1) + ' · ';
     if (!screen) {
-        const details = cable ? CABLE_OPTIONS[cable].name
-            : kind === 'cabinet' ? 'Comms cabinet. This is the source of every cable run.'
-            : kind === 'shop' ? 'Tenant unit. The lease excludes your display equipment.'
-            : kind === 'entrance' ? 'Public entrance. Keep clear.'
-            : 'Clear ' + (kind === 'grass' ? 'service ground.' : 'concourse tile.');
+        const terrain                                   = {
+            grass: ['Grass', 'No equipment here. You can extend a connected cable or build a screen. The grass has raised no objection.'],
+            path: ['Walkway', 'No equipment here. You can extend a connected cable or build a screen. The public is currently using it to get somewhere.'],
+            cabinet: ['Comms cabinet', 'Start your cable run on a tile beside this cabinet. It is the source of every connection.'],
+            shop: [game.shops.find(shop => shop.x === x && shop.y === y)?.name ?? 'Shop', 'Tenant premises. The lease permits shopping. It does not permit your screen.'],
+            entrance: ['Public entrance', 'Keep this tile clear. The public has been authorised to enter.']
+        };
+        const [name, details] = cable
+            ? [CABLE_OPTIONS[cable].name, 'Cable installed. Removing it can take downstream screens offline.']
+            : terrain[kind];
+        textAt('inspection-tile', tileLabel + name);
         inspector.replaceChildren(makeParagraph(details));
         return;
     }
-    const title = document.createElement('strong');
-    title.textContent = DISPLAY_OPTIONS[screen.kind].name;
+    textAt('inspection-tile', tileLabel + DISPLAY_OPTIONS[screen.kind].name);
     const state = screen.fault || (!screen.connected ? 'No connection' : screen.glare ? 'Online · glare warning' : 'Online');
     const select = document.createElement('select');
     select.className = 'picker';
@@ -1083,7 +1097,7 @@ function populateInspector() {
         report(game.setContent(x, y, select.value               ));
         render();
     });
-    inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+    inspector.replaceChildren(makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
     if (game.freeBuild && screen.connected && !screen.fault) {
         const button = document.createElement('button');
         button.className = 'btn';
