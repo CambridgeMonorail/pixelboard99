@@ -18,6 +18,10 @@ function commission(contract) {
     assert.match(contract.mountCurrentScreen(), /^Built/);
     assert.match(contract.signOffCurrentOrder(), /commissioned/);
   }
+  assert.equal(contract.clearance, null);
+  assert.equal(contract.readyToOpen, false);
+  assert(contract.clearDeliveryCrossing());
+  assert(!contract.clearDeliveryCrossing());
 }
 
 test('a shopfront run survives clearance on the shared budget', () => {
@@ -67,6 +71,7 @@ test('the delivery site draws directly from the cabinet and survives the cut', (
   assert.match(contract.mountCurrentScreen(), /Online/);
   assert(!contract.chooseSponsorSite('opening'));
   assert.match(contract.signOffCurrentOrder(), /commissioned/);
+  assert(contract.clearDeliveryCrossing());
   assert.equal(contract.clearance.survived.join(), 'Sponsor screen');
   assert.equal(contract.clearance.dark.length, 2);
 });

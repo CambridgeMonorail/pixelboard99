@@ -91,11 +91,11 @@ class InstallationContract {
     if (!screen?.connected || !this.canSignOff()) return 'Connect this display and any signed-off displays before proceeding.';
     this.network.setContent(order.x, order.y, order.playlist);
     this.orderIndex++;
-    if (!this.currentOrder) this.clearDeliveryCrossing();
     return order.name + ' commissioned.';
   }
 
-  private clearDeliveryCrossing() {
+  clearDeliveryCrossing(): boolean {
+    if (this.currentOrder || this.clearance) return false;
     const {x,y} = DELIVERY_CROSSING;
     const removed = this.network.cables.get(`${x},${y}`) === 'tape';
     if (removed) this.network.remove(x, y);
@@ -105,6 +105,7 @@ class InstallationContract {
       (this.screenAt(order)?.connected ? survived : dark).push(order.name);
     }
     this.clearance = {removed, dark, survived};
+    return true;
   }
 
   get readyToOpen(): boolean {

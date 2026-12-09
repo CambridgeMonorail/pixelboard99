@@ -11,6 +11,17 @@ const planPoint = ({x,y}:Point):[number,number] => [118 + (x-8)*82, 58 + (y-5)*4
 let cableTool: CableKind|'lift' = 'tape';
 let preview:InstallationRoute | undefined;
 let opened = false;
+let clearanceInProgress = false;
+let facilitiesProgress = 0;
+const reduceInstallationMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const audiences = ['Arriving shoppers','People in the parcel queue','Opening guests'];
+const outageReactions = [
+  'Two shoppers stop at the entrance. The welcome has been withdrawn.',
+  'The parcel queue stays put. Nobody has been told to leave.',
+  'Nobody leaves. Half a Kitchen has lost the other half.'
+];
+const deliveryReaction = 'The drivers look back at their delivery notes. Both sides are still available.';
+
 
 
 function routeOptions(): InstallationRoute[] {
@@ -29,6 +40,49 @@ function routeOptions(): InstallationRoute[] {
     return order === 1 ? [shared, {name:'Give parcels a separate feed', detail:'Runs behind the units. The parcel display can stay online if the entrance goes dark.', tiles:PARCEL_BRANCH}] : [shared];
   }
   return install.readyToOpen ? [] : [{name:'Bypass the crossing', detail:'Reconnects the isolated run from the shopfront side.', tiles:CROSSING_BYPASS}];
+}
+
+function drawInstallationPerson(x:number,y:number,coat:string,lookingAside = false) {
+  ink.fillStyle = '#122324';
+  ink.fillRect(x-5,y+9,12,3);
+  ink.fillStyle = '#cba17d';
+  ink.fillRect(x+(lookingAside ? 2 : 0),y-10,6,6);
+  ink.fillStyle = coat;
+  ink.fillRect(x-2,y-4,10,10);
+  ink.fillStyle = '#283236';
+  ink.fillRect(x-2,y+6,4,5);
+  ink.fillRect(x+4,y+6,4,5);
+}
+
+function drawFacilities(x:number,y:number) {
+  if (!clearanceInProgress) return;
+  const entering = Math.min(1,facilitiesProgress/.27);
+  const leaving = Math.max(0,(facilitiesProgress-.72)/.28);
+  const vanX = x-58 - (1-entering)*155 + leaving*245;
+  const vanY = y-17;
+  ink.fillStyle = '#10221c';
+  ink.fillRect(vanX-28,vanY+6,60,13);
+  ink.fillStyle = '#d7d6b4';
+  ink.fillRect(vanX-28,vanY-14,55,25);
+  ink.fillStyle = '#627b78';
+  ink.fillRect(vanX+17,vanY-11,10,14);
+  ink.fillStyle = '#bc7f40';
+  ink.fillRect(vanX-27,vanY+4,53,4);
+  ink.fillStyle = '#24332c';
+  ink.font = 'bold 7px Tahoma, sans-serif';
+  ink.textAlign = 'center';
+  ink.fillText('FACILITIES',vanX-5,vanY);
+  if (facilitiesProgress >= .27 && facilitiesProgress < .72) {
+    const walk = Math.max(0,1-Math.abs(facilitiesProgress-.49)/.22);
+    const workerX = x-37 + walk*37;
+    drawInstallationPerson(workerX,y+9,'#ffbd61');
+    if (install.clearance?.removed) {
+      ink.strokeStyle = '#ffd47e';
+      ink.lineWidth = 2;
+      ink.strokeRect(workerX+9,y+5,8,7);
+      ink.strokeRect(workerX+11,y+7,4,3);
+    }
+  }
 }
 
 function drawPlan() {
@@ -128,13 +182,38 @@ function drawPlan() {
     ink.setLineDash([]);
     ink.fillStyle = '#122324';
     ink.fillRect(x-23,y-15,46,31);
+    const assigned = index < install.orderIndex;
+    const online = Boolean(screen?.connected);
+    const delivery = index === 2 && install.sponsorSite === 'delivery';
+    const groupX = delivery ? x+25 : x-16;
+    const groupY = delivery ? y+52 : y-68;
+    const count = index === 1 ? 3 : 2;
+    const reaction = assigned && !online;
+    const shift = reaction && index !== 1 ? 9 : 0;
+    for (let person = 0; person < count; person++) {
+      drawInstallationPerson(groupX + person*15 - shift,groupY + person%2*4 + shift/2,
+        ['#a97553','#a7a367','#719ba2'][person],reaction);
+    }
+    if (reaction) label('…',groupX+13-shift,groupY-15,'#ffe2ad',15);
+    if (delivery) {
+      const [guestX,guestY] = planPoint(SPONSOR_SITES.opening);
+      drawInstallationPerson(guestX-17,guestY-63,'#a97553',true);
+      drawInstallationPerson(guestX-2,guestY-61,'#a7a367',true);
+    }
+
     ink.strokeStyle = screen?.connected ? '#b4e9be' : screen ? '#ffa991' : '#b9bb9d';
     ink.lineWidth = 3;
     ink.strokeRect(x-23,y-15,46,31);
-    label(String.fromCharCode(65+index),x,y+7);
+    label(String.fromCharCode(65+index),x-27,y+19,'#f7e9c2',12);
+    if (online) {
+      ink.fillStyle = '#284c55';
+      ink.fillRect(x-19,y-11,38,23);
+      label(assigned ? ['WELCOME','PARCELS →','½ KITCHEN'][index] : 'TEST CARD',x,y+3,'#e8ffde',7);
+    }
     label(screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,13);
     if (index < 2) label(['ARRIVALS','PARCELS'][index],x,y-40,'#e9e4c2',12);
   });
+  drawFacilities(crossX,crossY);
   if (preview) {
     const future = newRouteTiles(install.network, preview.tiles);
     const [x,y] = planPoint(future.at(-1) || install.network.cabinet);
@@ -197,8 +276,8 @@ function updateCablePoints() {
     const key = tileKey(point);
     const installed = install.network.cables.get(key);
     const issue = cableTool === 'lift' ? null : install.cableIssue(x,y,cableTool);
-    const canAct = !opened && (cableTool === 'lift' ? Boolean(installed) : !issue || issue.includes('reserved'));
-    const previewed = !opened && planned.has(key);
+    const canAct = !opened && !clearanceInProgress && (cableTool === 'lift' ? Boolean(installed) : !issue || issue.includes('reserved'));
+    const previewed = !opened && !clearanceInProgress && planned.has(key);
     button.dataset.state = installed && cableTool === 'lift' && !opened ? 'live' :
       canAct || previewed ? previewed ? 'preview' : 'available' : 'blocked';
     button.hidden = !canAct && !previewed;
@@ -224,7 +303,7 @@ function renderInstallation() {
   const mounted = order && install.screenAt(order);
   const remaining = install.displayReserve;
   installElement('balance').textContent = money(install.network.cash) + ' left';
-  installElement('order-title').textContent = opened ? 'Extension open' : order ?
+  installElement('order-title').textContent = opened ? 'Extension open' : clearanceInProgress ? 'Facilities at the crossing' : order ?
     `Work order ${install.orderIndex+1} of 3 · ${order.name}` : 'Opening-day check';
   installElement('reserve').textContent = remaining ? money(remaining) + ' still needed for displays. Plan cable with what’s left.' : '';
   const mount = installElement<HTMLButtonElement>('mount');
@@ -233,7 +312,7 @@ function renderInstallation() {
   const commission = installElement<HTMLButtonElement>('commission');
   commission.hidden = !order;
   commission.disabled = !install.canSignOff();
-  installElement('open-extension').hidden = Boolean(order) || opened;
+  installElement('open-extension').hidden = Boolean(order) || opened || clearanceInProgress;
   installElement<HTMLButtonElement>('open-extension').disabled = !install.readyToOpen;
   const sitePicker = installElement<HTMLFieldSetElement>('sponsor-sites');
   sitePicker.hidden = install.orderIndex !== 2;
@@ -245,6 +324,7 @@ function renderInstallation() {
     ? 'Opening guests can see the advert here. Extra cable: ' + money(openingCableCost) + '.'
     : 'The cabinet is next door. Extra cable: £0. Delivery drivers see the advert. Opening guests see the back of the display.';
   installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
+    clearanceInProgress ? 'Watch the delivery crossing and see which displays keep their picture.' :
     !order ? install.readyToOpen ? 'Choose Open the extension to finish.' : 'Extend live cable around the cleared tile, or lay conduit across it.' :
     install.canSignOff() ? 'Choose Put message on screen and sign off.' :
     mounted?.connected ? 'Reconnect any earlier display marked NO FEED before signing off.' :
@@ -264,14 +344,20 @@ function renderInstallation() {
     state.dataset.state = screen ? screen.connected ? 'online' : 'dark' : 'empty';
     state.textContent = screen ? screen.connected ? 'Online' : 'No feed' : 'Not mounted';
     const copy = document.createElement('small');
-    copy.textContent = (index < install.orderIndex ? 'Assigned message · ' : 'Required message · ') + site.content +
-      ' · ' + ['Faces arriving shoppers','Faces the collection queue','Faces ' + SPONSOR_SITES[install.sponsorSite].audience.toLowerCase()][index];
+    const audience = index === 2 ? SPONSOR_SITES[install.sponsorSite].audience : audiences[index];
+    const signed = index < install.orderIndex;
+    const reaction = index === 2 && install.sponsorSite === 'delivery' ? deliveryReaction : outageReactions[index];
+    copy.textContent = audience + ' see ' + (screen?.connected ?
+      (signed ? '“' + site.content + '”.' : 'a test card.') :
+      screen ? 'a blank screen.' : 'an empty mount.');
+    if (signed && screen && !screen.connected) copy.textContent += ' ' + reaction;
+    if (index === 2 && install.sponsorSite === 'delivery') copy.textContent += ' Opening guests still have no advert.';
     item.append(name,state,copy);
     list.append(item);
   });
   const options = installElement('route-options');
   options.replaceChildren();
-  for (const route of opened ? [] : routeOptions()) {
+  for (const route of opened || clearanceInProgress ? [] : routeOptions()) {
     const tiles = newRouteTiles(install.network,route.tiles);
     if (!tiles.length) continue;
     const cost = tiles.length*CABLE_OPTIONS.tape.cost;
@@ -311,7 +397,10 @@ function renderInstallation() {
     installElement('clearance-story').textContent = (clearance.removed ? 'Facilities lifted the marked crossing cable. ' : '') + affected;
   }
   installElement('route-guide').hidden = !options.childElementCount;
-  installElement('cable-tools').hidden = opened;
+  const tools = installElement('cable-tools');
+  tools.hidden = opened;
+  tools.inert = clearanceInProgress;
+  tools.style.visibility = clearanceInProgress ? 'hidden' : '';
   drawPlan();
   updateCablePoints();
 }
@@ -322,15 +411,57 @@ installElement('mount').addEventListener('click', () => {
   renderInstallation();
   document.querySelector<HTMLButtonElement>('#commission:not(:disabled), #route-options button')?.focus();
 });
+function runClearance() {
+  clearanceInProgress = true;
+  const scene = installElement('installation-scene');
+  const notice = installElement('notice');
+  const tapeAcross = install.network.cables.get(tileKey(DELIVERY_CROSSING)) === 'tape';
+  scene.dataset.phase = 'approach';
+  notice.textContent = 'Facilities van approaching the delivery crossing. The site has stopped for a clipboard.';
+  renderInstallation();
+  notice.focus({preventScroll:true});
+  const reduced = reduceInstallationMotion.matches;
+  const duration = reduced ? 850 : 3000;
+  const start = performance.now();
+  function frame(now:number) {
+    const progress = Math.min(1,(now-start)/duration);
+    facilitiesProgress = reduced ? progress < .4 ? .32 : .6 : progress;
+    if (progress >= .27 && scene.dataset.phase === 'approach') {
+      scene.dataset.phase = 'inspection';
+      notice.textContent = tapeAcross ? 'Facilities has found surface cable. It is now gathering evidence by the metre.' :
+        'Facilities checks the crossing. The clipboard is deployed.';
+    }
+    if (progress >= .52 && install.clearDeliveryCrossing()) {
+      scene.dataset.phase = 'cleared';
+      const clearance = install.clearance!;
+      notice.textContent = clearance.dark.length ?
+        'Facilities lifted the tape. No feed: ' + clearance.dark.join(', ') + '.' :
+        clearance.removed ? 'Facilities lifted the tape. The displays stayed on their other feed.' :
+          'Facilities passed through. Every audience still has a picture.';
+      renderInstallation();
+    }
+    if (progress < 1) {
+      drawPlan();
+      requestAnimationFrame(frame);
+      return;
+    }
+    clearanceInProgress = false;
+    scene.dataset.phase = 'complete';
+    renderInstallation();
+  }
+  requestAnimationFrame(frame);
+}
+
 installElement('commission').addEventListener('click', () => {
   const message = install.signOffCurrentOrder();
-  const clearance = install.clearance;
-  installElement('notice').textContent = clearance ? clearance.dark.length ?
-    'Facilities lifted the crossing cable. No feed: ' + clearance.dark.join(', ') + '.' :
-    'Facilities cleared the crossing. All three screens stayed online.' : message;
   preview = undefined;
+  if (!install.currentOrder) {
+    runClearance();
+    return;
+  }
+  installElement('notice').textContent = message;
   renderInstallation();
-  document.querySelector<HTMLButtonElement>('#route-options button, #mount:not([hidden]), #open-extension:not(:disabled):not([hidden])')?.focus();
+  document.querySelector<HTMLButtonElement>('#mount:not([hidden])')?.focus();
 });
 installElement('open-extension').addEventListener('click', () => {
   if (!install.readyToOpen) return;
@@ -338,7 +469,7 @@ installElement('open-extension').addEventListener('click', () => {
   installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
   installElement('certificate-story').textContent = dark.length ?
-    dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your bypass restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'
+    dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your reroute restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'
     : 'All three displays stayed live when Facilities cleared the crossing. The ribbon was cut. The cable was not. ' + money(install.network.cash) + ' left.';
   if (install.sponsorSite === 'delivery') {
     installElement('certificate-heading').textContent = 'Certificate of Adequacy · Sponsor requirement outstanding';
