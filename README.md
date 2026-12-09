@@ -27,8 +27,7 @@ carries over to the full playlist. The shift clock stays paused
 while you learn. Once the contract starts, Half a Kitchen has booked time
 on the same screen.
 
-Choose **Start first shift** to start the contract or **Sandbox mode** to build your
-own installation.
+Choose **Start first shift** for the guided opening. You can also choose **Go straight to the playlist** and then **Start 5-minute contract**. Choose **Sandbox mode** to build your own installation.
 
 After Jean arrives, try the booked Half a Kitchen advert and parcel directions
 while the clock is paused. The map shows which message is on screen and where
@@ -88,6 +87,10 @@ Use **Home** from either contract or Sandbox mode to return to the title screen.
 The **Personnel File** remembers your best completed result and all earned
 distinctions in this browser. Use **Replay** to try for a better result or a
 remaining distinction. A shorter or failed replay leaves an existing pass intact.
+
+## Midnight, Subject to Approval
+
+**[Play Contract 003](https://cambridgemonorail.github.io/signage-tycoon-99/midnight-subject-to-approval.html)** at Wittering Civic Square. The council’s approved countdown runs four seconds slow. Switch to Dave’s accurate clock with three seconds to spare, or take manual control and step the display down using the square clock. The crowd reacts at midnight and the Certificate of Adequacy records what the board showed.
 
 ## Sandbox
 

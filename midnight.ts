@@ -1,0 +1,167 @@
+const MANUAL_RESPONSE_MS = 750;
+const REPORT_DELAY_MS = 1800;
+let midnight = new MidnightContract();
+let countdownStartedAt: number|null = null;
+let animation = 0;
+let midnightAnnounced = false;
+let reportOpen = false;
+
+function midnightElement<T extends HTMLElement = HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+function midnightText(id: string,text: string) {
+  const element = midnightElement(id);
+  if (element.textContent !== text) element.textContent = text;
+}
+
+const square = midnightElement<HTMLCanvasElement>('square-map');
+const squareRenderer = new VenueRenderer(square);
+const squareContext = square.getContext('2d')!;
+const coats = ['#9f5963','#9289a5','#c7a270','#678e9d','#758e73'];
+
+function drawSquare(cheering: boolean) {
+  const c = squareContext;
+  c.fillStyle = '#192727';
+  c.fillRect(0,0,square.width,square.height);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 10; x++) {
+      const cx = 360 + (x-y-1)*30;
+      const cy = 78 + (x+y)*14;
+      c.beginPath();
+      c.moveTo(cx-30,cy);
+      c.lineTo(cx,cy-14);
+      c.lineTo(cx+30,cy);
+      c.lineTo(cx,cy+14);
+      c.closePath();
+      c.fillStyle = (x+y)%2 ? '#52605b' : '#57645e';
+      c.fill();
+      c.strokeStyle = '#45534f';
+      c.stroke();
+    }
+  }
+  c.fillStyle = '#303e42';
+  c.fillRect(317,68,19,82);
+  c.fillRect(391,68,19,75);
+  c.fillStyle = '#958e72';
+  c.fillRect(304,145,44,5);
+  c.fillRect(381,140,42,5);
+  for (const [x,y] of [[153,173],[518,175],[238,235],[472,250]]) {
+    c.fillStyle = '#35474a';
+    c.fillRect(x,y-45,4,45);
+    c.fillStyle = '#eed89d';
+    c.fillRect(x-5,y-49,14,6);
+  }
+  for (let row = 0; row < 5; row++) {
+    for (let column = 0; column < 8; column++) {
+      const x = 225 + column*34 + (row%2)*15;
+      const y = 165 + row*20 + ((column*7+row*3)%9);
+      const coat = coats[(row*3+column)%coats.length];
+      squareRenderer.drawVisitor(x,y,0,-1,coat);
+      if (cheering) {
+        c.fillStyle = coat;
+        c.fillRect(x-6,y-13,2,7);
+        c.fillRect(x+4,y-13,2,7);
+      }
+    }
+  }
+}
+
+function updateMidnight() {
+  const board = midnight.board;
+  midnightText('square-clock',String(midnight.remaining));
+  midnightText('public-clock',board === null ? 'INPUT MENU' : String(board));
+  midnightElement('display-box').dataset.source = midnight.source;
+  midnightText('source-status',{
+    approved: 'On screen · Graham’s clock, four seconds slow',
+    switching: 'Switching input · the countdown is off screen for three seconds',
+    backup: 'On screen · Dave’s clock, in sync with the square',
+    manual: 'On screen · manual control. Use the square clock to time each step.'
+  }[midnight.source]);
+  midnightElement<HTMLButtonElement>('backup').disabled = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
+  midnightElement<HTMLButtonElement>('manual').disabled = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
+  midnightElement('start-midnight').hidden = countdownStartedAt !== null;
+  midnightElement('manual-controls').hidden = midnight.source !== 'manual' || reportOpen;
+  midnightElement<HTMLButtonElement>('advance-board').disabled = board === 0;
+}
+
+function finishMidnight() {
+  reportOpen = true;
+  updateMidnight();
+  const result = midnight.result;
+  if (result === 'on-time') midnightText('crowd-reaction','The square cheers. The public board shows zero.');
+  midnightText('decision',result === 'on-time'
+    ? 'Passed. Both clocks reached zero at midnight. Graham credits the certificate.'
+    : result === 'blank' ? 'The crowd welcomed the Input Menu. Dave has been asked to establish which input it was.'
+    : result === 'early' ? 'The board declared midnight early. Graham is checking whether the council can invoice for the extra year.'
+    : 'The board was still on ' + midnight.board + '. Graham has filed an unscheduled early celebration.');
+  midnightText('replay-hint',midnight.source === 'approved' ? 'Try switching to Dave’s clock while more than three seconds remain.'
+    : midnight.source === 'manual' ? 'Try letting Graham’s clock run. It has an approved answer for every second.'
+    : 'Try taking manual control or leave the approved clock on and watch the crowd.');
+  midnightElement('midnight-report').hidden = false;
+  midnightElement('certificate-title').focus();
+}
+
+function syncMidnight(now: number) {
+  if (countdownStartedAt === null || reportOpen) return;
+  const elapsed = now - countdownStartedAt;
+  midnight.advanceTo(elapsed);
+  if (midnight.closed && !midnightAnnounced) {
+    midnightAnnounced = true;
+    drawSquare(true);
+    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. The public board shows INPUT MENU.'
+      : midnight.board === 0 && midnight.result === 'on-time' ? 'The square cheers. The public board shows zero.'
+      : midnight.board === 0 ? 'The square cheers. The public board got there first.'
+      : 'The square cheers. The public board is still on ' + midnight.board + '.');
+  }
+  if (elapsed >= MIDNIGHT_SECONDS*1000 + REPORT_DELAY_MS) {
+    finishMidnight();
+    return;
+  }
+  updateMidnight();
+  if (elapsed >= MIDNIGHT_SECONDS*1000 + MANUAL_RESPONSE_MS) midnightElement<HTMLButtonElement>('advance-board').disabled = true;
+}
+
+function midnightFrame(now: number) {
+  syncMidnight(now);
+  if (!reportOpen) animation = requestAnimationFrame(midnightFrame);
+}
+
+midnightElement('start-midnight').addEventListener('click',() => {
+  countdownStartedAt = performance.now();
+  midnightText('crowd-reaction','The crowd is watching the square clock.');
+  updateMidnight();
+  midnightElement('backup').focus({preventScroll:true});
+  animation = requestAnimationFrame(midnightFrame);
+});
+midnightElement('backup').addEventListener('click',() => {
+  syncMidnight(performance.now());
+  midnight.selectBackup();
+  updateMidnight();
+});
+midnightElement('manual').addEventListener('click',() => {
+  syncMidnight(performance.now());
+  midnight.selectManual();
+  updateMidnight();
+  if (midnight.source === 'manual') midnightElement('advance-board').focus();
+});
+midnightElement('advance-board').addEventListener('click',() => {
+  const now = performance.now();
+  syncMidnight(now);
+  if (countdownStartedAt === null || now - countdownStartedAt >= MIDNIGHT_SECONDS*1000 + MANUAL_RESPONSE_MS) return;
+  midnight.advanceManual();
+  if (midnight.closed && midnight.board === 0) midnightText('crowd-reaction','The square cheers. The public board shows zero.');
+  updateMidnight();
+});
+midnightElement('replay').addEventListener('click',() => {
+  cancelAnimationFrame(animation);
+  midnight = new MidnightContract();
+  countdownStartedAt = null;
+  midnightAnnounced = reportOpen = false;
+  midnightElement('midnight-report').hidden = true;
+  midnightText('crowd-reaction','The crowd is ready. The clocks have been introduced.');
+  drawSquare(false);
+  updateMidnight();
+  midnightElement('start-midnight').focus();
+});
+drawSquare(false);
+updateMidnight();

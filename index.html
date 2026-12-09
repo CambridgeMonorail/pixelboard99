@@ -133,6 +133,10 @@
 <article class="contract-card">
 <div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
 <div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>Send passengers to the new platform while a paid advert occupies the departures board. The advert is running beautifully.</p><div class="personnel-summary" id="personnel-station" hidden></div><a class="btn contract-play" id="play-station" href="./platform-indifference.html">Play Platform Indifference</a></div>
+</article>
+<article class="contract-card">
+<div class="contract-art station-icon" aria-hidden="true">00:04</div>
+<div><small>Contract 003 · Wittering Civic Square · Under a minute</small><h2>Midnight, Subject to Approval</h2><p>The council has approved a clock that runs four seconds slow. Get the countdown board to zero when the crowd does.</p><a class="btn contract-play" href="./midnight-subject-to-approval.html">Play Midnight, Subject to Approval</a></div>
 </article></section>
 <footer class="title-footer"><a href="https://github.com/CambridgeMonorail/signage-tycoon-99" aria-label="Signage Tycoon ’99 source on GitHub"><span aria-hidden="true">&lt;/&gt;</span> GitHub</a></footer>
 </div></section>
@@ -167,7 +171,7 @@
   <ul class="map-key" aria-label="Estate map key"><li><b>A</b>Entrance screen</li><li><b>B</b>Key Cutting bench</li><li><b>C</b>Parcel Hatch bench</li><li id="bakery-key" hidden><b>D</b>Bakery queue</li></ul>
 </div>
 <section class="panel" id="opening"><div class="bar">First job · Help Jean collect her parcel <small>Ticket RP-01</small></div><div class="body">
-<h2 id="tutorial-step" class="task-title">Inspect entrance screen A</h2>
+<h2 id="tutorial-step" class="task-title">Edit entrance screen A</h2>
 <p id="tutorial-instruction" role="status">Jean is here to collect a parcel. Staff bring parcels to the Parcel Hatch bench (C). The entrance screen (A) still tells her to wait at the Key Cutting bench (B).</p>
 <p class="now" id="ticket-sign">Entrance screen (A) says “Collecting a parcel? Wait at the Key Cutting bench.”</p>
 <div id="opening-slots" hidden></div><p id="opening-result" role="status" hidden></p>
@@ -178,7 +182,8 @@
   </div>
   <p id="opening-booking-result" role="status"></p>
 </div>
-<div class="controls"><button class="btn primary" id="ticket-new">Inspect entrance screen A</button><button class="btn primary" id="tutorial-action" hidden>Test with a shopper</button><button class="btn" id="tutorial-skip">Skip tutorial</button></div>
+<p id="opening-start-note" class="brief">This is a practice job. Edit the sign with guidance or go straight to the playlist. Choose Start 5-minute contract when you’re ready to bring in live shoppers.</p>
+<div class="controls"><button class="btn primary" id="ticket-new">Edit entrance sign with guidance</button><button class="btn primary" id="tutorial-action" hidden>Test with a shopper</button><button class="btn" id="tutorial-skip">Go straight to the playlist</button></div>
 </div></section>
 <div class="right" id="operations" hidden>
 <nav class="panel desk-nav" aria-label="Shift desk">
@@ -2002,6 +2007,7 @@ function render() {
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
   element('game-columns').classList.toggle('induction', !inducted);
   element('ticket-new').hidden = tutorial !== 'choose';
+  element('opening-start-note').hidden = tutorial !== 'choose';
   element('opening-booking').hidden = tutorial !== 'arrived';
   element('tutorial-action').hidden = tutorial !== 'ready' &&
     (tutorial !== 'arrived' || triedOpeningBooking.size !== 2);
@@ -2019,10 +2025,10 @@ function render() {
   if (openingChoice) openingChoice.disabled = tutorial === 'walking';
   const openingSign = signContent[tutorial === 'arrived' ? openingBooking ?? 'replacement' : contract.programme[0]];
   put('ticket-sign', 'Entrance screen A · ' + openingSign.headline + ' ' + openingSign.copy);
-  put('tutorial-step', tutorial === 'choose' ? 'Inspect entrance screen A' :
+  put('tutorial-step', tutorial === 'choose' ? 'Edit entrance screen A' :
     editing ? 'Edit the first message on the screen' : 'Who gets the next five seconds?');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or use Inspect to open its controls.'
+    ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or edit the sign with guidance.'
     : tutorial === 'ready' ? 'Choose what screen A shows first. Test it to see what a parcel customer does when that message is on screen.'
     : tutorial === 'walking' ? 'Jean is checking the message on screen A.'
     : 'Half a Kitchen has booked the next five seconds on screen A. Run the advert to earn a view, or keep the parcel directions up. Try both while the clock is paused.');

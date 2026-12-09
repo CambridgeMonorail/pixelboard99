@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight, Subject to Approval · Signage Tycoon ’99</title>
+<link rel="icon" type="image/png" href="FAVICON_DATA">
+<style>
+/* CONTRACT_CHROME */
+*{box-sizing:border-box}body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}header h1{font-size:17px;margin:0}header nav,.actions{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:default}a:focus-visible,button:focus-visible{outline:3px solid #a7630f;outline-offset:2px}.body{padding:12px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);grid-template-areas:"square desk";align-items:start;gap:10px}.square{grid-area:square}.desk{grid-area:desk}h2{font-size:19px;margin:0 0 8px}p{margin:7px 0}.square-view{position:relative;background:#182b2b}.square-view canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.square-display,.square-clock{position:absolute;top:9%;text-align:center;font-family:ui-monospace,monospace;border:3px ridge #84939a;color:#ffdf92;background:#192d29;padding:4px 8px;line-height:1.1}.square-display{left:48%;transform:translateX(-50%);min-width:30%}.square-clock{right:3%;color:#e4f7e8}.square-view small,.square-view strong{display:block}.square-view small{font-size:clamp(9px,1.25vw,13px)}.square-view strong{font-size:clamp(19px,4vw,43px);margin-top:4px}.square-display[data-source=switching]{background:#17234b;color:#fff1c2}.square-display[data-source=switching] strong{font-size:clamp(12px,2vw,24px)}#crowd-reaction{min-height:56px;margin:0;padding:8px 10px;background:#f1e7c6;font-weight:bold}.source-options{display:grid;gap:7px}.source-options div{border-top:1px solid #a0a28b;padding-top:6px}.source-options p{font-size:13px;margin:3px 0}.actions .btn,.source-options .btn{min-height:33px}.status{font:13px/1.4 ui-monospace,monospace;padding:6px 8px;background:#233b30;color:#fff1bf}.certificate{margin-top:10px}.certificate .body{background:#f1e7c6}[hidden]{display:none!important}@media(max-width:760px){main{margin:4px}.body{padding:8px}.layout{grid-template-columns:1fr;grid-template-areas:"square" "desk"}.square-view canvas{max-height:33vh;object-fit:contain}.square-clock,.square-display{top:5%}}
+</style>
+</head>
+<body>
+<main>
+<header class="bar"><h1>Midnight, Subject to Approval</h1><nav aria-label="Game navigation"><a href="./index.html" class="home-control">Home</a><a href="./index.html#contract-register" class="home-control">Contract Register</a></nav></header>
+<div class="body layout">
+<section class="panel desk" aria-labelledby="midnight-job">
+<div class="bar">Contract 003 · New Year’s Eve 1999</div>
+<div class="body">
+<h2 id="midnight-job">Make the board reach zero at midnight</h2>
+<p>The clock in the square is right. Graham’s approved source is four seconds slow. Dave has a clock that works. Graham has a certificate.</p>
+<div class="source-options">
+<div><strong>Graham’s approved clock</strong><p>Already on the board. It will still show 4 when the square reaches midnight.</p></div>
+<div><button class="btn" id="backup">Switch to Dave’s clock</button><p>Accurate. The board shows its input menu for three seconds while it switches.</p></div>
+<div><button class="btn" id="manual">Take manual control</button><p>Holds the last number, even if the input menu is up. Step the board down using the square clock. Press the last step as the square reaches zero.</p></div>
+</div>
+<p class="status" id="source-status"></p>
+<div class="actions"><button class="btn primary" id="start-midnight">Start 12-second countdown</button></div>
+<section class="panel certificate" id="midnight-report" hidden aria-labelledby="certificate-title">
+<h2 class="bar" id="certificate-title" tabindex="-1">Certificate of Adequacy</h2>
+<div class="body"><p id="decision"></p><p id="replay-hint"></p><button class="btn primary" id="replay">Try another source</button></div>
+</section>
+</div>
+</section>
+<section class="panel square" aria-label="Council square">
+<div class="bar">Wittering Civic Square <span>31 December 1999</span></div>
+<div class="square-view">
+<canvas id="square-map" width="720" height="380" aria-hidden="true"></canvas>
+<div class="square-display" id="display-box"><small>PUBLIC COUNTDOWN</small><strong id="public-clock"></strong></div>
+<div class="square-clock"><small>SQUARE CLOCK</small><strong id="square-clock"></strong></div>
+</div>
+<p id="crowd-reaction" role="status">The crowd is ready. The clocks have been introduced.</p>
+<div class="body actions" id="manual-controls" hidden><button class="btn primary" id="advance-board">Advance board one second</button></div>
+</section>
+</div>
+</main>
+<script>
+/* GAME_SOURCES */
+</script>
+</body>
+</html>

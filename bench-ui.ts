@@ -479,6 +479,7 @@ function render() {
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
   element('game-columns').classList.toggle('induction', !inducted);
   element('ticket-new').hidden = tutorial !== 'choose';
+  element('opening-start-note').hidden = tutorial !== 'choose';
   element('opening-booking').hidden = tutorial !== 'arrived';
   element('tutorial-action').hidden = tutorial !== 'ready' &&
     (tutorial !== 'arrived' || triedOpeningBooking.size !== 2);
@@ -496,10 +497,10 @@ function render() {
   if (openingChoice) openingChoice.disabled = tutorial === 'walking';
   const openingSign = signContent[tutorial === 'arrived' ? openingBooking ?? 'replacement' : contract.programme[0]];
   put('ticket-sign', 'Entrance screen A · ' + openingSign.headline + ' ' + openingSign.copy);
-  put('tutorial-step', tutorial === 'choose' ? 'Inspect entrance screen A' :
+  put('tutorial-step', tutorial === 'choose' ? 'Edit entrance screen A' :
     editing ? 'Edit the first message on the screen' : 'Who gets the next five seconds?');
   put('tutorial-instruction',tutorial === 'choose'
-    ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or use Inspect to open its controls.'
+    ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or edit the sign with guidance.'
     : tutorial === 'ready' ? 'Choose what screen A shows first. Test it to see what a parcel customer does when that message is on screen.'
     : tutorial === 'walking' ? 'Jean is checking the message on screen A.'
     : 'Half a Kitchen has booked the next five seconds on screen A. Run the advert to earn a view, or keep the parcel directions up. Try both while the clock is paused.');
