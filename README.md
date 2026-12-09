@@ -2,10 +2,9 @@
 
 **Britain needs screens. Unfortunately, you’re in charge.**
 
-Run the public screens in a 1999 retail park and railway station. Choose
-what each screen shows, fit new displays and fix the ones that go blank.
-People need directions. Half a Kitchen has paid for an advert on the same
-screen.
+You run a public screen network in 1999. Choose what each screen shows,
+install new displays and fix the ones that go blank. Get people where they
+need to go and earn money by showing adverts.
 
 **Build your empire. Satisfy the Authority. Achieve adequacy.**
 
@@ -25,7 +24,8 @@ Jean has come to collect a parcel. Staff bring parcels to the new waiting
 seat, but the entrance screen still sends her to the old one. Change the
 first message on the entrance display and test what Jean does. The edit
 carries over to the full playlist. The shift clock stays paused
-while you learn.
+while you learn. Once the contract starts, Half a Kitchen has booked time
+on the same screen.
 
 Choose **Start first shift** to start the contract or **Sandbox mode** to build your
 own installation.
