@@ -137,3 +137,12 @@ with dry humour that comes from decisions and their consequences.
 
 Qwen4 FP8 assisted with early drafts of the simulation, renderer and cable
 traversal. The game and copy were revised and playtested before release.
+
+## UI review
+
+Impeccable is installed as a project-local Codex skill. Use
+`$impeccable critique` for interaction and visual hierarchy and
+`$impeccable audit` for technical UI review. The
+[2026-12-09 UI audit](docs/ui-audit-2026-12-09.md) records the browser
+checks and priorities. See [Impeccable](https://impeccable.style/) for
+the upstream documentation.
