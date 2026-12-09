@@ -22,7 +22,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 .cable-plan{position:relative}
 .cable-point{position:absolute;transform:translate(-50%,-50%);width:10.7%;height:10.5%;clip-path:polygon(41% 0,100% 44%,59% 100%,0 56%);padding:0;border:0;background:#254336a6;color:#fff3c4;font:bold 19px Tahoma,sans-serif}
 .site-marker{position:absolute;transform:translate(-50%,-50%);border:1px solid #f3db9b;border-radius:50%;width:24px;height:24px;padding:0;background:#263c31;color:#fff1c0;font:bold 13px Tahoma,sans-serif}.site-marker[aria-pressed=true]{background:#efd182;color:#203930}.cable-point:hover,.cable-point:focus-visible{background:#f0d486;color:#182f27;outline:0}
-.cable-point[data-state=live]{background:#69532f;color:#f9d589}
+.cable-point[data-state=lift-safe]{background:#284d35;color:#d2f5bb}
+.cable-point[data-state=lift-risk]{background:#793d34;color:#fff0ce}
+.cable-point[aria-pressed=true],.cable-point[data-state^=lift]:focus-visible{background:#f0d486;color:#182f27}
+#lift-preview{margin:0;padding:8px 10px;background:#f1e6bd;border-bottom:1px solid #858e7c}
+#lift-preview p{margin:3px 0}
+#lift-guide{padding:6px 10px;background:#e9e8d6}
+
 .cable-point[data-state=blocked]{border-color:transparent;background:transparent;color:transparent;pointer-events:none}
 .cable-point[data-state=preview]{background:#28605ab8;color:#e4ffff}
 .cable-point[aria-disabled=true]{pointer-events:none}
@@ -57,13 +63,19 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <div class="cable-tools" id="cable-tools" role="group" aria-label="Cable tools">
 <label><input type="radio" name="cable-tool" value="tape" checked> Lay tape · £10</label>
 <label><input type="radio" name="cable-tool" value="conduit"> Lay conduit · £60</label>
-<label><input type="radio" name="cable-tool" value="lift"> Lift cable · full credit</label>
+<label><input type="radio" name="cable-tool" value="lift"> Lift cable · preview refund</label>
 </div>
 <div class="cable-plan" id="installation-scene" data-phase="ready">
 <canvas id="plan" width="720" height="350" role="img" aria-label="Installation plan. The cabinet feeds screens A, B and C through adjacent cable tiles."></canvas>
 <div id="cable-points" role="group" aria-label="Cable tiles"></div>
 <div id="site-markers" role="group" aria-label="Mounting sites"></div>
 </div>
+<p id="lift-guide" hidden><strong>✓ Safe for this lift</strong> · <strong>! A screen would go dark</strong>. Select one tile to see the refund and check its effect.</p>
+<section id="lift-preview" aria-labelledby="lift-title" hidden>
+<strong id="lift-title"></strong>
+<p id="lift-effect"></p>
+<div class="actions"><button class="btn primary" id="confirm-lift" type="button"></button><button class="btn" id="cancel-lift" type="button">Cancel lift</button></div>
+</section>
 <p class="legend"><span><b>+</b> Select a square to lay cable</span><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
 <div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
 </section>

@@ -117,6 +117,19 @@ class InstallationContract {
     return this.cableIssue(x,y,kind) ?? this.network.lay(x,y,kind);
   }
 
+  previewLift(x:number,y:number) {
+    const key = `${x},${y}`;
+    const kind = this.network.cables.get(key);
+    if (!kind) return null;
+    const cabinet = this.network.cabinet;
+    const liveBefore = cabinetReach(cabinet,this.network.cables);
+    const liveAfter = cabinetReach(cabinet,this.network.cables,new Set([key]));
+    const dark = this.orders.filter(site => this.screenAt(site)?.connected &&
+      !touchesNetwork(site.x,site.y,cabinet,liveAfter));
+    const isolated = new Set([...liveBefore].filter(tile => tile !== key && !liveAfter.has(tile)));
+    return {kind,credit:CABLE_OPTIONS[kind].cost,dark,isolated};
+  }
+
   lift(x:number, y:number): string {
     const kind = this.network.cables.get(`${x},${y}`);
     if (!kind) return 'There is no cable to lift here.';

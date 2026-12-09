@@ -158,3 +158,33 @@ test('moving a sponsor display after clearance preserves its advert but requires
   assert.equal(contract.readyToOpen, true);
   assert.equal(contract.matchingAudiences[2], true);
 });
+
+test('a moved screen leaves a reclaimable tail while the trunk still feeds other screens', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[8,9],[9,9],[10,9],[11,9],[11,8],[12,9],[13,9],[13,8],[14,9],[14,8]]);
+  commission(contract);
+  assert.match(contract.moveScreen(0,1), /existing feed is live/);
+  const before = contract.network.cash;
+  const safe = contract.previewLift(11,8);
+  const risk = contract.previewLift(9,9);
+  assert.equal(safe.credit, 10);
+  assert.equal(safe.dark.length, 0);
+  assert.equal(risk.dark.map(site => site.name).join(), 'Parcel collection screen,Sponsor screen');
+  assert(risk.isolated.size > 0);
+  assert.equal(contract.network.cash,before);
+  assert.equal(contract.readyToOpen,true);
+  assert.match(contract.lift(11,8), /£10 returned/);
+  assert.equal(contract.network.cash,before+10);
+  assert.equal(contract.readyToOpen,true);
+});
+
+test('lifting either of two bypass tiles is safe individually and the preview updates after one is removed', () => {
+  const contract = new InstallationContract();
+  assert.match(contract.lay(9,8,'conduit'), /^Laid/);
+  layRun(contract, [[10,8],[11,8],[12,8],[13,8],[14,8],[8,9],[9,9],[10,9]]);
+  commission(contract);
+  assert.equal(contract.previewLift(9,8).credit,60);
+  assert.equal(contract.previewLift(9,8).dark.length,0);
+  contract.lift(10,9);
+  assert.equal(contract.previewLift(9,8).dark.length,3);
+});

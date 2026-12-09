@@ -10,6 +10,8 @@ const tileKey = ({x,y}:Point) => `${x},${y}`;
 const planPoint = ({x,y}:Point):[number,number] => [213 + (x-8)*54 - (y-7)*37, 116 + (x-8)*19 + (y-7)*24];
 let cableTool: CableKind|'lift' = 'tape';
 let preview:InstallationRoute | undefined;
+let liftSelection:Point|null = null;
+let liftImpact:ReturnType<InstallationContract['previewLift']> = null;
 let opened = false;
 let moveSelection: {order:number;site:number} | null = null;
 let clearanceInProgress = false;
@@ -213,10 +215,12 @@ function drawPlan() {
       if (segments.has(segment)) continue;
       segments.add(segment);
       const ghost = planned.has(key) || planned.has(other);
-      ink.strokeStyle = ghost ? '#bcf1f0' : !reachable.has(key) ? '#ef9b88' :
+      const losesSupply = liftImpact && (liftImpact.isolated.has(key) || liftImpact.isolated.has(other) ||
+        (liftSelection && [key,other].includes(tileKey(liftSelection))));
+      ink.strokeStyle = losesSupply ? '#ffc092' : ghost ? '#bcf1f0' : !reachable.has(key) ? '#ef9b88' :
         cables.get(key) === 'conduit' || cables.get(other) === 'conduit' ? '#a4e8bc' : '#ffd47e';
       ink.lineWidth = ghost ? 4 : 6;
-      ink.setLineDash(ghost ? [7,6] : []);
+      ink.setLineDash(ghost || losesSupply ? [7,6] : []);
       ink.beginPath();
       ink.moveTo(px,py);
       ink.lineTo(...planPoint(neighbour));
@@ -292,16 +296,19 @@ function drawPlan() {
     ink.fillRect(x-23,y-15,46,31);
     const assigned = index < install.orderIndex;
     const online = Boolean(screen?.connected);
-    ink.strokeStyle = screen?.connected ? '#b4e9be' : screen ? '#ffa991' : '#b9bb9d';
+    const wouldGoDark = liftImpact?.dark.some(site => site.x === order.x && site.y === order.y);
+    ink.strokeStyle = wouldGoDark ? '#ffc092' : screen?.connected ? '#b4e9be' : screen ? '#ffa991' : '#b9bb9d';
     ink.lineWidth = 3;
+    ink.setLineDash(wouldGoDark ? [5,3] : []);
     ink.strokeRect(x-23,y-15,46,31);
+    ink.setLineDash([]);
     label(String.fromCharCode(65+index),x-27,y+19,'#f7e9c2',12);
     if (online) {
       ink.fillStyle = '#284c55';
       ink.fillRect(x-19,y-11,38,23);
       label(assigned ? ['SHOPS →','PARCELS →','½ KITCHEN'][index] : 'TEST CARD',x,y+3,'#e8ffde',7);
     }
-    label(screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,13);
+    label(wouldGoDark ? 'WOULD GO DARK' : screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,wouldGoDark ? 10 : 13);
     if (index < 2 && (screen || index !== install.orderIndex)) label(['ARRIVALS','PARCELS'][index],x,y-40,'#e9e4c2',12);
   });
   for (const [index,route] of INSTALLATION_WALKS.entries()) {
@@ -333,29 +340,27 @@ for (let y = 5; y <= 9; y++) {
     button.style.left = px/plan.width*100 + '%';
     button.style.top = py/plan.height*100 + '%';
     button.addEventListener('click', event => {
+      if (cableTool === 'lift') {
+        if (!install.previewLift(x,y)) return;
+        liftSelection = point;
+        renderInstallation();
+        if (event.detail === 0) installElement('confirm-lift').focus();
+        return;
+      }
       const before = new Set(install.network.screens.filter(screen => screen.connected));
       const wasReady = install.readyToOpen;
-      let result: string;
-      if (cableTool === 'lift') result = install.lift(x,y);
-      else {
-        result = install.lay(x,y,cableTool);
-        if (result.startsWith('Laid')) {
-          result = cableTool === 'conduit' ? 'Conduit fitted. Facilities can drive over it with a clear conscience.' :
-            x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y ?
-              'Tape down across the delivery crossing. Facilities has scheduled its removal.' :
-              'Tape down at tile ' + (x+1) + ',' + (y+1) + '. Cable stock and budget updated.';
-        }
+      let result = install.lay(x,y,cableTool);
+      if (result.startsWith('Laid')) {
+        result = cableTool === 'conduit' ? 'Conduit fitted. Facilities can drive over it with a clear conscience.' :
+          x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y ?
+            'Tape down across the delivery crossing. Facilities has scheduled its removal.' :
+            'Tape down at tile ' + (x+1) + ',' + (y+1) + '. Cable stock and budget updated.';
       }
       const newlyOnline = install.orders.filter(site => {
         const screen = install.screenAt(site);
         return screen?.connected && !before.has(screen);
       });
-      const lostFeed = install.orders.filter(site => {
-        const screen = install.screenAt(site);
-        return screen && !screen.connected && before.has(screen);
-      });
       if (newlyOnline.length) result += ' Picture restored: ' + newlyOnline.map(site => site.name).join(', ') + '.';
-      if (lostFeed.length) result += ' No feed: ' + lostFeed.map(site => site.name).join(', ') + '.';
       installElement('notice').textContent = !wasReady && install.readyToOpen ?
         'Feed restored. All three screens are ready for opening.' : result;
       renderInstallation();
@@ -379,21 +384,67 @@ function updateCablePoints() {
     const issue = cableTool === 'lift' ? null : install.cableIssue(x,y,cableTool);
     const canAct = !opened && !clearanceInProgress && (cableTool === 'lift' ? Boolean(installed) : !issue || issue.includes('reserved'));
     const previewed = !opened && !clearanceInProgress && planned.has(key);
-    button.dataset.state = installed && cableTool === 'lift' && !opened ? 'live' :
+    const lift = cableTool === 'lift' && canAct ? install.previewLift(x,y) : null;
+    button.dataset.state = lift ? lift.dark.length ? 'lift-risk' : 'lift-safe' :
       canAct || previewed ? previewed ? 'preview' : 'available' : 'blocked';
     button.hidden = !canAct && !previewed;
     button.setAttribute('aria-disabled',String(!canAct));
     button.tabIndex = canAct ? 0 : -1;
-    button.textContent = installed ? '−' : canAct ? '+' : previewed ? '·' : '';
+    button.textContent = lift ? lift.dark.length ? '!' : '✓' : canAct ? '+' : previewed ? '·' : '';
     const crossing = x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y ? ' · delivery crossing' : '';
-    button.setAttribute('aria-label',(cableTool === 'lift' ? 'Lift cable' : 'Lay ' + cableTool) +
-      ' at tile ' + (x+1) + ',' + (y+1) + crossing);
+    const coordinate = ' at tile ' + (x+1) + ',' + (y+1) + crossing;
+    const tileHint = lift ? 'Preview lift' + coordinate + ' · ' + money(lift.credit) + ' credit · ' +
+      (lift.dark.length ? lift.dark.map(site => site.name).join(', ') + ' would go dark' : 'no screens would go dark') :
+      'Lay ' + cableTool + coordinate;
+    button.setAttribute('aria-label',tileHint);
+    button.title = tileHint;
+    if (lift) button.setAttribute('aria-pressed',String(liftSelection !== null && tileKey(liftSelection) === key));
+    else button.removeAttribute('aria-pressed');
+
   }
 }
 
+function renderLiftPreview() {
+  const active = cableTool === 'lift' && !opened && !clearanceInProgress;
+  const point = active ? liftSelection : null;
+  liftImpact = point ? install.previewLift(point.x,point.y) : null;
+  installElement('lift-guide').hidden = !active;
+  installElement('lift-preview').hidden = !liftImpact;
+  if (!point || !liftImpact) return;
+  installElement('lift-title').textContent = CABLE_OPTIONS[liftImpact.kind].name +
+    ' at tile ' + (point.x+1) + ',' + (point.y+1) + ' · ' + money(liftImpact.credit) + ' credit';
+  const dark = liftImpact.dark.map(site => site.name);
+  const isolated = liftImpact.isolated.size;
+  installElement('lift-effect').textContent = (dark.length ?
+    'Would go dark: ' + dark.join(', ') + '.' : 'Safe to lift. No screens would go dark.') +
+    (isolated ? ' ' + isolated + (isolated === 1 ? ' other cable tile would' : ' other cable tiles would') +
+      ' lose the feed from the cabinet.' : '');
+  installElement('confirm-lift').textContent = 'Lift this cable · reclaim ' + money(liftImpact.credit);
+}
+
+installElement('cancel-lift').addEventListener('click',() => {
+  const selected = cablePoints.find(item => item.point === liftSelection);
+  liftSelection = null;
+  renderInstallation();
+  selected?.button.focus({preventScroll:true});
+});
+installElement('confirm-lift').addEventListener('click',() => {
+  if (!liftSelection || cableTool !== 'lift' || opened || clearanceInProgress) return;
+  const {x,y} = liftSelection;
+  const impact = install.previewLift(x,y);
+  if (!impact) return;
+  const result = install.lift(x,y);
+  liftSelection = null;
+  installElement('notice').textContent = result + (impact.dark.length ?
+    ' No feed: ' + impact.dark.map(site => site.name).join(', ') + '.' : ' All previously live screens kept their feed.');
+  renderInstallation();
+  installElement('notice').focus({preventScroll:true});
+});
+
 installElement('cable-tools').addEventListener('change', event => {
   cableTool = (event.target as HTMLInputElement).value as typeof cableTool;
-  installElement('notice').textContent = cableTool === 'lift' ? 'Lift a reusable piece of cable for full credit.' :
+  liftSelection = null;
+  installElement('notice').textContent = cableTool === 'lift' ? 'Cable lift preview. Nothing has been removed.' :
     cableTool === 'conduit' ? 'Conduit costs £60 per tile. Facilities leaves it in place.' :
       'Gaffer tape costs £10 per tile. Facilities will lift tape from the crossing.';
   renderInstallation();
@@ -529,7 +580,7 @@ installElement('confirm-move').addEventListener('click',() => {
   if (order === 2) crowd.resetAudience(3);
   moveSelection = null;
   preview = undefined;
-  installElement('notice').textContent = message;
+  installElement('notice').textContent = message + ' Use Lift cable to check which old pieces can be reclaimed.';
   renderInstallation();
   installElement('notice').focus({preventScroll:true});
 });
@@ -547,7 +598,7 @@ function updateOpeningAudience() {
   const button = installElement<HTMLButtonElement>('open-extension');
   const needed = pendingAudiences();
   const missing = missedAudiences();
-  button.disabled = !install.readyToOpen || needed.length > 0 || Boolean(moveSelection);
+  button.disabled = !install.readyToOpen || needed.length > 0 || Boolean(moveSelection || liftSelection);
   summary.hidden = !install.readyToOpen || clearanceInProgress || opened;
   if (summary.hidden) return;
   button.textContent = missing.length ? 'Open with audience shortfall' : 'Open the extension';
@@ -574,14 +625,15 @@ function renderInstallation() {
   installElement('open-extension').hidden = Boolean(order) || opened || clearanceInProgress;
   renderSiteChoices();
   renderMoveControls();
+  renderLiftPreview();
   updateOpeningAudience();
   installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
     clearanceInProgress ? 'Watch the delivery crossing and see which displays keep their picture.' :
     moveSelection ? 'Compare the new sightline and cable cost, then move the display or cancel.' :
+    cableTool === 'lift' ? 'Select a cable tile to preview its refund and which screens would go dark.' :
     !order ? install.readyToOpen ? 'Check the audience results before opening.' : 'Connect the displays marked NO FEED. Use live cable or preview a route.' :
     install.canSignOff() ? 'Choose Put message on screen and sign off.' :
     mounted?.connected ? 'Reconnect any earlier display marked NO FEED before signing off.' :
-    cableTool === 'lift' ? 'Select a cable tile marked − to lift it, or switch back to Lay tape.' :
     mounted ? 'Select highlighted squares to extend a live cable to the display.' :
     'Compare mounting sites and their audiences, then mount the display and connect it.';
   const list = installElement('screen-list');
@@ -722,7 +774,7 @@ installElement('commission').addEventListener('click', () => {
   document.querySelector<HTMLButtonElement>('#mount:not([hidden])')?.focus();
 });
 installElement('open-extension').addEventListener('click', () => {
-  if (!install.readyToOpen || pendingAudiences().length || moveSelection) return;
+  if (!install.readyToOpen || pendingAudiences().length || moveSelection || liftSelection) return;
   opened = true;
   installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
