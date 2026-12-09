@@ -99,7 +99,7 @@ and **Open new estate** for the scored version.
 Start beside the green comms cabinet. Hover over a tile
 or use the arrow keys to preview cable placement and its cost. Laid gaffer tape
 shows in gold and under-floor conduit in mint. The map confirms the tile and
-cost and updates the cable count. Removing part of a run can take downstream
+cost and updates the cable count. Inspecting objects can also turn up estate notices. Removing part of a run can take downstream
 screens offline. **Inspect** names the selected tile and shows its details directly below the map.
 
 **[Explore the sandbox estates](https://cambridgemonorail.github.io/signage-tycoon-99/estate.html)**

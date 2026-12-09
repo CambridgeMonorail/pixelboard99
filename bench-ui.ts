@@ -509,7 +509,7 @@ function render() {
   const time = practice ? practiceSeconds : Math.max(0,contract.elapsed - 1);
   for (const position of ['entrance','bench'] as const) {
     const fault = contract.closed ? undefined : contract.faultFor(position);
-    put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'windows' ? 'WINDOWS · BLUE SCREEN' : fault?.kind === 'rodent' ? 'NETWORK LINK LOST · STANDBY NOTICE' :
+    put(position + '-now',position === 'bench' && !contract.benchCommissioned ? 'OFF AIR · AWAITING COMMISSIONING' : fault?.kind === 'windows' ? 'WORKTOP ’99 · BLUE SCREEN' : fault?.kind === 'rodent' ? 'NETWORK LINK LOST · STANDBY NOTICE' :
       fault?.kind === 'spill' ? 'PLAYER ONLINE · PANEL OBSCURED' :
         'ON AIR  ' + NOTICES[contract.activeNotice(position,practice ? time : contract.elapsed,!practice && !contract.closed)]);
   }
@@ -547,7 +547,7 @@ function render() {
   }
   put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
     ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. Check the player and panel signal.'
-    : order?.kind === 'windows' ? 'Dave, Field Engineering · Heartbeat intermittent. Panel photograph is blue. Windows is preparing to restart following its restart.'
+    : order?.kind === 'windows' ? 'Dave, Field Engineering · Heartbeat intermittent. Panel photograph is blue. Worktop ’99 has performed an illegal operation. The operation has been referred to Estates.'
     : order?.kind === 'rodent' ? 'Dave, Field Engineering · Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
     : order?.kind === 'spill' ? 'Clive, Commercial · A customer has returned the promotional film to the screen. Please retain the original viewing figure.'
     : 'Heartbeat present. Panel showing the scheduled programme.'));

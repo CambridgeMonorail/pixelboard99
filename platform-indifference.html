@@ -1487,7 +1487,7 @@ const stationActions = {
   'off-junction': () => station.switchOffJunction(),
   'recall-queue': () => {
     if (!station.recallQueue()) return false;
-    stationText('station-event','Passengers are crossing. The station asks them to proceed immediately and without undue haste.');
+    stationText('station-event','Passengers are crossing. The dot-matrix printer is still issuing the notice telling them to move.');
     return true;
   }
 };

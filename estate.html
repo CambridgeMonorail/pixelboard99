@@ -1083,6 +1083,13 @@ function populateInspector() {
             : terrain[kind];
         textAt('inspection-tile', tileLabel + name);
         inspector.replaceChildren(makeParagraph(details));
+        if (kind === 'cabinet') {
+            const label = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = 'Read the sticker inside the cabinet door';
+            label.append(summary, makeParagraph('56K MODEM · Do not use the office telephone while the cabinet is making its noise. The Internet is in use.'));
+            inspector.append(label);
+        }
         return;
     }
     textAt('inspection-tile', tileLabel + DISPLAY_OPTIONS[screen.kind].name);
