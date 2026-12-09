@@ -12,6 +12,7 @@ class MidnightContract {
   private manualZeroAt: number|null = null;
 
   get remaining() { return Math.max(0,MIDNIGHT_SECONDS - Math.floor(this.elapsed / 1000)); }
+  get switchSeconds() { return this.source === 'switching' ? Math.ceil(Math.max(0,this.inputReadyAt - this.elapsed) / 1000) : 0; }
   get closed() { return this.remaining === 0; }
   get board(): number|null {
     if (this.source === 'switching') return null;

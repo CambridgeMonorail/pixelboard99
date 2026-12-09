@@ -16,7 +16,7 @@
 .bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
 .bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
-*{box-sizing:border-box}body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}header h1{font-size:17px;margin:0}header nav,.actions{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:default}a:focus-visible,button:focus-visible{outline:3px solid #a7630f;outline-offset:2px}.body{padding:12px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);grid-template-areas:"square desk";align-items:start;gap:10px}.square{grid-area:square}.desk{grid-area:desk}h2{font-size:19px;margin:0 0 8px}p{margin:7px 0}.square-view{position:relative;background:#182b2b}.square-view canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.square-display,.square-clock{position:absolute;top:9%;text-align:center;font-family:ui-monospace,monospace;border:3px ridge #84939a;color:#ffdf92;background:#192d29;padding:4px 8px;line-height:1.1}.square-display{left:48%;transform:translateX(-50%);min-width:30%}.square-clock{right:3%;color:#e4f7e8}.square-view small,.square-view strong{display:block}.square-view small{font-size:clamp(9px,1.25vw,13px)}.square-view strong{font-size:clamp(19px,4vw,43px);margin-top:4px}.square-display[data-source=switching]{background:#17234b;color:#fff1c2}.square-display[data-source=switching] strong{font-size:clamp(12px,2vw,24px)}#crowd-reaction{min-height:56px;margin:0;padding:8px 10px;background:#f1e7c6;font-weight:bold}.source-options{display:grid;gap:7px}.source-options div{border-top:1px solid #a0a28b;padding-top:6px}.source-options p{font-size:13px;margin:3px 0}.actions .btn,.source-options .btn{min-height:33px}.status{font:13px/1.4 ui-monospace,monospace;padding:6px 8px;background:#233b30;color:#fff1bf}.certificate{margin-top:10px}.certificate .body{background:#f1e7c6}[hidden]{display:none!important}@media(max-width:760px){main{margin:4px}.body{padding:8px}.layout{grid-template-columns:1fr;grid-template-areas:"square" "desk"}.square-view canvas{max-height:33vh;object-fit:contain}.square-clock,.square-display{top:5%}}
+*{box-sizing:border-box}body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}header h1{font-size:17px;margin:0}header nav,.actions{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:default}a:focus-visible,button:focus-visible{outline:3px solid #a7630f;outline-offset:2px}.body{padding:12px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);grid-template-areas:"square desk";align-items:start;gap:10px}.square{grid-area:square}.desk{grid-area:desk}h2{font-size:19px;margin:0 0 8px}p{margin:7px 0}.square-view{position:relative;background:#182b2b}.square-view canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.square-display,.square-clock{position:absolute;top:9%;text-align:center;font-family:ui-monospace,monospace;border:3px ridge #84939a;color:#ffdf92;background:#192d29;padding:4px 8px;line-height:1.1}.square-display{left:48%;transform:translateX(-50%);min-width:30%}.square-clock{right:3%;color:#e4f7e8}.square-view small,.square-view strong{display:block}.square-view small{font-size:clamp(9px,1.25vw,13px)}.square-view strong{font-size:clamp(19px,4vw,43px);margin-top:4px}.square-display[data-source=switching]{background:#17234b;color:#fff1c2}.square-display[data-source=switching] strong{font-size:clamp(12px,2vw,24px)}#crowd-reaction{min-height:56px;margin:0;padding:8px 10px;background:#f1e7c6;font-weight:bold}.source-options{display:grid;gap:7px}.source-options div{border-top:1px solid #a0a28b;padding-top:6px}.source-options p{font-size:13px;margin:3px 0}.actions .btn,.source-options .btn{min-height:33px}.brief{font-size:13px}.status{font:13px/1.4 ui-monospace,monospace;padding:6px 8px;background:#233b30;color:#fff1bf}.certificate{margin-top:10px}.certificate .body{background:#f1e7c6}[hidden]{display:none!important}@media(max-width:760px){main{margin:4px}.body{padding:8px}.layout{grid-template-columns:1fr;grid-template-areas:"square" "desk"}.square-view canvas{max-height:33vh;object-fit:contain}.square-clock,.square-display{top:5%}}
 </style>
 </head>
 <body>
@@ -30,11 +30,9 @@
 <p>The clock in the square is right. Graham’s approved source is four seconds slow. Dave has a clock that works. Graham has a certificate.</p>
 <div class="source-options">
 <div><strong>Graham’s approved clock</strong><p>Already on the board. It will still show 4 when the square reaches midnight.</p></div>
-<div><button class="btn" id="backup">Switch to Dave’s clock</button><p>Accurate. The board shows its input menu for three seconds while it switches.</p></div>
-<div><button class="btn" id="manual">Take manual control</button><p>Holds the last number, even if the input menu is up. Step the board down using the square clock. Press the last step as the square reaches zero.</p></div>
+<div><strong>Dave’s backup clock</strong><p>Accurate. The board shows its input menu for three seconds while it switches.</p></div>
+<div><strong>Manual control</strong><p>Holds the last number, even if the input menu is up. Step the board down using the square clock. Press the last step as the square reaches zero.</p></div>
 </div>
-<p class="status" id="source-status"></p>
-<div class="actions"><button class="btn primary" id="start-midnight">Start 12-second countdown</button></div>
 <section class="panel certificate" id="midnight-report" hidden aria-labelledby="certificate-title">
 <h2 class="bar" id="certificate-title" tabindex="-1">Certificate of Adequacy</h2>
 <div class="body"><p id="decision"></p><p id="replay-hint"></p><button class="btn primary" id="replay">Try another source</button></div>
@@ -49,7 +47,16 @@
 <div class="square-clock"><small>SQUARE CLOCK</small><strong id="square-clock"></strong></div>
 </div>
 <p id="crowd-reaction" role="status">The crowd is ready. The clocks have been introduced.</p>
-<div class="body actions" id="manual-controls" hidden><button class="btn primary" id="advance-board">Advance board one second</button></div>
+<div class="body">
+<p id="source-status" class="status"></p>
+<div class="actions">
+  <button class="btn primary" id="start-midnight">Start 12-second countdown</button>
+  <button class="btn" id="backup" aria-describedby="switch-advice" hidden>Switch to Dave’s clock</button>
+  <button class="btn" id="manual" hidden>Take manual control</button>
+  <button class="btn primary" id="advance-board" hidden>Advance board one second</button>
+</div>
+<p id="switch-advice" class="brief" hidden></p>
+</div>
 </section>
 </div>
 </main>
@@ -936,6 +943,7 @@ class MidnightContract {
           manualZeroAt              = null;
 
   get remaining() { return Math.max(0,MIDNIGHT_SECONDS - Math.floor(this.elapsed / 1000)); }
+  get switchSeconds() { return this.source === 'switching' ? Math.ceil(Math.max(0,this.inputReadyAt - this.elapsed) / 1000) : 0; }
   get closed() { return this.remaining === 0; }
   get board()              {
     if (this.source === 'switching') return null;
@@ -992,7 +1000,11 @@ function midnightText(id        ,text        ) {
 }
 
 const square = midnightElement                   ('square-map');
+const squareSize = {width:square.width,height:square.height};
 const squareRenderer = new VenueRenderer(square);
+// Reuse the visitor sprites at the square’s own canvas size.
+square.width = squareSize.width;
+square.height = squareSize.height;
 const squareContext = square.getContext('2d') ;
 const coats = ['#9f5963','#9289a5','#c7a270','#678e9d','#758e73'];
 
@@ -1014,6 +1026,18 @@ function drawSquare(cheering         ) {
       c.fill();
       c.strokeStyle = '#45534f';
       c.stroke();
+    }
+  }
+  c.fillStyle = '#9b7552';
+  c.fillRect(118,165,82,15);
+  c.fillStyle = '#fff1bd';
+  c.font = 'bold 9px monospace';
+  c.textAlign = 'center';
+  c.fillText('CONFETTI POST',159,176);
+  if (cheering) {
+    for (let piece = 0; piece < 28; piece++) {
+      c.fillStyle = ['#eac887','#9bc7bd','#be7884'][piece%3];
+      c.fillRect(205 + piece*79%300,120 + piece*43%94,3,2);
     }
   }
   c.fillStyle = '#303e42';
@@ -1050,14 +1074,21 @@ function updateMidnight() {
   midnightElement('display-box').dataset.source = midnight.source;
   midnightText('source-status',{
     approved: 'On screen · Graham’s clock, four seconds slow',
-    switching: 'Switching input · the countdown is off screen for three seconds',
+    switching: midnight.closed ? 'The input menu was on screen at midnight.' :
+      'Dave’s input connects in ' + midnight.switchSeconds + ' s. Public countdown unavailable.',
     backup: 'On screen · Dave’s clock, in sync with the square',
     manual: 'On screen · manual control. Use the square clock to time each step.'
   }[midnight.source]);
   midnightElement                   ('backup').disabled = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
   midnightElement                   ('manual').disabled = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
   midnightElement('start-midnight').hidden = countdownStartedAt !== null;
-  midnightElement('manual-controls').hidden = midnight.source !== 'manual' || reportOpen;
+  midnightElement('backup').hidden = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
+  midnightElement('manual').hidden = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
+  midnightElement('advance-board').hidden = midnight.source !== 'manual' || reportOpen;
+  const lateSwitch = midnight.elapsed > (MIDNIGHT_SECONDS - INPUT_DELAY/1000)*1000;
+  const warning = !midnightElement('backup').hidden && lateSwitch;
+  midnightElement('switch-advice').hidden = !warning;
+  midnightText('switch-advice', warning ? 'Too late to switch before midnight. The input menu will still be on screen.' : '');
   midnightElement                   ('advance-board').disabled = board === 0;
 }
 
@@ -1068,12 +1099,13 @@ function finishMidnight() {
   if (result === 'on-time') midnightText('crowd-reaction','The square cheers. The public board shows zero.');
   midnightText('decision',result === 'on-time'
     ? 'Passed. Both clocks reached zero at midnight. Graham credits the certificate.'
-    : result === 'blank' ? 'The crowd welcomed the Input Menu. Dave has been asked to establish which input it was.'
+    : result === 'blank' ? 'The crowd welcomed the Input Menu. Graham has filed it as an alternative countdown format.'
     : result === 'early' ? 'The board declared midnight early. Graham is checking whether the council can invoice for the extra year.'
     : 'The board was still on ' + midnight.board + '. Graham has filed an unscheduled early celebration.');
   midnightText('replay-hint',midnight.source === 'approved' ? 'Try switching to Dave’s clock while more than three seconds remain.'
     : midnight.source === 'manual' ? 'Try letting Graham’s clock run. It has an approved answer for every second.'
-    : 'Try taking manual control or leave the approved clock on and watch the crowd.');
+    : result === 'on-time' ? 'Try the switch with two seconds left. The council will still release its confetti.'
+      : 'Try taking manual control while the input menu is still on screen.');
   midnightElement('midnight-report').hidden = false;
   midnightElement('certificate-title').focus();
 }
@@ -1085,10 +1117,10 @@ function syncMidnight(now        ) {
   if (midnight.closed && !midnightAnnounced) {
     midnightAnnounced = true;
     drawSquare(true);
-    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. The public board shows INPUT MENU.'
+    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. INPUT MENU receives a standing ovation.'
       : midnight.board === 0 && midnight.result === 'on-time' ? 'The square cheers. The public board shows zero.'
       : midnight.board === 0 ? 'The square cheers. The public board got there first.'
-      : 'The square cheers. The public board is still on ' + midnight.board + '.');
+      : 'The square cheers. Council confetti is released. The board is still on ' + midnight.board + '.');
   }
   if (elapsed >= MIDNIGHT_SECONDS*1000 + REPORT_DELAY_MS) {
     finishMidnight();

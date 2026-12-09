@@ -15,7 +15,11 @@ function midnightText(id: string,text: string) {
 }
 
 const square = midnightElement<HTMLCanvasElement>('square-map');
+const squareSize = {width:square.width,height:square.height};
 const squareRenderer = new VenueRenderer(square);
+// Reuse the visitor sprites at the square’s own canvas size.
+square.width = squareSize.width;
+square.height = squareSize.height;
 const squareContext = square.getContext('2d')!;
 const coats = ['#9f5963','#9289a5','#c7a270','#678e9d','#758e73'];
 
@@ -37,6 +41,18 @@ function drawSquare(cheering: boolean) {
       c.fill();
       c.strokeStyle = '#45534f';
       c.stroke();
+    }
+  }
+  c.fillStyle = '#9b7552';
+  c.fillRect(118,165,82,15);
+  c.fillStyle = '#fff1bd';
+  c.font = 'bold 9px monospace';
+  c.textAlign = 'center';
+  c.fillText('CONFETTI POST',159,176);
+  if (cheering) {
+    for (let piece = 0; piece < 28; piece++) {
+      c.fillStyle = ['#eac887','#9bc7bd','#be7884'][piece%3];
+      c.fillRect(205 + piece*79%300,120 + piece*43%94,3,2);
     }
   }
   c.fillStyle = '#303e42';
@@ -73,14 +89,21 @@ function updateMidnight() {
   midnightElement('display-box').dataset.source = midnight.source;
   midnightText('source-status',{
     approved: 'On screen · Graham’s clock, four seconds slow',
-    switching: 'Switching input · the countdown is off screen for three seconds',
+    switching: midnight.closed ? 'The input menu was on screen at midnight.' :
+      'Dave’s input connects in ' + midnight.switchSeconds + ' s. Public countdown unavailable.',
     backup: 'On screen · Dave’s clock, in sync with the square',
     manual: 'On screen · manual control. Use the square clock to time each step.'
   }[midnight.source]);
   midnightElement<HTMLButtonElement>('backup').disabled = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
   midnightElement<HTMLButtonElement>('manual').disabled = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
   midnightElement('start-midnight').hidden = countdownStartedAt !== null;
-  midnightElement('manual-controls').hidden = midnight.source !== 'manual' || reportOpen;
+  midnightElement('backup').hidden = countdownStartedAt === null || midnight.closed || midnight.source !== 'approved';
+  midnightElement('manual').hidden = countdownStartedAt === null || midnight.closed || midnight.source === 'manual';
+  midnightElement('advance-board').hidden = midnight.source !== 'manual' || reportOpen;
+  const lateSwitch = midnight.elapsed > (MIDNIGHT_SECONDS - INPUT_DELAY/1000)*1000;
+  const warning = !midnightElement('backup').hidden && lateSwitch;
+  midnightElement('switch-advice').hidden = !warning;
+  midnightText('switch-advice', warning ? 'Too late to switch before midnight. The input menu will still be on screen.' : '');
   midnightElement<HTMLButtonElement>('advance-board').disabled = board === 0;
 }
 
@@ -91,12 +114,13 @@ function finishMidnight() {
   if (result === 'on-time') midnightText('crowd-reaction','The square cheers. The public board shows zero.');
   midnightText('decision',result === 'on-time'
     ? 'Passed. Both clocks reached zero at midnight. Graham credits the certificate.'
-    : result === 'blank' ? 'The crowd welcomed the Input Menu. Dave has been asked to establish which input it was.'
+    : result === 'blank' ? 'The crowd welcomed the Input Menu. Graham has filed it as an alternative countdown format.'
     : result === 'early' ? 'The board declared midnight early. Graham is checking whether the council can invoice for the extra year.'
     : 'The board was still on ' + midnight.board + '. Graham has filed an unscheduled early celebration.');
   midnightText('replay-hint',midnight.source === 'approved' ? 'Try switching to Dave’s clock while more than three seconds remain.'
     : midnight.source === 'manual' ? 'Try letting Graham’s clock run. It has an approved answer for every second.'
-    : 'Try taking manual control or leave the approved clock on and watch the crowd.');
+    : result === 'on-time' ? 'Try the switch with two seconds left. The council will still release its confetti.'
+      : 'Try taking manual control while the input menu is still on screen.');
   midnightElement('midnight-report').hidden = false;
   midnightElement('certificate-title').focus();
 }
@@ -108,10 +132,10 @@ function syncMidnight(now: number) {
   if (midnight.closed && !midnightAnnounced) {
     midnightAnnounced = true;
     drawSquare(true);
-    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. The public board shows INPUT MENU.'
+    midnightText('crowd-reaction',midnight.board === null ? 'The square cheers. INPUT MENU receives a standing ovation.'
       : midnight.board === 0 && midnight.result === 'on-time' ? 'The square cheers. The public board shows zero.'
       : midnight.board === 0 ? 'The square cheers. The public board got there first.'
-      : 'The square cheers. The public board is still on ' + midnight.board + '.');
+      : 'The square cheers. Council confetti is released. The board is still on ' + midnight.board + '.');
   }
   if (elapsed >= MIDNIGHT_SECONDS*1000 + REPORT_DELAY_MS) {
     finishMidnight();
