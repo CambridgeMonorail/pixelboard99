@@ -27,6 +27,12 @@
 .bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
 .bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
+.contract-feedback{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0;background:#a5ad97;border-bottom:1px solid #858e7c;font:13px/1.35 Tahoma,Verdana,sans-serif}
+.contract-feedback p{margin:0;padding:7px 10px;background:#e9e8d6}
+.contract-feedback p+p{background:#f4e7be}
+.contract-feedback strong{display:block;margin-bottom:2px;color:#28443a}
+@media(max-width:480px){.contract-feedback{grid-template-columns:1fr}}
+
 :root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
 .app{max-width:1640px;margin:18px auto;padding:2px;background:var(--paper);border:2px solid;border-color:#f8f4de #697663 #697663 #f8f4de;box-shadow:5px 6px #22382f}.bar small{font:11px ui-monospace,monospace}.content{padding:13px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}.heading h1{margin:0;font:900 clamp(26px,5vw,48px)/.98 Impact,'Arial Black',sans-serif;color:#203d33}.heading p{margin:6px 0 0;line-height:1.35;max-width:680px}.clock{text-align:right;white-space:nowrap;font:bold 26px ui-monospace,monospace;color:#274c38}.clock small{display:block;font:11px Tahoma,sans-serif}.columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:10px}.body{padding:9px 10px}.body p{margin:6px 0;line-height:1.35}.map{padding:4px;background:#233b30}.map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls,.metrics{display:flex;gap:6px;flex-wrap:wrap}.controls{padding:8px}select{background:#e5e2d0;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}.metrics{background:#21372e;color:#f9e8b8;padding:8px;justify-content:space-between;font:12px ui-monospace,monospace}.metrics span{white-space:nowrap}.columns.induction{grid-template-columns:1fr}.induction .map canvas{max-width:900px;margin:auto}.right{display:grid;gap:9px;align-content:start}.preview{margin:8px 0 12px;padding:8px;background:#eae4cf;border:1px solid #9c9c82}.preview-grid{display:grid;gap:4px;margin:7px 0;padding:0;list-style:none}.preview-grid li{border-left:4px solid #758778;padding:4px 7px;background:#f0eddc}.preview-grid li[data-state=watching]{border-color:#c38e30;background:#fae7ad}.preview-grid li[data-state=missed]{border-color:#aa553b}.preview-grid li[data-state=directed]{border-color:#3c795b}.slots{display:grid;gap:5px}.slots label{display:grid;grid-template-columns:78px 1fr;gap:3px;align-items:center;font:12px ui-monospace,monospace}.slots select{width:100%;font:13px Tahoma,sans-serif}.now{background:#253a32;color:#aee4c5;padding:6px 8px;font:12px ui-monospace,monospace}.brief{font-size:12px}.log{padding:0 0 0 19px;margin:7px 0;line-height:1.4;min-height:38px}.log li+li{margin-top:4px}.footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;font-size:12px}.footer a{min-height:unset}dialog{width:min(510px,calc(100% - 24px));padding:0;border:3px solid;border-color:#f8f4de #697663 #697663 #f8f4de;background:var(--paper);color:var(--ink)}#report{max-height:calc(100dvh - 28px);overflow:auto}dialog::backdrop{background:#1a3328d9}.report{line-height:1.7}[hidden]{display:none!important}
@@ -152,6 +158,10 @@
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
   <div class="bar"><span>Retail park map</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Practice · countdown off</small></div></div>
+<div class="contract-feedback" role="group" aria-label="Map updates">
+<p><strong>What changed</strong><span id="bench-change" role="status">Screen A sends shoppers to the Key Cutting bench.</span></p>
+<p><strong>Next step</strong><span id="bench-next">Edit entrance screen A.</span></p>
+</div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start 5-minute contract" title="Start 5-minute contract">▶ Start 5-minute contract</button><button class="btn" id="pause" aria-label="Pause countdown" title="Pause countdown" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <section class="body contract-brief" id="contract-brief" aria-label="How to pass" hidden>
     <strong>How to pass by closing time</strong>
@@ -227,7 +237,6 @@
 </div>
 <div class="right" id="desk-players-view" hidden>
 <section class="panel"><div class="bar">Screen status and repairs</div><div class="body">
-<p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect entrance screen</button><button class="btn" id="inspect-bench" disabled>Inspect bench screen</button></div>
 <p id="register" class="now"></p>
 <div id="entrance-controls" hidden>
@@ -2112,6 +2121,57 @@ function drawCustomer(x        ,y        ,coat        ,stride = 0) {
   context.fillRect(x+1,y-3+stride,3,5);
 }
 
+function updateBenchMapFeedback(cableOut        , cableMessage       ) {
+  const fault = contract.orders.at(-1);
+  let changed        ;
+  let next        ;
+  if (tutorial === 'choose') {
+    changed = 'Screen A still sends shoppers to the Key Cutting bench (B).';
+    next = 'Select screen A or choose Edit entrance sign with guidance.';
+  } else if (tutorial === 'ready' || tutorial === 'walking') {
+    changed = tutorial === 'walking' ? 'Jean is following the message on screen A.' :
+      openingResult || 'You’re editing the first message on screen A.';
+    next = tutorial === 'walking' ? 'Watch where Jean goes.' :
+      'Choose a message in Entrance slot 1, then select Test with a shopper.';
+  } else if (tutorial === 'arrived') {
+    changed = openingBooking === 'paid' ? 'The advert is on screen. A parcel customer is waiting for directions.' :
+      openingBooking === 'replacement' ? 'Parcel directions are on screen. The shopper heads to the Parcel Hatch bench.' :
+      'Jean reached the Parcel Hatch bench (C).';
+    next = triedOpeningBooking.size === 2 ? 'Choose Open the playlist to set up the full loop.' :
+      openingBooking === 'paid' ? 'Choose Keep parcel directions up to compare.' : 'Choose Run the booked advert to compare.';
+  } else if (contract.closed && !practice) {
+    changed = 'The shift has ended. Your figures are on the certificate.';
+    next = 'Read the certificate, then replay or choose another contract.';
+  } else if (contract.visit) {
+    changed = 'Engineer dispatched to ' + ASSET_NAMES[contract.visit.order.screen] + '.';
+    next = running ? 'Watch the affected screen for the picture to return.' : 'Choose Resume countdown to give the engineer time to arrive.';
+  } else if (fault && !contract.closed) {
+    changed = cableOut ? cableMessage : ASSET_NAMES[fault.screen] + ' needs attention. The countdown has paused.';
+    next = 'Open Players and inspect the affected screen for repair options.';
+  } else if (contract.bookingPending) {
+    changed = 'Half a Kitchen’s booked slot is due. The countdown has paused.';
+    next = 'Run the booked advert or refund it to show parcel directions.';
+  } else if (contract.millennium === 'pending') {
+    changed = 'A Millennium assurance fax has arrived. The countdown has paused.';
+    next = 'Open the job inbox and choose how to handle the assurance.';
+  } else if (practice) {
+    changed = 'The programme is running in practice, off the contract clock.';
+    next = 'Watch what shoppers do, then adjust the playlist if needed.';
+  } else if (!contractStarted) {
+    changed = tested ? 'The entrance playlist has been tested.' : 'The entrance playlist is ready to edit.';
+    next = tested ? 'Start the 5-minute contract or review the optional bakery job.' :
+      'Edit the playlist and test all three slots, or start the 5-minute contract.';
+  } else {
+    changed = contract.lastService || (running ? 'The shift is running. Shoppers are reading the signs.' : 'The shift is paused.');
+    next = running ? 'Watch the parcel queue and paid views. Pause to change a sign.' :
+      'Choose Resume countdown when you’re ready.';
+  }
+  const status = element('bench-change');
+  if (status.textContent !== changed) status.textContent = changed;
+  const guidance = element('bench-next');
+  if (guidance.textContent !== next) guidance.textContent = next;
+}
+
 function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
@@ -2150,6 +2210,7 @@ function render() {
       (bakery === 'install' ? ' Screen F is still showing its saved directions.' : '')
     : 'Shared cable: ' + sharedScreens + '.' +
       (bakery === 'install' ? ' F can show saved directions during an outage.' : '');
+  updateBenchMapFeedback(cableOutNow,cableMessage);
   if (cableStatus.textContent !== cableMessage) cableStatus.textContent = cableMessage;
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
@@ -2275,12 +2336,6 @@ function render() {
   if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
   else put('service-feedback',contract.lastService);
-  put('next-step',contract.orders.length && !contract.closed ? 'Inspect the player marked attention required. The clock advances only while the shift runs.' :
-    practice ? 'Practice is off the clock. The signed report stays as filed.' :
-    contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
-    running ? 'New faults pause the shift.' :
-    !tested ? 'Test the entrance programme first. Open Players to see which screens are working.' :
-    contract.elapsed === 0 ? 'Test your signs or start the 5-minute contract.' : 'Choose Resume countdown when ready.');
   if (!element('desk-results-view').hidden) renderLiveTargets();
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {

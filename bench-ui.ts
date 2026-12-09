@@ -478,6 +478,57 @@ function drawCustomer(x: number,y: number,coat: string,stride = 0) {
   context.fillRect(x+1,y-3+stride,3,5);
 }
 
+function updateBenchMapFeedback(cableOut:boolean, cableMessage:string) {
+  const fault = contract.orders.at(-1);
+  let changed: string;
+  let next: string;
+  if (tutorial === 'choose') {
+    changed = 'Screen A still sends shoppers to the Key Cutting bench (B).';
+    next = 'Select screen A or choose Edit entrance sign with guidance.';
+  } else if (tutorial === 'ready' || tutorial === 'walking') {
+    changed = tutorial === 'walking' ? 'Jean is following the message on screen A.' :
+      openingResult || 'You’re editing the first message on screen A.';
+    next = tutorial === 'walking' ? 'Watch where Jean goes.' :
+      'Choose a message in Entrance slot 1, then select Test with a shopper.';
+  } else if (tutorial === 'arrived') {
+    changed = openingBooking === 'paid' ? 'The advert is on screen. A parcel customer is waiting for directions.' :
+      openingBooking === 'replacement' ? 'Parcel directions are on screen. The shopper heads to the Parcel Hatch bench.' :
+      'Jean reached the Parcel Hatch bench (C).';
+    next = triedOpeningBooking.size === 2 ? 'Choose Open the playlist to set up the full loop.' :
+      openingBooking === 'paid' ? 'Choose Keep parcel directions up to compare.' : 'Choose Run the booked advert to compare.';
+  } else if (contract.closed && !practice) {
+    changed = 'The shift has ended. Your figures are on the certificate.';
+    next = 'Read the certificate, then replay or choose another contract.';
+  } else if (contract.visit) {
+    changed = 'Engineer dispatched to ' + ASSET_NAMES[contract.visit.order.screen] + '.';
+    next = running ? 'Watch the affected screen for the picture to return.' : 'Choose Resume countdown to give the engineer time to arrive.';
+  } else if (fault && !contract.closed) {
+    changed = cableOut ? cableMessage : ASSET_NAMES[fault.screen] + ' needs attention. The countdown has paused.';
+    next = 'Open Players and inspect the affected screen for repair options.';
+  } else if (contract.bookingPending) {
+    changed = 'Half a Kitchen’s booked slot is due. The countdown has paused.';
+    next = 'Run the booked advert or refund it to show parcel directions.';
+  } else if (contract.millennium === 'pending') {
+    changed = 'A Millennium assurance fax has arrived. The countdown has paused.';
+    next = 'Open the job inbox and choose how to handle the assurance.';
+  } else if (practice) {
+    changed = 'The programme is running in practice, off the contract clock.';
+    next = 'Watch what shoppers do, then adjust the playlist if needed.';
+  } else if (!contractStarted) {
+    changed = tested ? 'The entrance playlist has been tested.' : 'The entrance playlist is ready to edit.';
+    next = tested ? 'Start the 5-minute contract or review the optional bakery job.' :
+      'Edit the playlist and test all three slots, or start the 5-minute contract.';
+  } else {
+    changed = contract.lastService || (running ? 'The shift is running. Shoppers are reading the signs.' : 'The shift is paused.');
+    next = running ? 'Watch the parcel queue and paid views. Pause to change a sign.' :
+      'Choose Resume countdown when you’re ready.';
+  }
+  const status = element('bench-change');
+  if (status.textContent !== changed) status.textContent = changed;
+  const guidance = element('bench-next');
+  if (guidance.textContent !== next) guidance.textContent = next;
+}
+
 function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
@@ -516,6 +567,7 @@ function render() {
       (bakery === 'install' ? ' Screen F is still showing its saved directions.' : '')
     : 'Shared cable: ' + sharedScreens + '.' +
       (bakery === 'install' ? ' F can show saved directions during an outage.' : '');
+  updateBenchMapFeedback(cableOutNow,cableMessage);
   if (cableStatus.textContent !== cableMessage) cableStatus.textContent = cableMessage;
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
@@ -641,12 +693,6 @@ function render() {
   if (contract.visit) put('service-feedback',ASSET_NAMES[contract.visit.order.screen] + ' · Visit en route. '
     + Math.max(0,contract.visit.arrival - contract.elapsed) + ' seconds to site. Resume to advance the visit.');
   else put('service-feedback',contract.lastService);
-  put('next-step',contract.orders.length && !contract.closed ? 'Inspect the player marked attention required. The clock advances only while the shift runs.' :
-    practice ? 'Practice is off the clock. The signed report stays as filed.' :
-    contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
-    running ? 'New faults pause the shift.' :
-    !tested ? 'Test the entrance programme first. Open Players to see which screens are working.' :
-    contract.elapsed === 0 ? 'Test your signs or start the 5-minute contract.' : 'Choose Resume countdown when ready.');
   if (!element('desk-results-view').hidden) renderLiveTargets();
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {

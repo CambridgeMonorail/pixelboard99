@@ -98,6 +98,15 @@ function showStation() {
         (next.refund - afterRefund) + ' short of the next refund.'
       : station.cash < next.refund ? 'You’re £' + (next.refund - station.cash) + ' short of the next refund.' : '');
   }
+  stationText('station-next', station.closed ? station.final ? 'Read the certificate, then replay or play Midnight.' :
+    'Read the report, then choose Prepare the second departure.' :
+    station.holdingEntrance ? (stationRunning ? 'Publish the platform to release the entrance queue. Allow 3 seconds to walk.' :
+      station.holdingCount ? 'Publish the platform and resume the countdown to move the entrance queue.' :
+        'Run the countdown to let arrivals gather at the entrance.') :
+    station.wrongQueue ? 'Check the recall panel to see who can still reach the train.' :
+    stationRunning ? 'Watch the platform queues. Pause if you need time to decide.' :
+    station.elapsed ? 'Change a board or choose Resume countdown.' :
+    'Update the signs or hold arrivals, then choose Start departure countdown.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Countdown running' : 'Countdown paused');
   stationText('station-toggle',stationRunning ? 'Pause countdown' : station.elapsed || pausedFraction ? 'Resume countdown' : 'Start departure countdown');
@@ -233,7 +242,9 @@ function advanceStation() {
   station.tick();
   pausedFraction = 0;
   segmentStarted = performance.now();
-  if (station.last) {
+  if (station.closed) {
+    stationText('station-event','The ' + station.departure.train + ' departed with ' + station.directed + ' of 12 passengers.');
+  } else if (station.last) {
     const {board,platform} = station.last;
     stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
       ' passenger reached Platform ' + platform + (platform === station.departure.platform ? '.' :

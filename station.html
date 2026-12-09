@@ -44,7 +44,6 @@ h2{font-size:19px}
 #advice:empty{display:none}
 #later-today{margin:8px 0;padding:6px 8px;border-inline-start:3px solid #9b743d;background:#eae4cf}
 #holding-map{position:absolute;z-index:2;left:2%;top:2%;margin:0;padding:4px 7px;background:#233b30;color:#fff1bf;font-weight:bold;pointer-events:none}
-#station-event{margin:7px 0 0}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
 .departure-recap{list-style:none;margin:8px 0;padding:0}.departure-recap li{margin:5px 0;padding:6px 8px;background:#eae4cf;border:1px solid #a2a38e}.departure-recap strong{margin-inline-end:6px}
@@ -86,6 +85,10 @@ h2{font-size:19px}
 </div></section>
 <section class="panel station-map-panel" aria-label="Station map and passenger routes">
 <div class="bar"><span>Station plan</span><span><strong id="station-clock"></strong> · <span id="station-speed"></span></span></div>
+<div class="contract-feedback" role="group" aria-label="Map updates">
+<p><strong>What changed</strong><span id="station-event" role="status">The platform has changed. The entrance and concourse boards still have their old assignments.</span></p>
+<p><strong>Next step</strong><span id="station-next">Update the entrance board or hold arrivals.</span></p>
+</div>
 <p id="station-counts"></p>
 <div class="board-pair">
 <div class="board"><small>A · Entrance board</small><strong id="board-entrance"></strong></div>
@@ -99,7 +102,7 @@ h2{font-size:19px}
 <button class="btn station-marker" id="pin-concourse" aria-label="Inspect concourse board B" title="Inspect concourse board B" aria-pressed="false"><span class="marker-screen" aria-hidden="true"><span class="marker-id">B</span><span id="pin-concourse-content"></span></span></button>
 <button class="btn station-marker" id="pin-junction" aria-label="Inspect junction display" title="Inspect junction display" aria-pressed="false"><span class="marker-screen" aria-hidden="true"><span class="marker-id">J</span><span id="pin-junction-content"></span></span></button>
 </div>
-<div class="body"><p id="junction"></p><p id="station-event" role="status">Watch passengers walk from the ticket hall via the junction. They count once they reach a platform.</p></div>
+<div class="body"><p id="junction"></p></div>
 </section>
 </div></main>
 <script>

@@ -143,6 +143,10 @@
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
   <div class="bar"><span>Retail park map</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Practice · countdown off</small></div></div>
+<div class="contract-feedback" role="group" aria-label="Map updates">
+<p><strong>What changed</strong><span id="bench-change" role="status">Screen A sends shoppers to the Key Cutting bench.</span></p>
+<p><strong>Next step</strong><span id="bench-next">Edit entrance screen A.</span></p>
+</div>
   <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start 5-minute contract" title="Start 5-minute contract">▶ Start 5-minute contract</button><button class="btn" id="pause" aria-label="Pause countdown" title="Pause countdown" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
   <section class="body contract-brief" id="contract-brief" aria-label="How to pass" hidden>
     <strong>How to pass by closing time</strong>
@@ -218,7 +222,6 @@
 </div>
 <div class="right" id="desk-players-view" hidden>
 <section class="panel"><div class="bar">Screen status and repairs</div><div class="body">
-<p class="brief" id="next-step"></p>
 <div class="controls"><button class="btn" id="inspect-entrance">Inspect entrance screen</button><button class="btn" id="inspect-bench" disabled>Inspect bench screen</button></div>
 <p id="register" class="now"></p>
 <div id="entrance-controls" hidden>

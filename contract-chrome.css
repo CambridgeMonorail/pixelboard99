@@ -7,3 +7,9 @@
 .bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
 .bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
 .bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+
+.contract-feedback{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0;background:#a5ad97;border-bottom:1px solid #858e7c;font:13px/1.35 Tahoma,Verdana,sans-serif}
+.contract-feedback p{margin:0;padding:7px 10px;background:#e9e8d6}
+.contract-feedback p+p{background:#f4e7be}
+.contract-feedback strong{display:block;margin-bottom:2px;color:#28443a}
+@media(max-width:480px){.contract-feedback{grid-template-columns:1fr}}

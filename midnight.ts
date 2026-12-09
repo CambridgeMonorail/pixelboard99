@@ -92,6 +92,15 @@ function drawSquare(cheering: boolean) {
 
 function updateMidnight() {
   const board = midnight.board;
+  midnightText('midnight-next',reportOpen ? 'Read the certificate or choose Replay countdown.' :
+    midnight.closed ? 'Check the public board as the square celebrates.' :
+    countdownStartedAt === null ? (midnight.confettiEnabled ? 'Choose Start 12-second countdown. You can disconnect confetti first.' :
+      'Choose Start 12-second countdown.') :
+    midnight.source === 'manual' ? 'Use Advance board one second to reach zero with the square clock.' :
+    midnight.source === 'switching' ? 'Watch for Dave’s clock or take manual control.' :
+    midnight.source === 'backup' ? midnight.backupHasSignal ? midnight.confettiEnabled ? 'Watch both clocks. Disconnect confetti to protect Dave’s signal.' : 'Watch both clocks reach zero.' :
+      'Disconnect confetti to restore the signal, or take manual control.' :
+    'Keep Graham’s clock, switch to Dave’s, or take manual control.');
   midnightText('square-clock',String(midnight.remaining));
   const lostSignal = midnight.source === 'backup' && !midnight.backupHasSignal;
   midnightText('public-clock',board === null ? lostSignal ? 'NO SIGNAL' : 'INPUT MENU' : String(board));
@@ -146,7 +155,11 @@ function finishMidnight() {
 function syncMidnight(now: number) {
   if (countdownStartedAt === null || reportOpen) return;
   const elapsed = now - countdownStartedAt;
+  const wasSwitching = midnight.source === 'switching';
   midnight.advanceTo(elapsed);
+  if (wasSwitching && midnight.source === 'backup' && midnight.backupHasSignal) {
+    midnightText('crowd-reaction','Dave’s clock is on screen and matches the square clock.');
+  }
   if (midnight.confettiTested && midnight.confettiEnabled && !confettiTestAnnounced && !midnight.closed) {
     confettiTestAnnounced = true;
     midnightText('crowd-reaction','The confetti motor passes its test. Dave’s clock has lost power.');
@@ -184,17 +197,20 @@ midnightElement('start-midnight').addEventListener('click',() => {
 midnightElement('backup').addEventListener('click',() => {
   syncMidnight(performance.now());
   midnight.selectBackup();
+  if (midnight.source === 'switching') midnightText('crowd-reaction','The board is showing its input menu while Dave’s clock connects.');
   updateMidnight();
 });
 midnightElement('confetti').addEventListener('click',() => {
   syncMidnight(performance.now());
   midnight.disconnectConfetti();
-  if (midnight.source === 'backup' && !midnight.closed) midnightText('crowd-reaction','Dave’s signal is back. The confetti committee has requested a meeting.');
+  if (!midnight.closed) midnightText('crowd-reaction',midnight.source === 'backup' ?
+    'Dave’s clock has power. The confetti committee has requested a meeting.' : 'Confetti disconnected. Dave’s socket is clear.');
   updateMidnight();
 });
 midnightElement('manual').addEventListener('click',() => {
   syncMidnight(performance.now());
   midnight.selectManual();
+  if (midnight.source === 'manual') midnightText('crowd-reaction','The board is holding its number until you advance it.');
   updateMidnight();
   if (midnight.source === 'manual') midnightElement('advance-board').focus();
 });
@@ -204,6 +220,7 @@ midnightElement('advance-board').addEventListener('click',() => {
   if (countdownStartedAt === null || now - countdownStartedAt >= MIDNIGHT_SECONDS*1000 + MANUAL_RESPONSE_MS) return;
   midnight.advanceManual();
   if (midnight.closed && midnight.board === 0) midnightText('crowd-reaction','The square cheers. The public board shows zero.');
+  else if (midnight.source === 'manual') midnightText('crowd-reaction','You advanced the board to ' + midnight.board + '.');
   updateMidnight();
 });
 midnightElement('replay').addEventListener('click',() => {

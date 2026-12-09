@@ -16,6 +16,12 @@
 .bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
 .bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
+.contract-feedback{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0;background:#a5ad97;border-bottom:1px solid #858e7c;font:13px/1.35 Tahoma,Verdana,sans-serif}
+.contract-feedback p{margin:0;padding:7px 10px;background:#e9e8d6}
+.contract-feedback p+p{background:#f4e7be}
+.contract-feedback strong{display:block;margin-bottom:2px;color:#28443a}
+@media(max-width:480px){.contract-feedback{grid-template-columns:1fr}}
+
 *{box-sizing:border-box}
 body{margin:0;background:#294337;color:#203930;font:14px/1.45 Tahoma,system-ui,sans-serif}
 main{max-width:1640px;margin:18px auto;padding:2px;background:#dfddc9;border:2px ridge #e8e6d4;box-shadow:5px 6px #22382f}
@@ -53,7 +59,6 @@ h2{font-size:19px}
 #advice:empty{display:none}
 #later-today{margin:8px 0;padding:6px 8px;border-inline-start:3px solid #9b743d;background:#eae4cf}
 #holding-map{position:absolute;z-index:2;left:2%;top:2%;margin:0;padding:4px 7px;background:#233b30;color:#fff1bf;font-weight:bold;pointer-events:none}
-#station-event{margin:7px 0 0}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
 .departure-recap{list-style:none;margin:8px 0;padding:0}.departure-recap li{margin:5px 0;padding:6px 8px;background:#eae4cf;border:1px solid #a2a38e}.departure-recap strong{margin-inline-end:6px}
@@ -95,6 +100,10 @@ h2{font-size:19px}
 </div></section>
 <section class="panel station-map-panel" aria-label="Station map and passenger routes">
 <div class="bar"><span>Station plan</span><span><strong id="station-clock"></strong> · <span id="station-speed"></span></span></div>
+<div class="contract-feedback" role="group" aria-label="Map updates">
+<p><strong>What changed</strong><span id="station-event" role="status">The platform has changed. The entrance and concourse boards still have their old assignments.</span></p>
+<p><strong>Next step</strong><span id="station-next">Update the entrance board or hold arrivals.</span></p>
+</div>
 <p id="station-counts"></p>
 <div class="board-pair">
 <div class="board"><small>A · Entrance board</small><strong id="board-entrance"></strong></div>
@@ -108,7 +117,7 @@ h2{font-size:19px}
 <button class="btn station-marker" id="pin-concourse" aria-label="Inspect concourse board B" title="Inspect concourse board B" aria-pressed="false"><span class="marker-screen" aria-hidden="true"><span class="marker-id">B</span><span id="pin-concourse-content"></span></span></button>
 <button class="btn station-marker" id="pin-junction" aria-label="Inspect junction display" title="Inspect junction display" aria-pressed="false"><span class="marker-screen" aria-hidden="true"><span class="marker-id">J</span><span id="pin-junction-content"></span></span></button>
 </div>
-<div class="body"><p id="junction"></p><p id="station-event" role="status">Watch passengers walk from the ticket hall via the junction. They count once they reach a platform.</p></div>
+<div class="body"><p id="junction"></p></div>
 </section>
 </div></main>
 <script>
@@ -1590,6 +1599,15 @@ function showStation() {
         (next.refund - afterRefund) + ' short of the next refund.'
       : station.cash < next.refund ? 'You’re £' + (next.refund - station.cash) + ' short of the next refund.' : '');
   }
+  stationText('station-next', station.closed ? station.final ? 'Read the certificate, then replay or play Midnight.' :
+    'Read the report, then choose Prepare the second departure.' :
+    station.holdingEntrance ? (stationRunning ? 'Publish the platform to release the entrance queue. Allow 3 seconds to walk.' :
+      station.holdingCount ? 'Publish the platform and resume the countdown to move the entrance queue.' :
+        'Run the countdown to let arrivals gather at the entrance.') :
+    station.wrongQueue ? 'Check the recall panel to see who can still reach the train.' :
+    stationRunning ? 'Watch the platform queues. Pause if you need time to decide.' :
+    station.elapsed ? 'Change a board or choose Resume countdown.' :
+    'Update the signs or hold arrivals, then choose Start departure countdown.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Countdown running' : 'Countdown paused');
   stationText('station-toggle',stationRunning ? 'Pause countdown' : station.elapsed || pausedFraction ? 'Resume countdown' : 'Start departure countdown');
@@ -1725,7 +1743,9 @@ function advanceStation() {
   station.tick();
   pausedFraction = 0;
   segmentStarted = performance.now();
-  if (station.last) {
+  if (station.closed) {
+    stationText('station-event','The ' + station.departure.train + ' departed with ' + station.directed + ' of 12 passengers.');
+  } else if (station.last) {
     const {board,platform} = station.last;
     stationText('station-event',(board === 'entrance' ? 'Entrance' : 'Concourse') +
       ' passenger reached Platform ' + platform + (platform === station.departure.platform ? '.' :

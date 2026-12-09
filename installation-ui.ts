@@ -166,6 +166,13 @@ function renderInstallation() {
   installElement('sponsor-sightline').textContent = install.sponsorSite === 'opening'
     ? 'Opening guests can see the advert here. Extra cable: ' + money(openingCableCost) + '.'
     : 'The cabinet is next door. Extra cable: £0. Delivery drivers see the advert. Opening guests see the back of the display.';
+  installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
+    !order ? install.readyToOpen ? 'Choose Open the extension to finish.' : 'Preview or lay the bypass to restore the feeds.' :
+    mounted?.connected ? 'Choose Put message on screen and sign off.' :
+    mounted ? 'Lay a cable route to connect the display.' :
+    install.orderIndex === 2 && routedOrder !== 2 ? 'Compare the sponsor sites, then mount the display and connect it.' :
+    routedOrder === install.orderIndex ? 'Choose Mount display to install the screen.' :
+    'Preview a cable route and mount the display. Either can go in first.';
   const list = installElement('screen-list');
   list.replaceChildren();
   install.orders.forEach((site,index) => {
@@ -204,6 +211,8 @@ function renderInstallation() {
     show.addEventListener('click', () => {
       preview = route;
       installElement('notice').textContent = route.name + ' · ' + tiles.length + ' cable tiles · ' + money(cost) + '. ' + route.detail;
+      installElement('installation-next').textContent = 'Choose Lay ' + route.name.toLowerCase() +
+        ' to install the previewed cable, or compare another option if available.';
       drawPlan();
     });
     const lay = document.createElement('button');
@@ -244,7 +253,11 @@ installElement('mount').addEventListener('click', () => {
   document.querySelector<HTMLButtonElement>('#commission:not(:disabled), #route-options button')?.focus();
 });
 installElement('commission').addEventListener('click', () => {
-  installElement('notice').textContent = install.signOffCurrentOrder();
+  const message = install.signOffCurrentOrder();
+  const clearance = install.clearance;
+  installElement('notice').textContent = clearance ? clearance.dark.length ?
+    'Facilities lifted the crossing cable. No feed: ' + clearance.dark.join(', ') + '.' :
+    'Facilities cleared the crossing. All three screens stayed online.' : message;
   preview = undefined;
   renderInstallation();
   document.querySelector<HTMLButtonElement>('#route-options button, #mount:not([hidden]), #open-extension:not(:disabled):not([hidden])')?.focus();
@@ -252,6 +265,7 @@ installElement('commission').addEventListener('click', () => {
 installElement('open-extension').addEventListener('click', () => {
   if (!install.readyToOpen) return;
   opened = true;
+  installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
   installElement('certificate-story').textContent = dark.length ?
     dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your bypass restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'

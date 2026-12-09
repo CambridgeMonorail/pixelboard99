@@ -16,6 +16,12 @@
 .bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
 .bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
+.contract-feedback{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0;background:#a5ad97;border-bottom:1px solid #858e7c;font:13px/1.35 Tahoma,Verdana,sans-serif}
+.contract-feedback p{margin:0;padding:7px 10px;background:#e9e8d6}
+.contract-feedback p+p{background:#f4e7be}
+.contract-feedback strong{display:block;margin-bottom:2px;color:#28443a}
+@media(max-width:480px){.contract-feedback{grid-template-columns:1fr}}
+
 *{box-sizing:border-box}
 body{margin:0;background:#22382f;color:#24332c;font:15px/1.45 Tahoma,Verdana,sans-serif}
 main{max-width:1250px;margin:16px auto;border:2px solid #f8f1d7;background:#dedbc8}
@@ -50,6 +56,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <div class="layout">
 <section class="panel" aria-labelledby="map-title">
 <div class="bar"><span id="map-title">Lower Grumbling · Extension works</span><span id="balance"></span></div>
+<div class="contract-feedback" role="group" aria-label="Map updates">
+<p><strong>What changed</strong><span id="notice" role="status">The cabinet is in place. Three mounting sites are empty.</span></p>
+<p><strong>Next step</strong><span id="installation-next">Preview a cable route and mount the entrance display.</span></p>
+</div>
 <canvas id="plan" width="720" height="326" role="img" aria-label="Installation plan"></canvas>
 <p class="legend"><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
 <div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
@@ -72,7 +82,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <button class="btn primary" id="commission">Put message on screen and sign off</button>
 <button class="btn primary" id="open-extension" hidden>Open the extension</button>
 </div>
-<p class="status" id="notice" role="status">Choose a cable route and mount the entrance display. Either can go in first.</p>
 <section id="clearance-report" hidden><h2>Facilities clearance</h2><p id="clearance-story"></p></section>
 <section id="certificate" hidden><h2 id="certificate-heading" tabindex="-1">Certificate of Adequacy</h2><p id="certificate-story"></p><div class="actions"><button class="btn" id="replay">Replay installation</button><a class="btn" href="./index.html#contract-register">Choose another contract</a></div></section>
 </div>
@@ -881,6 +890,13 @@ function renderInstallation() {
   installElement('sponsor-sightline').textContent = install.sponsorSite === 'opening'
     ? 'Opening guests can see the advert here. Extra cable: ' + money(openingCableCost) + '.'
     : 'The cabinet is next door. Extra cable: £0. Delivery drivers see the advert. Opening guests see the back of the display.';
+  installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
+    !order ? install.readyToOpen ? 'Choose Open the extension to finish.' : 'Preview or lay the bypass to restore the feeds.' :
+    mounted?.connected ? 'Choose Put message on screen and sign off.' :
+    mounted ? 'Lay a cable route to connect the display.' :
+    install.orderIndex === 2 && routedOrder !== 2 ? 'Compare the sponsor sites, then mount the display and connect it.' :
+    routedOrder === install.orderIndex ? 'Choose Mount display to install the screen.' :
+    'Preview a cable route and mount the display. Either can go in first.';
   const list = installElement('screen-list');
   list.replaceChildren();
   install.orders.forEach((site,index) => {
@@ -919,6 +935,8 @@ function renderInstallation() {
     show.addEventListener('click', () => {
       preview = route;
       installElement('notice').textContent = route.name + ' · ' + tiles.length + ' cable tiles · ' + money(cost) + '. ' + route.detail;
+      installElement('installation-next').textContent = 'Choose Lay ' + route.name.toLowerCase() +
+        ' to install the previewed cable, or compare another option if available.';
       drawPlan();
     });
     const lay = document.createElement('button');
@@ -959,7 +977,11 @@ installElement('mount').addEventListener('click', () => {
   document.querySelector                   ('#commission:not(:disabled), #route-options button')?.focus();
 });
 installElement('commission').addEventListener('click', () => {
-  installElement('notice').textContent = install.signOffCurrentOrder();
+  const message = install.signOffCurrentOrder();
+  const clearance = install.clearance;
+  installElement('notice').textContent = clearance ? clearance.dark.length ?
+    'Facilities lifted the crossing cable. No feed: ' + clearance.dark.join(', ') + '.' :
+    'Facilities cleared the crossing. All three screens stayed online.' : message;
   preview = undefined;
   renderInstallation();
   document.querySelector                   ('#route-options button, #mount:not([hidden]), #open-extension:not(:disabled):not([hidden])')?.focus();
@@ -967,6 +989,7 @@ installElement('commission').addEventListener('click', () => {
 installElement('open-extension').addEventListener('click', () => {
   if (!install.readyToOpen) return;
   opened = true;
+  installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
   installElement('certificate-story').textContent = dark.length ?
     dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your bypass restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'

@@ -17,6 +17,9 @@ on the home page for an overview of contracts and Sandbox.
 
 *The bakery needs its fire exit back. Half a Kitchen has paid for the screen.*
 
+Across all four contracts, look just below the map title for **What changed**
+and **Next step**. The full controls and job details stay in their panels.
+
 ## Your first shift
 
 **A Bench Too Far**, Lower Grumbling Retail Park · about five minutes
