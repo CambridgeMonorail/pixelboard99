@@ -15,12 +15,17 @@
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="Shoppers and an engineer gather around an enormous display in a British retail park at dusk.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR4nGOQM9VlGEg8oJaPOgCrA8Q0TP/TEg9eB8AUxNd00hSjO2TwOsAsLZKqeOg6gNJsNvwc8P/+hP/Y8MhxAC6MyyHDzwG4ogBXlAw/Bwx4FAy4AwY8G9LdAQNeGQ2YAwa8QUJ3B6A7ZOS1ionFpFpACA9+B1A7yAedAwCFUFQQRA9D9AAAAABJRU5ErkJggg==">
 <style>
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,#25466d);color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}
 .panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}
 .btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
 .btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 .primary{background:#efd182;font-weight:bold}
+
+.bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
+.bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
+.bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
 :root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#2b4539;font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button,select,a{min-height:32px}button{cursor:pointer}button:disabled{cursor:default;opacity:.62}a{color:#214b75}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e49d39;outline-offset:2px}
@@ -132,7 +137,7 @@
 <footer class="title-footer"><a href="https://github.com/CambridgeMonorail/signage-tycoon-99" aria-label="Signage Tycoon ’99 source on GitHub"><span aria-hidden="true">&lt;/&gt;</span> GitHub</a></footer>
 </div></section>
 <div id="game-screen" hidden>
-<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="btn" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
+<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="home-control" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
 <div class="content">
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
@@ -231,7 +236,25 @@
 <ol><li>Change the message on the entrance screen, then watch Jean walk to the seat where staff bring parcels.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Choose Start 5-minute contract to bring in shoppers. Use Pause countdown to take a moment, or » to run at four times normal speed.</li><li>Read jobs as they arrive. A fault pauses the clock and shows which screen needs attention.</li></ol>
 <p>Your certificate is issued at closing. Closing the tab ends the shift.</p>
 <form method="dialog"><button class="btn primary">Close instructions</button></form></div></dialog>
-<dialog id="report"><div class="bar">National Display Provision Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><p id="personnel-save-note" role="status"></p><section aria-labelledby="distinction-heading"><h3 id="distinction-heading">Optional distinctions</h3><ul id="distinctions"></ul></section><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
+<dialog id="report" aria-labelledby="report-title">
+<div class="bar">National Display Provision Ltd. · End of shift</div>
+<div class="body">
+<h2 id="report-title">Certificate of Adequacy</h2>
+<p id="decision"></p>
+<p id="report-advice" class="task-note"></p>
+<div class="controls">
+  <button class="btn primary" id="again">Replay with this playlist</button>
+  <a class="btn" id="report-station" href="./platform-indifference.html">Play Platform Indifference</a>
+  <button class="btn" id="practice">Keep operating</button>
+</div>
+<p class="brief">Replay keeps your entrance playlist and starts with a fresh budget, one screen and the full five minutes.</p>
+<details id="report-breakdown"><summary>Full figures and distinctions</summary>
+  <section aria-labelledby="distinction-heading"><h3 id="distinction-heading">Optional distinctions</h3><ul id="distinctions"></ul></section>
+  <ul class="report" id="checks"></ul>
+</details>
+<p id="personnel-save-note" role="status"></p>
+</div>
+</dialog>
 <script>
 
 
@@ -367,7 +390,10 @@ class Simulation {
           commissioned        ;
           scenarioData                             ;
 
-  constructor(scenarioId       ='romsey', seed       =42) {
+           freeBuild         ;
+
+  constructor(scenarioId       ='romsey', seed       =42, freeBuild=false) {
+    this.freeBuild = freeBuild;
     this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
     this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
     this.rng = seededRandom(seed);
@@ -481,7 +507,7 @@ class Simulation {
 
     const unusable = this.uptime < 50 || !this.screens.length;
     this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
-    if (this.outageTicks >= 2*TICKS_PER_MONTH) {
+    if (!this.freeBuild && this.outageTicks >= 2*TICKS_PER_MONTH) {
       this.outcome = 'lost';
       this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
       return;
@@ -490,7 +516,10 @@ class Simulation {
       this.lastMonthRevenue = this.monthRevenue;
       this.cash -= this.scenarioData.rent;
       this.addLedger('Estate service charge', -this.scenarioData.rent);
-      if (this.cash < 0) {
+      if (this.freeBuild) {
+        this.month++;
+        this.monthRevenue = 0;
+      } else if (this.cash < 0) {
         this.outcome = 'lost';
         this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
       } else if (this.month >= 3 && this.awareness >= this.goal.awareness
@@ -582,7 +611,7 @@ class Simulation {
         this.addEvent(screen.fault);
       }
     }
-    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && this.cash >= 15) {
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -601,11 +630,11 @@ class Simulation {
     if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
     if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
     const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
-    if (reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
     const dCost = DISPLAY_OPTIONS[kind].cost;
     const pCost = PLAYER_OPTIONS[player].cost;
     const total = dCost + pCost;
-    if (this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
     this.cash -= total;
     this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
     const screen        = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
@@ -624,7 +653,7 @@ class Simulation {
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
     if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
   }
 
@@ -639,13 +668,22 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+  testScreenFault(x        , y        )         {
+    const screen = this.screens.find(item => item.x === x && item.y === y);
+    if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
+    screen.fault = 'Test fault. Player has paused to obtain permission to continue.';
+    this.addEvent(screen.fault);
+    this.recalcStats();
+    return 'Test fault at tile ' + (x+1) + ',' + (y+1) + '. Repair it yourself or run the simulation with an engineer on staff.';
+  }
+
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
     if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Manual repair', -cost);
     screen.fault = '';
@@ -674,7 +712,7 @@ class Simulation {
   hire()        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const cost = 260;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Hire engineer', -cost);
     this.engineers++;
@@ -1551,8 +1589,9 @@ function makeScreen(point       )         {
   return {...point, kind:'commercial', player:'industrial', content:'balanced', fault:'', connected:true, glare:false};
 }
 
-function reset() {
+function reset(replayProgramme            ) {
   contract = new BenchContract();
+  if (replayProgramme) contract.programme = replayProgramme;
   parcelWalkers = [];
   world = new Simulation();
   // The contract adds pedestrian connections for the parcel and bakery queues.
@@ -1575,7 +1614,7 @@ function reset() {
   put('site-description','Pick a location to see what it costs and what happens if the cable fails.');
   openingWalker = openingDestination = null;
   openingResult = '';
-  tutorial = 'choose';
+  tutorial = replayProgramme ? 'done' : 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
   cancelPreview();
@@ -1584,7 +1623,9 @@ function reset() {
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('parcel-observation','Parcel shoppers wait by the screen for directions.');
-  put('playlist-coach','Next, try the advert. The same screen has to guide customers and earn money from airtime.');
+  put('playlist-coach',replayProgramme
+    ? 'Your last entrance playlist is ready to edit. Test it or start the next contract.'
+    : 'Next, try the advert. The same screen has to guide customers and earn money from airtime.');
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
@@ -2052,6 +2093,22 @@ function renderLiveTargets() {
   list.replaceChildren(...rows);
 }
 
+function reportAdvice(passed         )         {
+  if (passed) {
+    if (contract.queueLeft > DISTINCTION.queueLimit) return 'For Queue Stewardship, get the number who leave without directions down to ' +
+      DISTINCTION.queueLimit + '. Watch the queue and put directions back on before shoppers give up.';
+    if (contract.cash < DISTINCTION.cashTarget) return 'For Budget Restraint, finish with ' + gbp.format(DISTINCTION.cashTarget) +
+      ' left. Try sharing the entrance screen instead of buying a second one, or keep more booked adverts on air.';
+    return 'Both distinctions awarded. Your next contract has two trains, two platforms and one advertiser with a very firm booking.';
+  }
+  if (contract.counts.wrong > TARGET.wrong) return 'Too many shoppers followed the old directions. Check the playlist for any message that still sends people to seat B.';
+  if (contract.queueLeft > PARCEL_QUEUE_LIMIT) return contract.queueLeft + ' shoppers left without directions. The limit is ' +
+    PARCEL_QUEUE_LIMIT + '. Try interrupting an advert when the queue builds, or install a bench screen to show directions while the entrance runs adverts.';
+  if (contract.counts.correct < TARGET.correct) return 'Too few shoppers reached seat C. Give new-seat directions more time in the playlist and check that the screen is working.';
+  if (contract.counts.paid < TARGET.paid) return 'Too few paid views. Add the Half a Kitchen advert to an entrance slot or let more of its booked adverts run.';
+  return 'Too many bakery customers missed the waiting line during an outage. Try the display at site F or put out a temporary arrow when the cable fails.';
+}
+
 function showReport() {
   running = false;
   const {passed,checks,distinctions} = contract.report();
@@ -2070,8 +2127,10 @@ function showReport() {
     row.textContent = name + ' · ' + (earned ? 'Awarded' : passed ? 'Target missed' : 'Contract pass required') + ' · ' + result + '.';
     return row;
   }));
-  put('decision',passed ? 'SATISFACTORY · Contract discharged. The collection queue is now seated in the approved location.' :
-    'RETAINED FOR FURTHER ACTION · Contract retained. The original bench will remain available during any appeal.');
+  put('decision',passed ? 'Passed. The Authority has approved the replacement bench for continued sitting.' :
+    'Contract missed. The original bench will remain available during any appeal.');
+  put('report-advice',reportAdvice(passed));
+  element                    ('report-breakdown').open = false;
   element('checks').replaceChildren(...checks.map(check => {
     const row = document.createElement('li');
     const margin = check.limit ? check.target - check.value : check.value - check.target;
@@ -2372,8 +2431,11 @@ startButton.addEventListener('click',() => {
 });
 pauseButton.addEventListener('click',() => { running = false; render(); });
 speedButton.addEventListener('click',() => { fast = !fast; render(); });
-element('again').addEventListener('click',reset);
-element('reset').addEventListener('click',reset);
+element('again').addEventListener('click', () => {
+  reset([...contract.programme]);
+  startButton.focus();
+});
+element('reset').addEventListener('click', () => reset());
 element('practice').addEventListener('click',() => {
   practice = running = true;
   practiceSeconds = contract.elapsed;
@@ -2438,7 +2500,10 @@ element('game-home').addEventListener('click',() => {
   showPersonnelFile();
   element('enter-game').focus();
 });
-if (location.protocol === 'file:') element('estate-link').hidden = true;
+if (location.protocol === 'file:') {
+  element('estate-link').hidden = true;
+  element('report-station').hidden = true;
+}
 
 for (const help of document.querySelectorAll('.distinction-goals')) {
   help.textContent = 'Pass the contract to qualify. Queue Stewardship: at most ' + DISTINCTION.queueLimit +

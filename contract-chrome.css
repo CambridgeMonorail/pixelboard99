@@ -3,3 +3,7 @@
 .btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
 .btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 .primary{background:#efd182;font-weight:bold}
+
+.bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
+.bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
+.bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}

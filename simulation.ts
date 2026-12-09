@@ -132,7 +132,10 @@ class Simulation {
   private commissioned:boolean;
   private scenarioData:typeof SCENARIO_DATA[string];
 
-  constructor(scenarioId:string='romsey', seed:number=42) {
+  readonly freeBuild: boolean;
+
+  constructor(scenarioId:string='romsey', seed:number=42, freeBuild=false) {
+    this.freeBuild = freeBuild;
     this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
     this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
     this.rng = seededRandom(seed);
@@ -246,7 +249,7 @@ class Simulation {
 
     const unusable = this.uptime < 50 || !this.screens.length;
     this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
-    if (this.outageTicks >= 2*TICKS_PER_MONTH) {
+    if (!this.freeBuild && this.outageTicks >= 2*TICKS_PER_MONTH) {
       this.outcome = 'lost';
       this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
       return;
@@ -255,7 +258,10 @@ class Simulation {
       this.lastMonthRevenue = this.monthRevenue;
       this.cash -= this.scenarioData.rent;
       this.addLedger('Estate service charge', -this.scenarioData.rent);
-      if (this.cash < 0) {
+      if (this.freeBuild) {
+        this.month++;
+        this.monthRevenue = 0;
+      } else if (this.cash < 0) {
         this.outcome = 'lost';
         this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
       } else if (this.month >= 3 && this.awareness >= this.goal.awareness
@@ -347,7 +353,7 @@ class Simulation {
         this.addEvent(screen.fault);
       }
     }
-    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && this.cash >= 15) {
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -366,11 +372,11 @@ class Simulation {
     if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
     if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
     const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
-    if (reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
     const dCost = DISPLAY_OPTIONS[kind].cost;
     const pCost = PLAYER_OPTIONS[player].cost;
     const total = dCost + pCost;
-    if (this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
     this.cash -= total;
     this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
     const screen:Screen = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
@@ -389,7 +395,7 @@ class Simulation {
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
     if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
   }
 
@@ -404,13 +410,22 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+  testScreenFault(x: number, y: number): string {
+    const screen = this.screens.find(item => item.x === x && item.y === y);
+    if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
+    screen.fault = 'Test fault. Player has paused to obtain permission to continue.';
+    this.addEvent(screen.fault);
+    this.recalcStats();
+    return 'Test fault at tile ' + (x+1) + ',' + (y+1) + '. Repair it yourself or run the simulation with an engineer on staff.';
+  }
+
   repair(x:number, y:number):string {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
     if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Manual repair', -cost);
     screen.fault = '';
@@ -439,7 +454,7 @@ class Simulation {
   hire():string {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const cost = 260;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Hire engineer', -cost);
     this.engineers++;

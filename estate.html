@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signage Tycoon ’99 · Display Operations</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR4nGOQM9VlGEg8oJaPOgCrA8Q0TP/TEg9eB8AUxNd00hSjO2TwOsAsLZKqeOg6gNJsNvwc8P/+hP/Y8MhxAC6MyyHDzwG4ogBXlAw/Bwx4FAy4AwY8G9LdAQNeGQ2YAwa8QUJ3B6A7ZOS1ionFpFpACA9+B1A7yAedAwCFUFQQRA9D9AAAAABJRU5ErkJggg==">
 <style>
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,#25466d);color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}
+.panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}
+.btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
+.btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+.primary{background:#efd182;font-weight:bold}
+
+.bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
+.bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
+.bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
+
 :root{color-scheme:light;--ink:#202526;--paper:#d0cec1;--light:#f5f0dd;--shadow:#67695e;--blue:#18376a;--navy:#101e39;--teal:#9af0cd;--charcoal:#121e1b}
 *{box-sizing:border-box}body{margin:0;background:#233731;color:var(--ink);font:14px Tahoma,Verdana,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;color:#696b61}button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #e59c34;outline-offset:2px}
 .desktop{max-width:1520px;margin:0 auto;padding:20px}.system{background:var(--paper);border:2px solid;border-color:var(--light) #555b51 #555b51 var(--light);box-shadow:5px 6px 0 #14221b}
@@ -21,9 +32,9 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 </head>
 <body>
 <div class="desktop"><main class="system">
-<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><a href="./index.html" style="color:inherit" id="sandbox-home">Home</a></header>
+<header class="system-title"><span><b class="mark">ND</b>NATIONAL DISPLAY PROVISION LTD.</span><a href="./index.html" class="home-control" id="sandbox-home">Home</a></header>
 <div class="workspace">
-<header class="mast"><div><h1>SIGNAGE TYCOON <em>’99</em></h1><p>Public information and other paid interruptions.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
+<header class="mast"><div><h1>Sandbox <em>’99</em></h1><p>Build a screen network. See what the public does with it.</p></div><div class="clock-control" role="group" aria-label="Simulation speed"><span id="period">Month 1 / 12</span><button class="btn" data-speed="0" aria-label="Pause" aria-pressed="true">Ⅱ</button><button class="btn" data-speed="1" aria-label="Run at normal speed" aria-pressed="false">▶</button><button class="btn" data-speed="3" aria-label="Run at triple speed" aria-pressed="false">▶▶</button></div></header>
 <nav class="tools" aria-label="Venue tools">
 <button class="btn tool" data-tool="inspect" aria-pressed="true"><b>1</b> Inspect</button>
 <button class="btn tool" data-tool="screen" aria-pressed="false"><b>2</b> Build screen</button>
@@ -38,17 +49,17 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <div class="columns">
 <section class="window" aria-label="Venue map"><div class="bar"><span id="venue">Lower Grumbling Retail Park</span><small>ESTATE PLAN</small></div><p id="notice" class="notice" role="status">Lay cable out from the green comms cabinet, then mount a screen beside the run.</p><p id="placement-preview" class="notice" hidden></p><div class="canvas-wrap"><canvas id="map" width="1120" height="660" tabindex="0" aria-label="Isometric venue map. Arrow keys move the selected tile. Enter uses the active tool."></canvas></div><div class="legend"><span><i style="--chip:#dbb343"></i>Gaffer tape</span><span><i style="--chip:#83dec0"></i>Under-floor conduit</span><span><i style="--chip:#a76047"></i>Fault</span><span id="cable-count">Cable tiles 0</span><span id="coordinate">Tile —</span></div></section>
 <aside class="side" aria-label="Operations">
-<section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt>Available funds</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong>Contract terms</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
+<section class="window"><div class="bar">Operating statement</div><div class="console"><dl><dt id="balance-label">Estate balance</dt><dd id="funds">£5,000</dd><dt>Brand awareness</dt><dd id="awareness">0%</dd><dt>Network uptime</dt><dd id="uptime">—</dd><dt>This month’s ads</dt><dd id="revenue">£0</dd><dt>Power draw</dt><dd id="power">0 W</dd><dt>Field engineers</dt><dd id="engineers">0</dd></dl></div><div class="objective"><strong id="objective-title">Free build</strong><p id="briefing" style="margin:0 0 7px"></p><span id="objective"></span><progress id="goal-progress" class="progress" max="100" value="0" aria-label="Progress toward brand awareness objective"></progress></div></section>
 <section class="window"><div class="bar">Equipment docket</div><div id="inspector" class="pane"><p>Select equipment on the plan for status and playlist controls.</p></div></section>
 <section class="window"><div class="bar">Incident register</div><ol class="notes" id="incidents"></ol></section>
 </aside>
 </div>
-<footer class="foot"><div><label for="scenario">Estate file </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">New contract</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
+<footer class="foot"><div><label for="sandbox-mode">Mode </label><select id="sandbox-mode" class="picker"><option value="free">Free build</option><option value="challenge">12-month challenge</option></select> <label for="scenario">Estate </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">Open new estate</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
 </div>
 </main></div>
 <dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
 <dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
-<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Meet the awareness and monthly receipts targets by month 12. The first review is in month 3. Play is held in this tab. Closing it ends the contract.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
+<dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Free build has no deadline, spending cap or power cap. Inspect a working screen to give it a test fault. Choose 12-month challenge and Open new estate to play for targets with a fixed budget. Closing the tab ends the run.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
 <script>
 
 
@@ -184,7 +195,10 @@ class Simulation {
           commissioned        ;
           scenarioData                             ;
 
-  constructor(scenarioId       ='romsey', seed       =42) {
+           freeBuild         ;
+
+  constructor(scenarioId       ='romsey', seed       =42, freeBuild=false) {
+    this.freeBuild = freeBuild;
     this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
     this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
     this.rng = seededRandom(seed);
@@ -298,7 +312,7 @@ class Simulation {
 
     const unusable = this.uptime < 50 || !this.screens.length;
     this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
-    if (this.outageTicks >= 2*TICKS_PER_MONTH) {
+    if (!this.freeBuild && this.outageTicks >= 2*TICKS_PER_MONTH) {
       this.outcome = 'lost';
       this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
       return;
@@ -307,7 +321,10 @@ class Simulation {
       this.lastMonthRevenue = this.monthRevenue;
       this.cash -= this.scenarioData.rent;
       this.addLedger('Estate service charge', -this.scenarioData.rent);
-      if (this.cash < 0) {
+      if (this.freeBuild) {
+        this.month++;
+        this.monthRevenue = 0;
+      } else if (this.cash < 0) {
         this.outcome = 'lost';
         this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
       } else if (this.month >= 3 && this.awareness >= this.goal.awareness
@@ -399,7 +416,7 @@ class Simulation {
         this.addEvent(screen.fault);
       }
     }
-    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && this.cash >= 15) {
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -418,11 +435,11 @@ class Simulation {
     if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
     if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
     const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
-    if (reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
     const dCost = DISPLAY_OPTIONS[kind].cost;
     const pCost = PLAYER_OPTIONS[player].cost;
     const total = dCost + pCost;
-    if (this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
     this.cash -= total;
     this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
     const screen        = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
@@ -441,7 +458,7 @@ class Simulation {
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
     if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
   }
 
@@ -456,13 +473,22 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+  testScreenFault(x        , y        )         {
+    const screen = this.screens.find(item => item.x === x && item.y === y);
+    if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
+    screen.fault = 'Test fault. Player has paused to obtain permission to continue.';
+    this.addEvent(screen.fault);
+    this.recalcStats();
+    return 'Test fault at tile ' + (x+1) + ',' + (y+1) + '. Repair it yourself or run the simulation with an engineer on staff.';
+  }
+
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
     if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Manual repair', -cost);
     screen.fault = '';
@@ -491,7 +517,7 @@ class Simulation {
   hire()        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const cost = 260;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Hire engineer', -cost);
     this.engineers++;
@@ -913,6 +939,7 @@ function uiElement                       (id        )    {
 
 const mapCanvas = uiElement                   ('map');
 const venueRenderer = new VenueRenderer(mapCanvas);
+const modePicker = uiElement                   ('sandbox-mode');
 const scenarioPicker = uiElement                   ('scenario');
 const displayPicker = uiElement                   ('display');
 const playerPicker = uiElement                   ('player');
@@ -931,7 +958,7 @@ const contractBriefings                         = {
     legacy: 'The approved screen schedule is printed on the back of a screen. Access is restricted while the schedule is running.'
 };
 
-let game = new Simulation();
+let game = new Simulation('kings',42,true);
 let speed = 0;
 let tool       = 'inspect';
 let hover               = null;
@@ -944,6 +971,7 @@ function addOption(select                   , key        , label        ) {
     select.add(new Option(label, key));
 }
 for (const [key, value] of Object.entries(SCENARIO_OPTIONS)) addOption(scenarioPicker, key, value);
+scenarioPicker.value = game.scenarioId;
 for (const [key, value] of Object.entries(DISPLAY_OPTIONS)) addOption(displayPicker, key, value.name + ' · ' + gbp.format(value.cost));
 for (const [key, value] of Object.entries(PLAYER_OPTIONS)) addOption(playerPicker, key, value.name + ' · ' + gbp.format(value.cost));
 for (const [key, value] of Object.entries(CABLE_OPTIONS)) addOption(cablePicker, key, value.name + ' · ' + gbp.format(value.cost) + '/tile');
@@ -1056,19 +1084,32 @@ function populateInspector() {
         render();
     });
     inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+    if (game.freeBuild && screen.connected && !screen.fault) {
+        const button = document.createElement('button');
+        button.className = 'btn';
+        button.textContent = 'Give screen a test fault';
+        button.addEventListener('click', () => {
+            report(game.testScreenFault(x,y));
+            render();
+        });
+        inspector.append(button);
+    }
 }
 
 function render() {
     venueRenderer.draw(game, hover, selection);
     textAt('venue', game.scenarioName);
-    textAt('period', 'Month ' + game.month + ' / 12');
+    textAt('period', 'Month ' + game.month + (game.freeBuild ? '' : ' / 12'));
+    textAt('balance-label', game.freeBuild ? 'Estate balance' : 'Available funds');
     textAt('funds', gbp.format(game.cash));
     textAt('awareness', integer.format(game.awareness) + '%');
     textAt('uptime', game.screens.length ? integer.format(game.uptime) + '%' : '—');
     textAt('revenue', gbp.format(game.monthRevenue));
-    textAt('power', integer.format(game.powerUsed) + ' / ' + integer.format(game.powerLimit) + ' W');
+    textAt('power', integer.format(game.powerUsed) + (game.freeBuild ? '' : ' / ' + integer.format(game.powerLimit)) + ' W');
     textAt('engineers', String(game.engineers));
-    textAt('briefing', contractBriefings[game.scenarioId] || contractBriefings.romsey);
+    textAt('objective-title',game.freeBuild ? 'Free build' : 'Contract terms');
+    textAt('briefing', game.freeBuild ? 'Build as much as you like. Costs and power are recorded for the file.' : contractBriefings[game.scenarioId]);
+    uiElement('objective').hidden = uiElement('goal-progress').hidden = game.freeBuild;
     textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
     uiElement                     ('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
@@ -1109,7 +1150,7 @@ function render() {
 }
 
 function restart() {
-    game = new Simulation(scenarioPicker.value, 42);
+    game = new Simulation(scenarioPicker.value, 42, modePicker.value === 'free');
     hover = selection = null;
     inspectorKey = 'restart';
     changeSpeed(0);

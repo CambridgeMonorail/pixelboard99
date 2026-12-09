@@ -8,6 +8,7 @@ function uiElement<T extends HTMLElement>(id: string): T {
 
 const mapCanvas = uiElement<HTMLCanvasElement>('map');
 const venueRenderer = new VenueRenderer(mapCanvas);
+const modePicker = uiElement<HTMLSelectElement>('sandbox-mode');
 const scenarioPicker = uiElement<HTMLSelectElement>('scenario');
 const displayPicker = uiElement<HTMLSelectElement>('display');
 const playerPicker = uiElement<HTMLSelectElement>('player');
@@ -26,7 +27,7 @@ const contractBriefings: Record<string, string> = {
     legacy: 'The approved screen schedule is printed on the back of a screen. Access is restricted while the schedule is running.'
 };
 
-let game = new Simulation();
+let game = new Simulation('kings',42,true);
 let speed = 0;
 let tool: Tool = 'inspect';
 let hover: Point | null = null;
@@ -39,6 +40,7 @@ function addOption(select: HTMLSelectElement, key: string, label: string) {
     select.add(new Option(label, key));
 }
 for (const [key, value] of Object.entries(SCENARIO_OPTIONS)) addOption(scenarioPicker, key, value);
+scenarioPicker.value = game.scenarioId;
 for (const [key, value] of Object.entries(DISPLAY_OPTIONS)) addOption(displayPicker, key, value.name + ' · ' + gbp.format(value.cost));
 for (const [key, value] of Object.entries(PLAYER_OPTIONS)) addOption(playerPicker, key, value.name + ' · ' + gbp.format(value.cost));
 for (const [key, value] of Object.entries(CABLE_OPTIONS)) addOption(cablePicker, key, value.name + ' · ' + gbp.format(value.cost) + '/tile');
@@ -151,19 +153,32 @@ function populateInspector() {
         render();
     });
     inspector.replaceChildren(title, makeParagraph(PLAYER_OPTIONS[screen.player].name + ' · ' + state), select);
+    if (game.freeBuild && screen.connected && !screen.fault) {
+        const button = document.createElement('button');
+        button.className = 'btn';
+        button.textContent = 'Give screen a test fault';
+        button.addEventListener('click', () => {
+            report(game.testScreenFault(x,y));
+            render();
+        });
+        inspector.append(button);
+    }
 }
 
 function render() {
     venueRenderer.draw(game, hover, selection);
     textAt('venue', game.scenarioName);
-    textAt('period', 'Month ' + game.month + ' / 12');
+    textAt('period', 'Month ' + game.month + (game.freeBuild ? '' : ' / 12'));
+    textAt('balance-label', game.freeBuild ? 'Estate balance' : 'Available funds');
     textAt('funds', gbp.format(game.cash));
     textAt('awareness', integer.format(game.awareness) + '%');
     textAt('uptime', game.screens.length ? integer.format(game.uptime) + '%' : '—');
     textAt('revenue', gbp.format(game.monthRevenue));
-    textAt('power', integer.format(game.powerUsed) + ' / ' + integer.format(game.powerLimit) + ' W');
+    textAt('power', integer.format(game.powerUsed) + (game.freeBuild ? '' : ' / ' + integer.format(game.powerLimit)) + ' W');
     textAt('engineers', String(game.engineers));
-    textAt('briefing', contractBriefings[game.scenarioId] || contractBriefings.romsey);
+    textAt('objective-title',game.freeBuild ? 'Free build' : 'Contract terms');
+    textAt('briefing', game.freeBuild ? 'Build as much as you like. Costs and power are recorded for the file.' : contractBriefings[game.scenarioId]);
+    uiElement('objective').hidden = uiElement('goal-progress').hidden = game.freeBuild;
     textAt('objective', 'By month 12, reach ' + game.goal.awareness + '% awareness and ' + gbp.format(game.goal.revenue) + ' monthly ad receipts.');
     uiElement<HTMLProgressElement>('goal-progress').value = Math.min(100, 100 * game.awareness / game.goal.awareness);
     const at = hover || selection;
@@ -204,7 +219,7 @@ function render() {
 }
 
 function restart() {
-    game = new Simulation(scenarioPicker.value, 42);
+    game = new Simulation(scenarioPicker.value, 42, modePicker.value === 'free');
     hover = selection = null;
     inspectorKey = 'restart';
     changeSpeed(0);

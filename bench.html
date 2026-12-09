@@ -15,6 +15,7 @@
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="Shoppers and an engineer gather around an enormous display in a British retail park at dusk.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="FAVICON_DATA">
 <style>
 /* CONTRACT_CHROME */
 :root{color-scheme:light;--ink:#24332c;--paper:#e0ddcb;--blue:#2a4a77;--line:#8b9581;--dark:#1d3329;--yellow:#efd182}
@@ -127,7 +128,7 @@
 <footer class="title-footer"><a href="https://github.com/CambridgeMonorail/signage-tycoon-99" aria-label="Signage Tycoon ’99 source on GitHub"><span aria-hidden="true">&lt;/&gt;</span> GitHub</a></footer>
 </div></section>
 <div id="game-screen" hidden>
-<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="btn" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
+<header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="home-control" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
 <div class="content">
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
@@ -226,7 +227,25 @@
 <ol><li>Change the message on the entrance screen, then watch Jean walk to the seat where staff bring parcels.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Choose Start 5-minute contract to bring in shoppers. Use Pause countdown to take a moment, or » to run at four times normal speed.</li><li>Read jobs as they arrive. A fault pauses the clock and shows which screen needs attention.</li></ol>
 <p>Your certificate is issued at closing. Closing the tab ends the shift.</p>
 <form method="dialog"><button class="btn primary">Close instructions</button></form></div></dialog>
-<dialog id="report"><div class="bar">National Display Provision Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><p id="personnel-save-note" role="status"></p><section aria-labelledby="distinction-heading"><h3 id="distinction-heading">Optional distinctions</h3><ul id="distinctions"></ul></section><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>
+<dialog id="report" aria-labelledby="report-title">
+<div class="bar">National Display Provision Ltd. · End of shift</div>
+<div class="body">
+<h2 id="report-title">Certificate of Adequacy</h2>
+<p id="decision"></p>
+<p id="report-advice" class="task-note"></p>
+<div class="controls">
+  <button class="btn primary" id="again">Replay with this playlist</button>
+  <a class="btn" id="report-station" href="./platform-indifference.html">Play Platform Indifference</a>
+  <button class="btn" id="practice">Keep operating</button>
+</div>
+<p class="brief">Replay keeps your entrance playlist and starts with a fresh budget, one screen and the full five minutes.</p>
+<details id="report-breakdown"><summary>Full figures and distinctions</summary>
+  <section aria-labelledby="distinction-heading"><h3 id="distinction-heading">Optional distinctions</h3><ul id="distinctions"></ul></section>
+  <ul class="report" id="checks"></ul>
+</details>
+<p id="personnel-save-note" role="status"></p>
+</div>
+</dialog>
 <script>
 /* GAME_SOURCES */
 </script>

@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Platform Indifference · Signage Tycoon ’99</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR4nGOQM9VlGEg8oJaPOgCrA8Q0TP/TEg9eB8AUxNd00hSjO2TwOsAsLZKqeOg6gNJsNvwc8P/+hP/Y8MhxAC6MyyHDzwG4ogBXlAw/Bwx4FAy4AwY8G9LdAQNeGQ2YAwa8QUJ3B6A7ZOS1ionFpFpACA9+B1A7yAedAwCFUFQQRA9D9AAAAABJRU5ErkJggg==">
 <style>
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#1c345e,#25466d);color:#fff9df;padding:7px 10px;font-size:12px;font-weight:bold}
 .panel{background:#d3d6c3;border:2px solid;border-color:#faf6e3 #858e7c #858e7c #faf6e3;min-width:0}
 .btn{background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;padding:5px 8px}
 .btn:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 .primary{background:#efd182;font-weight:bold}
+
+.bar .home-control,.system-title .home-control{display:inline-flex;align-items:center;min-height:30px;padding:3px 8px;background:#e5e2d0;color:#203930;border:2px solid;border-color:#fff8df #7c8876 #7c8876 #fff8df;font:bold 12px Tahoma,Verdana,sans-serif;letter-spacing:normal;text-decoration:none;white-space:nowrap}
+.bar .home-control:hover,.system-title .home-control:hover{background:#f3edda}
+.bar .home-control:active,.system-title .home-control:active{border-color:#7c8876 #fff8df #fff8df #7c8876}
 
 *{box-sizing:border-box}
 body{margin:0;background:#294337;color:#203930;font:14px/1.45 Tahoma,system-ui,sans-serif}
@@ -52,7 +57,7 @@ h2{font-size:19px}
 </head>
 <body>
 <main>
-<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><nav class="header-links" aria-label="Game navigation"><a href="./index.html">Home</a><a href="./index.html#contract-register">Contract Register</a></nav></header>
+<header class="bar"><h1>Platform Indifference · Middle Wittering Central</h1><nav class="header-links" aria-label="Game navigation"><a class="home-control" href="./index.html">Home</a><a class="home-control" href="./index.html#contract-register">Contract Register</a></nav></header>
 <div class="body layout">
 <section class="panel" aria-label="Station map and passenger routes">
 <div class="bar"><span>Station plan</span><span><strong id="station-clock"></strong> · <span id="station-speed"></span></span></div>
@@ -226,7 +231,10 @@ class Simulation {
           commissioned        ;
           scenarioData                             ;
 
-  constructor(scenarioId       ='romsey', seed       =42) {
+           freeBuild         ;
+
+  constructor(scenarioId       ='romsey', seed       =42, freeBuild=false) {
+    this.freeBuild = freeBuild;
     this.scenarioId = SCENARIO_DATA[scenarioId] ? scenarioId : 'romsey';
     this.scenarioName = SCENARIO_OPTIONS[this.scenarioId];
     this.rng = seededRandom(seed);
@@ -340,7 +348,7 @@ class Simulation {
 
     const unusable = this.uptime < 50 || !this.screens.length;
     this.outageTicks = this.commissioned && unusable ? this.outageTicks + 1 : 0;
-    if (this.outageTicks >= 2*TICKS_PER_MONTH) {
+    if (!this.freeBuild && this.outageTicks >= 2*TICKS_PER_MONTH) {
       this.outcome = 'lost';
       this.addEvent('Contract suspended. The Authority has received two consecutive months of insufficient display.');
       return;
@@ -349,7 +357,10 @@ class Simulation {
       this.lastMonthRevenue = this.monthRevenue;
       this.cash -= this.scenarioData.rent;
       this.addLedger('Estate service charge', -this.scenarioData.rent);
-      if (this.cash < 0) {
+      if (this.freeBuild) {
+        this.month++;
+        this.monthRevenue = 0;
+      } else if (this.cash < 0) {
         this.outcome = 'lost';
         this.addEvent('Funds exhausted. The final invoice will be issued in the usual way.');
       } else if (this.month >= 3 && this.awareness >= this.goal.awareness
@@ -441,7 +452,7 @@ class Simulation {
         this.addEvent(screen.fault);
       }
     }
-    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && this.cash >= 15) {
+    if (this.engineers && this.tick % Math.max(5, Math.floor(28 / this.engineers)) === 0 && (this.freeBuild || this.cash >= 15)) {
       const target = this.screens.find(screen => screen.connected && screen.fault);
       if (target) {
         target.fault = '';
@@ -460,11 +471,11 @@ class Simulation {
     if (this.screens.some(s => s.x===x && s.y===y)) return 'Screen already at this position.';
     if (this.cables.has(this.key(x,y))) return 'Keep the cable access tile clear.';
     const reserved = this.screens.reduce((sum, screen) => sum + DISPLAY_OPTIONS[screen.kind].watts, 0);
-    if (reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
+    if (!this.freeBuild && reserved + DISPLAY_OPTIONS[kind].watts > this.powerLimit) return 'Installation refused by the supply board. Reduce the installed load.';
     const dCost = DISPLAY_OPTIONS[kind].cost;
     const pCost = PLAYER_OPTIONS[player].cost;
     const total = dCost + pCost;
-    if (this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < total) return 'Insufficient funds. Need £' + total.toFixed(2) + '.';
     this.cash -= total;
     this.addLedger('Build ' + DISPLAY_OPTIONS[kind].name + ' + ' + PLAYER_OPTIONS[player].name, -total);
     const screen        = {x, y, kind, player, content:'balanced', fault:'', connected:false, glare:false};
@@ -483,7 +494,7 @@ class Simulation {
     if (this.screens.some(screen => screen.x === x && screen.y === y)) return 'Lay the cable beside the display.';
     if (!touchesNetwork(x,y,this.cabinet,cabinetReach(this.cabinet,this.cables))) return 'Choose a tile beside the cabinet or a connected cable.';
     const cost = CABLE_OPTIONS[kind].cost;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     return null;
   }
 
@@ -498,13 +509,22 @@ class Simulation {
     return 'Laid ' + CABLE_OPTIONS[kind].name + ' at tile '+(x+1)+','+(y+1)+'. Cost £'+cost.toFixed(2)+'.';
   }
 
+  testScreenFault(x        , y        )         {
+    const screen = this.screens.find(item => item.x === x && item.y === y);
+    if (!this.freeBuild || !screen?.connected || screen.fault) return 'Select a working screen to test a fault.';
+    screen.fault = 'Test fault. Player has paused to obtain permission to continue.';
+    this.addEvent(screen.fault);
+    this.recalcStats();
+    return 'Test fault at tile ' + (x+1) + ',' + (y+1) + '. Repair it yourself or run the simulation with an engineer on staff.';
+  }
+
   repair(x       , y       )        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const screen = this.screens.find(s => s.x===x && s.y===y);
     if (!screen) return 'No screen at tile '+(x+1)+','+(y+1)+'.';
     if (screen.fault === '' && !screen.glare) return 'No repair needed.';
     const cost = 25;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Manual repair', -cost);
     screen.fault = '';
@@ -533,7 +553,7 @@ class Simulation {
   hire()        {
     if (this.outcome !== 'playing') return 'This contract is closed.';
     const cost = 260;
-    if (this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
+    if (!this.freeBuild && this.cash < cost) return 'Insufficient funds. Need £' + cost.toFixed(2) + '.';
     this.cash -= cost;
     this.addLedger('Hire engineer', -cost);
     this.engineers++;

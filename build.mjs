@@ -2,11 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+const favicon = 'data:image/png;base64,' + readFileSync(new URL('assets/favicon.png', import.meta.url)).toString('base64');
 function build(template, output, sources) {
   const scripts = sources.map(name => stripTypeScriptTypes(read(name), {mode: 'strip'}));
   const source = template === 'bench.html' ? read(template).replace('TITLE_ART_DATA',
     () => 'data:image/jpeg;base64,' + readFileSync(new URL('assets/retail-park.jpg', import.meta.url)).toString('base64')) : read(template);
-  const html = source.replace('/* CONTRACT_CHROME */', () => read('contract-chrome.css')).replace('/* GAME_SOURCES */', () =>
+  const html = source.replace('FAVICON_DATA', favicon).replace('/* CONTRACT_CHROME */', () => read('contract-chrome.css')).replace('/* GAME_SOURCES */', () =>
     scripts.join('\n;\n').replace(/[ \t]+$/gm, '').replace(/<\/script/gi, '<\\/script'));
   writeFileSync(new URL(output, import.meta.url), html);
 }

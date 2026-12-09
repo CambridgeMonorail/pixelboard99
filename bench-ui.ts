@@ -74,8 +74,9 @@ function makeScreen(point: Point): Screen {
   return {...point, kind:'commercial', player:'industrial', content:'balanced', fault:'', connected:true, glare:false};
 }
 
-function reset() {
+function reset(replayProgramme?: Programme) {
   contract = new BenchContract();
+  if (replayProgramme) contract.programme = replayProgramme;
   parcelWalkers = [];
   world = new Simulation();
   // The contract adds pedestrian connections for the parcel and bakery queues.
@@ -98,7 +99,7 @@ function reset() {
   put('site-description','Pick a location to see what it costs and what happens if the cable fails.');
   openingWalker = openingDestination = null;
   openingResult = '';
-  tutorial = 'choose';
+  tutorial = replayProgramme ? 'done' : 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
   cancelPreview();
@@ -107,7 +108,9 @@ function reset() {
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
   put('parcel-observation','Parcel shoppers wait by the screen for directions.');
-  put('playlist-coach','Next, try the advert. The same screen has to guide customers and earn money from airtime.');
+  put('playlist-coach',replayProgramme
+    ? 'Your last entrance playlist is ready to edit. Test it or start the next contract.'
+    : 'Next, try the advert. The same screen has to guide customers and earn money from airtime.');
   put('bakery-result','');
   put('millennium-result','');
   put('service-feedback','');
@@ -575,6 +578,22 @@ function renderLiveTargets() {
   list.replaceChildren(...rows);
 }
 
+function reportAdvice(passed: boolean): string {
+  if (passed) {
+    if (contract.queueLeft > DISTINCTION.queueLimit) return 'For Queue Stewardship, get the number who leave without directions down to ' +
+      DISTINCTION.queueLimit + '. Watch the queue and put directions back on before shoppers give up.';
+    if (contract.cash < DISTINCTION.cashTarget) return 'For Budget Restraint, finish with ' + gbp.format(DISTINCTION.cashTarget) +
+      ' left. Try sharing the entrance screen instead of buying a second one, or keep more booked adverts on air.';
+    return 'Both distinctions awarded. Your next contract has two trains, two platforms and one advertiser with a very firm booking.';
+  }
+  if (contract.counts.wrong > TARGET.wrong) return 'Too many shoppers followed the old directions. Check the playlist for any message that still sends people to seat B.';
+  if (contract.queueLeft > PARCEL_QUEUE_LIMIT) return contract.queueLeft + ' shoppers left without directions. The limit is ' +
+    PARCEL_QUEUE_LIMIT + '. Try interrupting an advert when the queue builds, or install a bench screen to show directions while the entrance runs adverts.';
+  if (contract.counts.correct < TARGET.correct) return 'Too few shoppers reached seat C. Give new-seat directions more time in the playlist and check that the screen is working.';
+  if (contract.counts.paid < TARGET.paid) return 'Too few paid views. Add the Half a Kitchen advert to an entrance slot or let more of its booked adverts run.';
+  return 'Too many bakery customers missed the waiting line during an outage. Try the display at site F or put out a temporary arrow when the cable fails.';
+}
+
 function showReport() {
   running = false;
   const {passed,checks,distinctions} = contract.report();
@@ -593,8 +612,10 @@ function showReport() {
     row.textContent = name + ' · ' + (earned ? 'Awarded' : passed ? 'Target missed' : 'Contract pass required') + ' · ' + result + '.';
     return row;
   }));
-  put('decision',passed ? 'SATISFACTORY · Contract discharged. The collection queue is now seated in the approved location.' :
-    'RETAINED FOR FURTHER ACTION · Contract retained. The original bench will remain available during any appeal.');
+  put('decision',passed ? 'Passed. The Authority has approved the replacement bench for continued sitting.' :
+    'Contract missed. The original bench will remain available during any appeal.');
+  put('report-advice',reportAdvice(passed));
+  element<HTMLDetailsElement>('report-breakdown').open = false;
   element('checks').replaceChildren(...checks.map(check => {
     const row = document.createElement('li');
     const margin = check.limit ? check.target - check.value : check.value - check.target;
@@ -895,8 +916,11 @@ startButton.addEventListener('click',() => {
 });
 pauseButton.addEventListener('click',() => { running = false; render(); });
 speedButton.addEventListener('click',() => { fast = !fast; render(); });
-element('again').addEventListener('click',reset);
-element('reset').addEventListener('click',reset);
+element('again').addEventListener('click', () => {
+  reset([...contract.programme]);
+  startButton.focus();
+});
+element('reset').addEventListener('click', () => reset());
 element('practice').addEventListener('click',() => {
   practice = running = true;
   practiceSeconds = contract.elapsed;
@@ -961,7 +985,10 @@ element('game-home').addEventListener('click',() => {
   showPersonnelFile();
   element('enter-game').focus();
 });
-if (location.protocol === 'file:') element('estate-link').hidden = true;
+if (location.protocol === 'file:') {
+  element('estate-link').hidden = true;
+  element('report-station').hidden = true;
+}
 
 for (const help of document.querySelectorAll('.distinction-goals')) {
   help.textContent = 'Pass the contract to qualify. Queue Stewardship: at most ' + DISTINCTION.queueLimit +

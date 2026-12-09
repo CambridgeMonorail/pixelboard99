@@ -55,6 +55,8 @@ you’ve tested the programme, choose **Start 5-minute contract** to begin the c
    during an outage counts against the contract.
 5. **Read the Certificate of Adequacy.** It records where people went, how
    much attention the advert earned and what was still broken at closing.
+   It suggests what to change on a replay and links to Platform Indifference.
+   Replay keeps the entrance playlist and resets the budget and equipment.
    Pass the contract to qualify for **Queue Stewardship** (at most 12 parcel
    shoppers leave without directions) or **Budget Restraint** (£875 left).
 
@@ -86,10 +88,14 @@ The **Personnel File** remembers your best completed result and all earned
 distinctions in this browser. Use **Replay** to try for a better result or a
 remaining distinction. A shorter or failed replay leaves an existing pass intact.
 
-*A Bench Too Far* is the current introductory contract. The experimental
-sandbox estates let you build the network yourself. Lay cable, place screens,
-hire engineers and balance awareness, revenue and uptime across a
-twelve-month simulation. Start beside the green comms cabinet. Hover over a tile
+## Sandbox
+
+Sandbox opens in **Free build** at King’s Cross Concourse. Build without a
+deadline, spending cap or power cap. Inspect a working screen to give it a test
+fault, then repair it or watch an engineer respond. Pick **12-month challenge**
+and **Open new estate** for the scored version.
+
+Start beside the green comms cabinet. Hover over a tile
 or use the arrow keys to preview cable placement and its cost. Laid gaffer tape
 shows in gold and under-floor conduit in mint. The map confirms the tile and
 cost and updates the cable count. Removing part of a run can take downstream
@@ -117,7 +123,7 @@ Build and test with Node.js 24 or newer:
 
 ```sh
 node build.mjs
-node --test bench-contract.test.mjs station-contract.test.mjs personnel-file.test.mjs
+node --test *.test.mjs
 ```
 
 Playtest the opening and an active incident at 1920 × 1080. Check that the
