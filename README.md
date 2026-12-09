@@ -68,7 +68,7 @@ Playlist tests are off the clock and show their result next to the start control
 five-second entrance-screen bookings. Run the advert to earn views, or refund
 £12 and put parcel directions on the entrance screen for that booking.
 At most 30 parcel shoppers may leave without directions for the contract to pass.
-A commissioned bench screen can give directions during the advert.
+A commissioned bench screen can give directions during the advert. Watch the map to see parcel shoppers wait, walk to collection or leave.
 
 ## Beyond the first shift
 

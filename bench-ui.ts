@@ -26,6 +26,9 @@ let chosenBakerySite: BakerySite | null = null;
 let bakeryProgress = 0;
 let bakeryFrame = 0;
 
+const PARCEL_WALK_SECONDS = 3;
+let parcelWalkers: {from: Point; path: Point; to: Point; start: number; colour: string}[] = [];
+
 let contract = new BenchContract();
 let world = new Simulation();
 let running = false;
@@ -72,6 +75,7 @@ function makeScreen(point: Point): Screen {
 
 function reset() {
   contract = new BenchContract();
+  parcelWalkers = [];
   world = new Simulation();
   world.screens = [makeScreen(entranceDisplay)];
   world.cables.set('7,8','conduit');
@@ -95,6 +99,7 @@ function reset() {
   element('preview-air').hidden = element('preview-card').hidden = true;
   put('preview-summary','No simulated views or seconds are charged to the shift.');
   put('test-result','');
+  put('parcel-observation','Parcel shoppers wait by the screen for directions.');
   put('playlist-coach','Next, try the advert. The same screen has to guide customers and earn money from airtime.');
   put('bakery-result','');
   put('millennium-result','');
@@ -244,20 +249,20 @@ function redrawMap() {
     context.setLineDash([]);
   }
   const waiting = contract.collectionQueue.length;
-  if (waiting) {
-    const screen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
-    const [lineX,lineY] = renderer.iso(screen.x,screen.y);
-    for (let index=0; index<waiting; index++) {
-      drawCustomer(lineX-17-index*10,lineY+8+index*6,'#ecac72');
-    }
-    if (waiting >= 3) {
-      context.fillStyle = '#382c1b';
-      context.fillRect(lineX-105,lineY+34,83,22);
-      context.fillStyle = '#ffe5a0';
-      context.font = 'bold 13px monospace';
-      context.textAlign = 'center';
-      context.fillText(waiting + ' waiting',lineX-63,lineY+49);
-    }
+  const queueScreen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
+  for (let index = 0; index < waiting; index++) {
+    const from = parcelQueuePosition(queueScreen,index);
+    drawCustomer(from.x,from.y,'#ecac72');
+  }
+  for (const walker of parcelWalkers) {
+    const progress = Math.min(1, (contract.elapsed + tenths / 10 - walker.start) / PARCEL_WALK_SECONDS);
+    const onPath = progress >= .25;
+    const from = onPath ? walker.path : walker.from;
+    const to = onPath ? walker.to : walker.path;
+    const fraction = onPath ? (progress - .25) / .75 : progress / .25;
+    const x = Math.round(from.x + (to.x - from.x) * fraction);
+    const y = Math.round(from.y + (to.y - from.y) * fraction);
+    drawCustomer(x,y,walker.colour,Math.floor(progress * 18) % 2 ? 2 : -2);
   }
   tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
@@ -315,15 +320,46 @@ function redrawMap() {
   }
 }
 
-function drawCustomer(x: number,y: number,coat: string) {
+function parcelQueuePosition(screen: Point,index: number): Point {
+  const [x,y] = renderer.iso(screen.x,screen.y);
+  return {x:x-17-index*10,y:y+8+index*6};
+}
+
+function updateParcelWalkers() {
+  const screen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
+  parcelWalkers = parcelWalkers.filter(walker => contract.elapsed - walker.start < PARCEL_WALK_SECONDS);
+  const [pathX,pathY] = renderer.iso(screen.x,8);
+  for (const departure of contract.parcelDepartures) {
+    const directed = departure.destination === 'collection';
+    const destination = directed ? newBench : contract.benchCommissioned ? {x:15,y:8} : {x:1,y:8};
+    const [x,y] = renderer.iso(destination.x,destination.y);
+    parcelWalkers.push({
+      from: parcelQueuePosition(screen,departure.index),
+      path: {x:pathX,y:pathY},
+      to: {x,y},
+      start: contract.elapsed,
+      colour: directed ? '#9ee3ad' : '#e69b9a'
+    });
+  }
+  const directed = contract.parcelDepartures.filter(person => person.destination === 'collection').length;
+  const left = contract.parcelDepartures.length - directed;
+  if (left || directed) {
+    put('parcel-observation', [
+      directed ? directed + ' followed the directions to seat C.' : '',
+      left ? left + ' gave up waiting and left. No parcel was involved in the departure.' : ''
+    ].filter(Boolean).join(' '));
+  }
+}
+
+function drawCustomer(x: number,y: number,coat: string,stride = 0) {
   context.fillStyle = '#233b30';
   context.fillRect(x-7,y-24,14,27);
   context.fillStyle = '#e3ad82';
   context.fillRect(x-4,y-22,8,8);
   context.fillStyle = coat;
   context.fillRect(x-5,y-14,10,10);
-  context.fillRect(x-4,y-3,3,5);
-  context.fillRect(x+1,y-3,3,5);
+  context.fillRect(x-4,y-3-stride,3,5);
+  context.fillRect(x+1,y-3+stride,3,5);
 }
 
 function render() {
@@ -350,6 +386,7 @@ function render() {
   const queued = contract.collectionQueue.length;
   put('live-queue',queued + ' waiting · ' + contract.queueLeft + ' left without directions (max ' + PARCEL_QUEUE_LIMIT + ')');
   renderAirtime(queued);
+  element('parcel-map-key').hidden = tutorial !== 'done';
   element('live-queue').dataset.busy = String(queued >= 3);
   element('entrance-controls').hidden = inspected !== 'entrance' || contract.closed;
   element<HTMLButtonElement>('interrupt-ad').disabled = !contract.elapsed || contract.closed ||
@@ -938,6 +975,7 @@ setInterval(() => {
     const previous = contract.orders.length;
     const hadMemo = Boolean(contract.millennium);
     contract.tick();
+    updateParcelWalkers();
     if (!hadMemo && contract.millennium === 'pending') {
       running = false;
       openDesk('jobs');

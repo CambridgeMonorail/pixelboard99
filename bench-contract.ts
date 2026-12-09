@@ -112,6 +112,7 @@ class BenchContract {
     return true;
   }
   collectionQueue: number[] = [];
+  parcelDepartures: {index: number; destination: 'collection'|'exit'}[] = [];
   queueDirected = 0;
   queueLeft = 0;
 
@@ -278,12 +279,21 @@ class BenchContract {
     }
     if (this.elapsed % 2 === 0) this.collectionQueue.push(this.elapsed);
     const queueScreen = this.benchCommissioned ? 'bench' : 'entrance';
-    if (!this.faultFor(queueScreen) && this.activeNotice(queueScreen,this.elapsed,true) === 'replacement') {
-      this.queueDirected += this.collectionQueue.splice(0,2).length;
-    }
-    const waiting = this.collectionQueue.filter(arrival => this.elapsed - arrival < 7);
-    this.queueLeft += this.collectionQueue.length - waiting.length;
-    this.collectionQueue = waiting;
+    const hasDirections = !this.faultFor(queueScreen) && this.activeNotice(queueScreen,this.elapsed,true) === 'replacement';
+    this.parcelDepartures = [];
+    this.collectionQueue = this.collectionQueue.filter((arrival,index) => {
+      if (hasDirections && index < 2) {
+        this.queueDirected++;
+        this.parcelDepartures.push({index,destination:'collection'});
+        return false;
+      }
+      if (this.elapsed - arrival >= 7) {
+        this.queueLeft++;
+        this.parcelDepartures.push({index,destination:'exit'});
+        return false;
+      }
+      return true;
+    });
 
     if (this.elapsed < this.directionsUntil && !this.faultFor('entrance')) {
       const lost = this.sample(this.elapsed).filter(reaction => reaction.screen === 'entrance' && reaction.outcome === 'paid').length;
