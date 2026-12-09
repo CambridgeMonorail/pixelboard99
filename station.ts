@@ -66,6 +66,15 @@ function departureRecap() {
   }));
 }
 
+function stationReplayHint() {
+  const second = station.outcomes[1];
+  if (second.crossing) return 'Try calling the queue across sooner. The last group needs time to walk, even after the announcement has been approved.';
+  if (second.missed) return 'Try a junction display for the 14:28. It can send passengers to the right platform while the concourse advert is still running.';
+  if (station.outcomes.some(result => result.refunded)) return 'Try getting all 24 aboard while both adverts run in full. Half a Kitchen will submit its own congratulations.';
+  if (station.outcomes[0].missed) return 'Try updating the entrance board before the 14:20 countdown. The first passengers read it as they come in.';
+  return 'Both trains got everyone aboard. The next contract has a countdown the council approved four seconds too late.';
+}
+
 function showStation() {
   const departure = station.departure;
   const junction = station.junction;
@@ -133,12 +142,13 @@ function showStation() {
     'junction display.' : selectedDevice + ' board.') : '');
   stationElement('station-report').hidden = !station.closed;
   stationElement('next-departure').hidden = station.final;
-  stationElement('station-replay').hidden = !station.final;
+  stationElement('station-next-actions').hidden = !station.final;
   if (station.closed) {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
     departureRecap();
+    if (station.final) stationText('station-replay-hint',stationReplayHint());
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
       caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
     stationText('station-distinction',station.crossingCount ?

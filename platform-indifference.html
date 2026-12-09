@@ -55,7 +55,7 @@ h2{font-size:19px}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
 .departure-recap{list-style:none;margin:8px 0;padding:0}.departure-recap li{margin:5px 0;padding:6px 8px;background:#eae4cf;border:1px solid #a2a38e}.departure-recap strong{margin-inline-end:6px}
-#station-replay{display:inline-block;text-decoration:none}
+#station-next-actions a{display:inline-block;text-decoration:none}
 </style>
 </head>
 <body>
@@ -80,7 +80,13 @@ h2{font-size:19px}
 <p id="station-report-text"></p>
 <p id="station-distinction"></p><p id="station-save-note" role="status"></p>
 <button class="btn primary" id="next-departure">Prepare the second departure</button>
-<a href="./platform-indifference.html" class="btn primary" id="station-replay" hidden>Replay station contract</a>
+<div id="station-next-actions" hidden>
+<p id="station-replay-hint"></p>
+<div class="actions">
+  <a href="./platform-indifference.html" class="btn" id="station-replay">Replay station contract</a>
+  <a href="./midnight-subject-to-approval.html" class="btn primary" id="station-next-contract">Play Midnight, Subject to Approval</a>
+</div>
+</div>
 </div>
 </div></section>
 <section class="panel station-map-panel" aria-label="Station map and passenger routes">
@@ -1426,6 +1432,15 @@ function departureRecap() {
   }));
 }
 
+function stationReplayHint() {
+  const second = station.outcomes[1];
+  if (second.crossing) return 'Try calling the queue across sooner. The last group needs time to walk, even after the announcement has been approved.';
+  if (second.missed) return 'Try a junction display for the 14:28. It can send passengers to the right platform while the concourse advert is still running.';
+  if (station.outcomes.some(result => result.refunded)) return 'Try getting all 24 aboard while both adverts run in full. Half a Kitchen will submit its own congratulations.';
+  if (station.outcomes[0].missed) return 'Try updating the entrance board before the 14:20 countdown. The first passengers read it as they come in.';
+  return 'Both trains got everyone aboard. The next contract has a countdown the council approved four seconds too late.';
+}
+
 function showStation() {
   const departure = station.departure;
   const junction = station.junction;
@@ -1493,12 +1508,13 @@ function showStation() {
     'junction display.' : selectedDevice + ' board.') : '');
   stationElement('station-report').hidden = !station.closed;
   stationElement('next-departure').hidden = station.final;
-  stationElement('station-replay').hidden = !station.final;
+  stationElement('station-next-actions').hidden = !station.final;
   if (station.closed) {
     const caught = station.outcomes.map((result,index) => DEPARTURES[index].train + ' ' + result.directed + '/12').join(' · ');
     const passed = station.outcomes.every(result => result.directed >= STATION_TARGET);
     stationText('report-heading',station.final ? 'Certificate of Adequacy' : 'First departure report');
     departureRecap();
+    if (station.final) stationText('station-replay-hint',stationReplayHint());
     stationText('station-report-text',(station.final ? passed ? 'Contract discharged. ' : 'Contract retained for further action. ' : '') +
       caught + ' caught the train. £' + station.cash + ' left. £' + station.refunded + ' paid in advert refunds.');
     stationText('station-distinction',station.crossingCount ?
