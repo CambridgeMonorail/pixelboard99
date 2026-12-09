@@ -248,7 +248,17 @@ function drawParkLandmarks() {
     parkSurface(1.05,y,1.45,.56,colour,6);
     parkSurface(1.35,y+.05,.7,.46,'#b9c5bc',9);
   }
-  parkSign({x:1.7,y:12.3},'CAR PARK');
+  parkSign({x:1.6,y:13.0},'CAR PARK');
+  // Pay-and-display machine at the pedestrian entrance to the car park.
+  const [meterX,meterY] = renderer.iso(2.55,10.15);
+  context.fillStyle = '#263c39';
+  context.fillRect(meterX-5,meterY-25,12,25);
+  context.fillStyle = '#abc6b2';
+  context.fillRect(meterX-3,meterY-22,8,5);
+  context.fillStyle = '#e5be74';
+  context.fillRect(meterX-1,meterY-12,5,2);
+  parkSign({x:2.8,y:10.6},'EXACT CHANGE ONLY');
+
   parkSurface(11.9,11.15,1.55,.65,'#815944');
   parkSurface(11.9,11.15,1.55,.65,'#b3835c',14);
   parkSurface(12.15,11.2,1.05,.3,'#e4be86',5);

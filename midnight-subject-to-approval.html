@@ -1049,6 +1049,13 @@ function drawSquare(cheering         ) {
   c.font = 'bold 9px monospace';
   c.textAlign = 'center';
   c.fillText('CONFETTI POST',159,176);
+  c.fillStyle = '#634c3a';
+  c.fillRect(503,201,76,32);
+  c.fillStyle = '#a17a50';
+  c.fillRect(503,201,76,8);
+  c.fillStyle = '#fff1bd';
+  c.fillText('SPARE 2000',541,223);
+
   if (cheering && midnight.confettiEnabled) {
     for (let piece = 0; piece < 28; piece++) {
       c.fillStyle = ['#eac887','#9bc7bd','#be7884'][piece%3];

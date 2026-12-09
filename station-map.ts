@@ -83,6 +83,18 @@ class StationMap {
     for (const y of [10.9,12.9]) this.surface(8.25,y,1.3,.27,'#624b36',9);
     this.surface(8.1,5.1,1.6,.08,'#f7dda3',4);
     this.label({x:8.55,y:12.15},'QUEUE THIS SIDE',false,5);
+    // Lost-property bin beside the ticket hall, clear of the junction.
+    const [binX,binY] = this.renderer.iso(10.68,2.6);
+    const c = this.context;
+    c.fillStyle = '#455957';
+    c.fillRect(binX-9,binY-13,18,13);
+    for (const [offset,colour] of [[-5,'#dcbd76'],[0,'#7ca599'],[5,'#b37472']] as const) {
+      c.fillStyle = colour;
+      c.fillRect(binX+offset,binY-30,2,20);
+      c.fillRect(binX+offset-2,binY-30,4,2);
+    }
+    this.label({x:11.5,y:1.1},'FOUND: 17 UMBRELLAS',false,24);
+
   }
 
   private static readonly zoom = 1.22;
