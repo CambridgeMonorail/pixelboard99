@@ -64,7 +64,7 @@ live contract targets, how far you are from each one, and recent observations. *
 fast-forward.
 
 **Start shift** begins the five-minute clock and brings in live customers.
-Playlist tests are off the clock. During play, Half a Kitchen has three
+Playlist tests are off the clock and show their result next to the start controls. Choose **Read optional bakery job** to inspect the request before starting. During play, Half a Kitchen has three
 five-second entrance-screen bookings. Run the advert to earn views, or refund
 £12 and put parcel directions on the entrance screen for that booking.
 At most 30 parcel shoppers may leave without directions for the contract to pass.

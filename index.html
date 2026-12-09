@@ -157,7 +157,7 @@
 <section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. A shopper sees the message that is on when they arrive. Half a Kitchen has three separate five-second bookings that take over the entrance screen.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start shift</button></div><p class="brief">Testing is free. Press Start shift when you’re ready for customers to arrive and the five-minute clock to run.</p><p id="test-result" role="status"></p></div></section>
+<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start shift</button></div><p class="brief">Testing is free. Press Start shift when you’re ready for customers to arrive and the five-minute clock to run.</p><p id="test-result" role="status"></p><button class="btn" id="open-bakery-job" hidden>Read optional bakery job</button></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
 <p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
@@ -1803,6 +1803,7 @@ function render() {
     (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
+  element('open-bakery-job').hidden = !tested || Boolean(contract.bakeryResolution) || contract.closed;
   element('bakery-key').hidden = !tested && !contract.cableDowntime;
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element                   ('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
@@ -2102,15 +2103,19 @@ element('try-directions').addEventListener('click', () => runPreview('replacemen
 
 element('test').addEventListener('click',() => {
   running = false;
-  const firstTest = !tested;
   tested = true;
   const test = contract.trial();
-  put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
+  const advice = test.wrong ? 'The old directions still send people to the wrong bench.' :
+    !test.correct ? 'Add new-seat directions to guide parcel customers.' :
+    !test.paid ? 'Add Half a Kitchen if you need more paid views.' :
+    'Both directions and advertising reached shoppers. Watch the live queue when you start.';
+  put('test-result','15-second test · ' + test.correct + ' sent to the new seat, ' +
+    test.wrong + ' sent to the old seat, ' + test.paid + ' paid views. ' + advice);
   render();
-  if (firstTest) {
-    openDesk('jobs');
-    element('bakery-heading').focus();
-  }
+});
+element('open-bakery-job').addEventListener('click', () => {
+  openDesk('jobs');
+  element('bakery-heading').focus();
 });
 for (const site of ['shared','install']         ) {
   function compareSite() {

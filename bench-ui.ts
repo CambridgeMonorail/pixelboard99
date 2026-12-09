@@ -358,6 +358,7 @@ function render() {
     (contract.benchCommissioned ? 'The bench display now serves this queue.' : 'The queue clears when directions go on screen. Cutting an advert costs its remaining views.'));
   put('dwell','Attention ' + contract.attentionSeconds + ' s');
   element('bakery-ticket').hidden = !tested;
+  element('open-bakery-job').hidden = !tested || Boolean(contract.bakeryResolution) || contract.closed;
   element('bakery-key').hidden = !tested && !contract.cableDowntime;
   const bakeryActions = !!contract.bakeryResolution || contract.closed;
   element<HTMLButtonElement>('bakery-interrupt').disabled = bakeryActions || contract.cash < 20;
@@ -657,15 +658,19 @@ element('try-directions').addEventListener('click', () => runPreview('replacemen
 
 element('test').addEventListener('click',() => {
   running = false;
-  const firstTest = !tested;
   tested = true;
   const test = contract.trial();
-  put('test-result','15-second test · ' + test.correct + ' directed correctly, ' + test.wrong + ' sent to the original, ' + test.paid + ' paid views. Shift totals unchanged.');
+  const advice = test.wrong ? 'The old directions still send people to the wrong bench.' :
+    !test.correct ? 'Add new-seat directions to guide parcel customers.' :
+    !test.paid ? 'Add Half a Kitchen if you need more paid views.' :
+    'Both directions and advertising reached shoppers. Watch the live queue when you start.';
+  put('test-result','15-second test · ' + test.correct + ' sent to the new seat, ' +
+    test.wrong + ' sent to the old seat, ' + test.paid + ' paid views. ' + advice);
   render();
-  if (firstTest) {
-    openDesk('jobs');
-    element('bakery-heading').focus();
-  }
+});
+element('open-bakery-job').addEventListener('click', () => {
+  openDesk('jobs');
+  element('bakery-heading').focus();
 });
 for (const site of ['shared','install'] as const) {
   function compareSite() {
