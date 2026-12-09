@@ -20,10 +20,11 @@ button{font:inherit;cursor:pointer}
 button:disabled{opacity:.65;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2px}
 .cable-plan{position:relative}
-.cable-point{position:absolute;transform:translate(-50%,-50%);width:clamp(24px,5vw,36px);height:clamp(24px,5vw,36px);padding:0;border:1px dashed #9bb7a5;border-radius:4px;background:#182f27b0;color:#f2f0d5;font:bold 17px Tahoma,sans-serif}
-.cable-point[data-state=live]{border-style:solid;border-color:#f9d589;color:#f9d589}
+.cable-point{position:absolute;transform:translate(-50%,-50%);width:10.7%;height:10.5%;clip-path:polygon(41% 0,100% 44%,59% 100%,0 56%);padding:0;border:0;background:#254336a6;color:#fff3c4;font:bold 19px Tahoma,sans-serif}
+.cable-point:hover,.cable-point:focus-visible{background:#f0d486;color:#182f27;outline:0}
+.cable-point[data-state=live]{background:#69532f;color:#f9d589}
 .cable-point[data-state=blocked]{border-color:transparent;background:transparent;color:transparent;pointer-events:none}
-.cable-point[data-state=preview]{border-color:#aef2f0;color:#c9ffff}
+.cable-point[data-state=preview]{background:#28605ab8;color:#e4ffff}
 .cable-point[aria-disabled=true]{pointer-events:none}
 .cable-tools{padding:7px 10px;display:flex;gap:7px 14px;align-items:center;flex-wrap:wrap;background:#e9e8d6}
 .cable-tools label{display:inline-flex;gap:4px;align-items:center}
@@ -33,7 +34,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 #screen-list{list-style:none;padding:0;margin:0}
 #screen-list li{display:grid;grid-template-columns:1fr auto;gap:2px 6px;border-top:1px solid #a6a48f;padding:5px 0}
 #screen-list small{grid-column:1/-1}
-.state{font-weight:bold}.state[data-state=dark]{color:#9a3527}.state[data-state=online]{color:#28573b}
+.audience-traffic{color:#25463b;font-weight:bold}.state{font-weight:bold}.state[data-state=dark]{color:#9a3527}.state[data-state=online]{color:#28573b}
 #route-options{display:grid;gap:7px;margin:8px 0}
 .route-choice{border:1px solid #979a84;background:#efead5;padding:7px}
 .route-choice p{font-size:13px}
@@ -62,7 +63,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <canvas id="plan" width="720" height="350" role="img" aria-label="Installation plan. The cabinet feeds screens A, B and C through adjacent cable tiles."></canvas>
 <div id="cable-points" role="group" aria-label="Cable tiles"></div>
 </div>
-<p class="legend"><span><b>+</b> Lay here</span><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
+<p class="legend"><span><b>+</b> Select a square to lay cable</span><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
 <div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
 </section>
 <section class="panel" aria-labelledby="order-title">

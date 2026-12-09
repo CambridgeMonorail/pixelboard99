@@ -15,4 +15,4 @@ build('shell.html', 'estate.html', ['simulation.ts', 'renderer.ts', 'controls.ts
 build('bench.html', 'index.html', ['simulation.ts', 'renderer.ts', 'bench-contract.ts', 'personnel-file.ts', 'bench-ui.ts']);
 build('station.html', 'platform-indifference.html', ['simulation.ts', 'renderer.ts', 'station-contract.ts', 'station-map.ts', 'personnel-file.ts', 'station.ts']);
 build('midnight.html', 'midnight-subject-to-approval.html', ['simulation.ts', 'renderer.ts', 'midnight-contract.ts', 'midnight.ts']);
-build('installation.html', 'a-temporary-installation.html', ['simulation.ts', 'installation-contract.ts', 'installation-ui.ts']);
+build('installation.html', 'a-temporary-installation.html', ['simulation.ts', 'installation-contract.ts', 'installation-visitors.ts', 'installation-ui.ts']);

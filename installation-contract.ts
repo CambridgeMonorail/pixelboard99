@@ -2,7 +2,7 @@
 const INSTALLATION_BUDGET = 1065;
 const DELIVERY_CROSSING: Point = {x:9, y:8};
 const INSTALLATION_ORDERS = [
-  {name:'Entrance screen', content:'Welcome to Lower Grumbling', playlist:'balanced', x:11, y:7},
+  {name:'Entrance screen', content:'Welcome to Lower Grumbling · Shops →', playlist:'balanced', x:11, y:7},
   {name:'Parcel collection screen', content:'Parcel collection →', playlist:'safety', x:13, y:7},
   {name:'Sponsor screen', content:'Half a Kitchen · Opening offer', playlist:'ads', x:14, y:7}
 ] as const;

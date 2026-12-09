@@ -14,11 +14,13 @@ let opened = false;
 let clearanceInProgress = false;
 let facilitiesProgress = 0;
 const reduceInstallationMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const crowd = new InstallationCrowd();
+const coats = ['#e1a66f','#75a9b2','#c3aadd','#89b275'];
 const audiences = ['Arriving shoppers','People in the parcel queue','Opening guests'];
 const outageReactions = [
-  'Two shoppers stop at the entrance. The welcome has been withdrawn.',
+  'Anyone still approaching stops here. The welcome has been withdrawn.',
   'The parcel queue stays put. Nobody has been told to leave.',
-  'Nobody leaves. Half a Kitchen has lost the other half.'
+  'New arrivals wait. Half a Kitchen has lost the other half.'
 ];
 const deliveryReaction = 'The drivers look back at their delivery notes. Both sides are still available.';
 
@@ -42,7 +44,7 @@ function routeOptions(): InstallationRoute[] {
   return install.readyToOpen ? [] : [{name:'Bypass the crossing', detail:'Reconnects the isolated run from the shopfront side.', tiles:CROSSING_BYPASS}];
 }
 
-function drawInstallationPerson(x:number,y:number,coat:string,lookingAside = false) {
+function drawInstallationPerson(x:number,y:number,coat:string,lookingAside = false,stride = 0) {
   ink.fillStyle = '#122324';
   ink.fillRect(x-5,y+9,12,3);
   ink.fillStyle = '#cba17d';
@@ -50,8 +52,57 @@ function drawInstallationPerson(x:number,y:number,coat:string,lookingAside = fal
   ink.fillStyle = coat;
   ink.fillRect(x-2,y-4,10,10);
   ink.fillStyle = '#283236';
-  ink.fillRect(x-2,y+6,4,5);
-  ink.fillRect(x+4,y+6,4,5);
+  ink.fillRect(x-2,y+6+stride,4,5);
+  ink.fillRect(x+4,y+6-stride,4,5);
+}
+
+function readableDisplays(): boolean[] {
+  const live = install.orders.map((site,index) =>
+    index < install.orderIndex && Boolean(install.screenAt(site)?.connected));
+  return [live[0],live[1],install.sponsorSite === 'opening' && live[2],
+    install.sponsorSite === 'delivery' && live[2]];
+}
+
+function drawVisitors() {
+  const reduced = reduceInstallationMotion.matches;
+  for (const person of crowd.visitors) {
+    if (person.route === 3 && install.sponsorSite !== 'delivery') continue;
+    if (person.phase === 'entering' && person.delay > 0) continue;
+    const route = INSTALLATION_WALKS[person.route];
+    const moving = person.phase === 'entering' || person.phase === 'following';
+    const waypoints = person.phase === 'entering' ? route.approach : route.onward;
+    const point = reduced && moving ? waypoints[Math.max(0,person.leg-1)] : person.position;
+    const [x,y] = planPoint(point);
+    const stride = moving && !reduced ? Math.round(Math.sin(performance.now()/70+person.slot)*2) : 0;
+    drawInstallationPerson(Math.round(x),Math.round(y)-8,coats[person.route],person.phase === 'waiting',stride);
+    if (person.phase === 'waiting' || person.phase === 'following') {
+      ink.fillStyle = person.phase === 'waiting' ? '#f3d1a4' : '#c7f3bb';
+      ink.font = 'bold 11px Tahoma, sans-serif';
+      ink.textAlign = 'center';
+      ink.fillText(person.phase === 'waiting' ? '…' : '›',x+6,y-21);
+    }
+  }
+}
+
+function updateAudienceTraffic() {
+  const readable = readableDisplays();
+  const rows = document.querySelectorAll<HTMLElement>('[data-traffic]');
+  for (const row of rows) {
+    const index = Number(row.dataset.traffic);
+    const atGate = index === 2 && install.sponsorSite === 'delivery';
+    const route = atGate ? 3 : index;
+    const group = crowd.visitors.filter(person => person.route === route);
+    const waiting = group.filter(person => person.phase === 'waiting').length;
+    const following = group.filter(person => person.phase === 'following').length;
+    const reached = crowd.reached[route];
+    const parts = [waiting ? waiting + (readable[route] ? ' reading the sign' : ' waiting for a message') : '',
+      following ? following + ' following the sign' : '',
+      reached ? reached + ' reached the ' + INSTALLATION_WALKS[route].destination : ''].filter(Boolean);
+    const openingWaiting = atGate && crowd.visitors.filter(person => person.route === 2 && person.phase === 'waiting').length;
+    if (openingWaiting) parts.push(openingWaiting + ' opening guests still waiting');
+    const message = parts.join(' · ') || 'Arrivals on their way';
+    if (row.textContent !== message) row.textContent = message;
+  }
 }
 
 function drawFacilities(x:number,y:number) {
@@ -220,23 +271,6 @@ function drawPlan() {
     ink.fillRect(x-23,y-15,46,31);
     const assigned = index < install.orderIndex;
     const online = Boolean(screen?.connected);
-    const delivery = index === 2 && install.sponsorSite === 'delivery';
-    const groupX = delivery ? x+25 : x-16;
-    const groupY = delivery ? y+49 : y-64;
-    const count = index === 1 ? 3 : 2;
-    const reaction = assigned && !online;
-    const shift = reaction && index !== 1 ? 9 : 0;
-    for (let person = 0; person < count; person++) {
-      drawInstallationPerson(groupX + person*15 - shift,groupY + person%2*4 + shift/2,
-        ['#a97553','#a7a367','#719ba2'][person],reaction);
-    }
-    if (reaction) label('…',groupX+13-shift,groupY-15,'#ffe2ad',15);
-    if (delivery) {
-      const [guestX,guestY] = planPoint(SPONSOR_SITES.opening);
-      drawInstallationPerson(guestX-17,guestY-63,'#a97553',true);
-      drawInstallationPerson(guestX-2,guestY-61,'#a7a367',true);
-    }
-
     ink.strokeStyle = screen?.connected ? '#b4e9be' : screen ? '#ffa991' : '#b9bb9d';
     ink.lineWidth = 3;
     ink.strokeRect(x-23,y-15,46,31);
@@ -244,11 +278,21 @@ function drawPlan() {
     if (online) {
       ink.fillStyle = '#284c55';
       ink.fillRect(x-19,y-11,38,23);
-      label(assigned ? ['WELCOME','PARCELS →','½ KITCHEN'][index] : 'TEST CARD',x,y+3,'#e8ffde',7);
+      label(assigned ? ['SHOPS →','PARCELS →','½ KITCHEN'][index] : 'TEST CARD',x,y+3,'#e8ffde',7);
     }
     label(screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,13);
     if (index < 2) label(['ARRIVALS','PARCELS'][index],x,y-40,'#e9e4c2',12);
   });
+  for (const [index,route] of INSTALLATION_WALKS.entries()) {
+    if (index === 3 && install.sponsorSite !== 'delivery') continue;
+    const destination = route.onward.at(-1)!;
+    const [x,y] = planPoint(destination);
+    ink.fillStyle = '#264737';
+    ink.fillRect(x-4,y+3,9,8);
+    ink.fillStyle = coats[index];
+    ink.fillRect(x-2,y+5,5,4);
+  }
+  drawVisitors();
   drawFacilities(crossX,crossY);
   if (preview) {
     const future = newRouteTiles(install.network, preview.tiles);
@@ -365,9 +409,9 @@ function renderInstallation() {
     install.canSignOff() ? 'Choose Put message on screen and sign off.' :
     mounted?.connected ? 'Reconnect any earlier display marked NO FEED before signing off.' :
     cableTool === 'lift' ? 'Select a cable tile marked − to lift it, or switch back to Lay tape.' :
-    mounted ? 'Use the + tiles to extend a live cable to the display.' :
+    mounted ? 'Select highlighted squares to extend a live cable to the display.' :
     install.orderIndex === 2 ? 'Compare the sponsor sites, then mount the display and connect it.' :
-    'Mount the display or use the + tiles to lay cable from the cabinet.';
+    'Mount the display or select a highlighted square beside the cabinet.';
   const list = installElement('screen-list');
   list.replaceChildren();
   install.orders.forEach((site,index) => {
@@ -375,6 +419,8 @@ function renderInstallation() {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     name.textContent = String.fromCharCode(65+index) + ' · ' + site.name;
+    name.style.borderInlineStart = '4px solid ' + coats[index === 2 && install.sponsorSite === 'delivery' ? 3 : index];
+    name.style.paddingInlineStart = '5px';
     const state = document.createElement('span');
     state.className = 'state';
     state.dataset.state = screen ? screen.connected ? 'online' : 'dark' : 'empty';
@@ -388,7 +434,10 @@ function renderInstallation() {
       screen ? 'a blank screen.' : 'an empty mount.');
     if (signed && screen && !screen.connected) copy.textContent += ' ' + reaction;
     if (index === 2 && install.sponsorSite === 'delivery') copy.textContent += ' Opening guests still have no advert.';
-    item.append(name,state,copy);
+    const traffic = document.createElement('small');
+    traffic.className = 'audience-traffic';
+    traffic.dataset.traffic = String(index);
+    item.append(name,state,copy,traffic);
     list.append(item);
   });
   const options = installElement('route-options');
@@ -412,7 +461,7 @@ function renderInstallation() {
     show.addEventListener('click', () => {
       preview = route;
       installElement('notice').textContent = route.name + ' · ' + tiles.length + ' tape tiles · ' + money(cost) + '. ' + route.detail;
-      installElement('installation-next').textContent = 'Follow the dashed route using the + tiles, or lay your own route.';
+      installElement('installation-next').textContent = 'Select the highlighted squares along the dashed route, or lay your own route.';
       drawPlan();
       updateCablePoints();
     });
@@ -439,6 +488,7 @@ function renderInstallation() {
   tools.style.visibility = clearanceInProgress ? 'hidden' : '';
   drawPlan();
   updateCablePoints();
+  updateAudienceTraffic();
 }
 
 installElement('mount').addEventListener('click', () => {
@@ -529,3 +579,16 @@ installElement('sponsor-sites').addEventListener('change', event => {
 });
 installElement('replay').addEventListener('click', () => location.reload());
 renderInstallation();
+
+let lastCrowdFrame = performance.now();
+function animateInstallationVisitors(now:number) {
+  const elapsed = now - lastCrowdFrame;
+  if (elapsed >= 32) {
+    lastCrowdFrame = now;
+    crowd.step(Math.min(.12,elapsed/1000),readableDisplays(),install.sponsorSite === 'delivery');
+    if (!clearanceInProgress) drawPlan();
+    updateAudienceTraffic();
+  }
+  requestAnimationFrame(animateInstallationVisitors);
+}
+requestAnimationFrame(animateInstallationVisitors);
