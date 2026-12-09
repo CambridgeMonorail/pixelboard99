@@ -1521,8 +1521,20 @@ const stationActions = {
     return true;
   }
 };
+const stationActionNotes                              = {
+  'update-entrance': () => 'The entrance board now sends new arrivals to Platform ' + station.departure.platform + '.',
+  'update-concourse': () => 'The concourse board now shows Platform ' + station.departure.platform + '.',
+  'hire-junction': () => 'Junction display ordered. It will be ready after 4 seconds on the countdown.',
+  'update-junction': () => 'The junction display now points to Platform ' + station.departure.platform + '.',
+  'off-junction': () => 'Junction display switched off. It remains available for inspection.'
+};
 for (const [id,act] of Object.entries(stationActions)) {
-  stationElement(id).addEventListener('click',() => { if (act()) showStation(); });
+  stationElement(id).addEventListener('click',() => {
+    if (!act()) return;
+    const note = stationActionNotes[id]?.();
+    if (note) stationText('station-event',note);
+    showStation();
+  });
 }
 stationElement('next-departure').addEventListener('click',() => {
   if (!station.nextDeparture()) return;

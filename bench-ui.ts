@@ -111,7 +111,7 @@ function reset(replayProgramme?: Programme) {
   cancelPreview();
   element('preview-people').replaceChildren();
   element('preview-air').hidden = element('preview-card').hidden = true;
-  put('preview-summary','No simulated views or seconds are charged to the shift.');
+  put('preview-summary','Practice only. The clock, budget and score stay put.');
   put('test-result','');
   put('parcel-observation','Parcel shoppers wait by the screen for directions.');
   put('playlist-coach',replayProgramme
@@ -557,11 +557,11 @@ function render() {
         (Boolean(contract.visit) || contract.cash < CALLOUT_COST + (id === 'protect' ? CONDUIT_SURCHARGE : 0));
   }
   put('fault',!inspected ? '' : ASSET_NAMES[inspected] + ' · ' + (installing
-    ? contract.benchSignalChecked ? 'Heartbeat present. Test card visible. Commission to put this programme on air.' : 'Installed. Check the player and panel signal.'
+    ? contract.benchSignalChecked ? 'Signal checked. The test card is visible. Put the bench screen on air when you’re ready.' : 'Installed. Check that the box behind the screen can send it a picture.'
     : order?.kind === 'windows' ? 'Dave, Field Engineering · Heartbeat intermittent. Panel photograph is blue. Worktop ’99 has performed an illegal operation. The operation has been referred to Estates.'
     : order?.kind === 'rodent' ? 'Dave, Field Engineering · Heartbeat absent. Only the cached standby notice is on air. The animal exceeds the cable specification.'
     : order?.kind === 'spill' ? 'Clive, Commercial · A customer has returned the promotional film to the screen. Please retain the original viewing figure.'
-    : 'Heartbeat present. Panel showing the scheduled programme.'));
+    : 'Screen working. It is showing the current playlist.'));
   const repairOptions = order?.kind === 'windows'
     ? 'Both options restore the screen. Deferring updates also prevents the scheduled restart later this shift.'
     : order?.kind === 'rodent'

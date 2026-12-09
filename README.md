@@ -42,8 +42,9 @@ and choose **Start 5-minute contract** when you are ready.
    five-second slots. Share those slots or spend money on a second display.
 3. **Watch what happens.** The parcel queue grows when directions are off
    screen. Select screen A to edit the playlist or replace the rest of
-   an advert with directions. A commissioned bench display can serve the
-   queue while the entrance keeps selling airtime.
+   an advert with directions. After installing a bench screen, choose **Check screen signal** and
+   **Put bench screen on air**. It can serve the queue while the entrance
+   keeps selling airtime.
    Customers follow the directions they see.
    Advertisers count the people who stop and look. Sometimes it’s the same
    person.

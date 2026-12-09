@@ -155,7 +155,7 @@ function syncMidnight(now: number) {
     midnightAnnounced = true;
     drawSquare(true);
     midnightText('crowd-reaction',midnight.board === null ? midnight.result === 'no-signal'
-      ? 'The square cheers. Confetti falls in front of NO SIGNAL.'
+      ? 'The square cheers. Confetti falls in front of NO SIGNAL. The confetti is on time.'
       : 'The square cheers. INPUT MENU receives a standing ovation.'
       : midnight.board === 0 && midnight.result === 'on-time' ? 'The square cheers. The public board shows zero.'
       : midnight.board === 0 ? 'The square cheers. The public board got there first.'

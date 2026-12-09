@@ -130,7 +130,7 @@ function populateInspector() {
     if (!selection) {
         if (inspectorKey) {
             textAt('inspection-tile','No tile selected');
-            inspector.replaceChildren(makeParagraph('Choose a tile on the map to see what’s there. Choose a screen on the map to check its status or change its playlist.'));
+            inspector.replaceChildren(makeParagraph('Select a tile to see what’s there. Select a screen to check its status or change its playlist.'));
         }
         inspectorKey = '';
         return;
