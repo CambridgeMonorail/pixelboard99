@@ -37,6 +37,8 @@ let contractStarted = false;
 let practice = false;
 let fast = false;
 let tested = false;
+let openingBooking: 'paid'|'replacement'|null = null;
+const triedOpeningBooking = new Set<Notice>();
 let tutorial:'choose'|'ready'|'walking'|'arrived'|'done' = 'choose';
 let openingWalker:Point | null = null;
 let openingDestination:Point | null = null;
@@ -100,6 +102,9 @@ function reset(replayProgramme?: Programme) {
   put('site-description','Pick a location to see what it costs and what happens if the cable fails.');
   openingWalker = openingDestination = null;
   openingResult = '';
+  openingBooking = null;
+  triedOpeningBooking.clear();
+  put('opening-booking-result','');
   tutorial = replayProgramme ? 'done' : 'choose';
   contract.last = [contract.testCustomer()];
   reportDialog.close();
@@ -179,7 +184,7 @@ function programmeUI() {
     '£450 to put directions at the benches and sell more time at the entrance.');
 }
 
-function tag(point: Point, text: string, fill: string, drawSeat: boolean) {
+function tag(point: Point, text: string, fill: string, drawSeat: boolean, compact = false) {
   const [x,y] = renderer.iso(point.x,point.y);
   if (drawSeat) {
     context.fillStyle = '#57483d';
@@ -189,13 +194,23 @@ function tag(point: Point, text: string, fill: string, drawSeat: boolean) {
     context.fillStyle = fill;
     context.fillRect(x-12,y-7,24,3);
   }
-  context.font = 'bold 25px monospace';
+  context.font = compact ? 'bold 19px monospace' : 'bold 25px monospace';
   const width = context.measureText(text).width;
   context.fillStyle = '#203930';
   context.fillRect(x-width/2-6,y+10,width+12,30);
   context.textAlign = 'center';
   context.fillStyle = fill;
   context.fillText(text,x,y+33);
+}
+
+function mapNote(x: number,y: number,text: string,colour: string) {
+  context.font = 'bold 18px monospace';
+  context.textAlign = 'right';
+  const width = context.measureText(text).width;
+  context.fillStyle = '#203930';
+  context.fillRect(x-width-7,y-19,width+14,25);
+  context.fillStyle = colour;
+  context.fillText(text,x,y);
 }
 
 function parkSurface(x:number,y:number,width:number,depth:number,colour:string,lift = 0) {
@@ -249,18 +264,21 @@ function redrawMap() {
   }
   renderer.draw(world,null,null);
   drawParkLandmarks();
-  if (tutorial === 'walking' && openingDestination) {
+  const highlightedDestination = tutorial === 'walking' ? openingDestination
+    : tutorial === 'arrived' && openingBooking === 'replacement' ? newBench : null;
+  if (highlightedDestination) {
     context.beginPath();
     context.moveTo(...renderer.iso(entranceDisplay.x,entranceDisplay.y));
-    context.lineTo(...renderer.iso(openingDestination.x,entranceDisplay.y));
-    context.lineTo(...renderer.iso(openingDestination.x,openingDestination.y));
+    context.lineTo(...renderer.iso(highlightedDestination.x,entranceDisplay.y));
+    context.lineTo(...renderer.iso(highlightedDestination.x,highlightedDestination.y));
     context.strokeStyle = '#fff0ad';
     context.lineWidth = 3;
     context.setLineDash([7,5]);
     context.stroke();
     context.setLineDash([]);
   }
-  const waiting = contract.collectionQueue.length;
+  const openingAdvert = tutorial === 'arrived' && openingBooking === 'paid';
+  const waiting = openingAdvert ? 1 : contract.collectionQueue.length;
   const queueScreen = contract.benchCommissioned ? benchDisplay : entranceDisplay;
   for (let index = 0; index < waiting; index++) {
     const from = parcelQueuePosition(queueScreen,index);
@@ -280,7 +298,24 @@ function redrawMap() {
     const y = Math.round(from.y + (to.y - from.y) * fraction);
     drawCustomer(x,y,walker.colour,Math.floor(progress * 18) % 2 ? 2 : -2);
   }
-  tag(entranceDisplay,'A',tutorial !== 'done' ? '#f9db8e' : '#b4f1cf',false);
+  const onAir = tutorial === 'arrived' ? openingBooking ?? 'replacement'
+    : tutorial === 'done' ? contract.activeNotice('entrance',practice ? practiceSeconds : contract.elapsed,!practice && !contract.closed)
+      : contract.programme[0];
+  const screenMessage = contract.faultFor('entrance') && !contract.closed ? 'OFF' :
+    onAir === 'paid' ? 'ADVERT' : onAir === 'safety' ? 'NOTICE' : onAir === 'replacement' ? 'TO C' : 'TO B';
+  tag(entranceDisplay,'A · ' + screenMessage,onAir === 'paid' ? '#ffdd9c' : '#b4f1cf',false,true);
+  if (waiting) {
+    const [x,y] = renderer.iso(queueScreen.x,queueScreen.y);
+    mapNote(x-39,y-38,waiting + ' waiting for directions', '#ffdd9c');
+  }
+  if (openingAdvert) {
+    const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
+    drawCustomer(x+27,y+2,'#f4d788');
+  }
+  if (tutorial === 'arrived' && openingBooking === 'replacement') {
+    const [x,y] = renderer.iso(newBench.x,newBench.y);
+    drawCustomer(x+12,y,'#9ee3ad');
+  }
   if (contract.faultFor('entrance')?.kind === 'windows' && !contract.closed) {
     const [x,y] = renderer.iso(entranceDisplay.x,entranceDisplay.y);
     context.fillStyle = '#224cc7';
@@ -444,7 +479,12 @@ function render() {
   for (const id of ['operations','shift-controls','shift-metrics']) element(id).hidden = !inducted;
   element('game-columns').classList.toggle('induction', !inducted);
   element('ticket-new').hidden = tutorial !== 'choose';
-  element('tutorial-action').hidden = tutorial !== 'ready' && tutorial !== 'arrived';
+  element('opening-booking').hidden = tutorial !== 'arrived';
+  element('tutorial-action').hidden = tutorial !== 'ready' &&
+    (tutorial !== 'arrived' || triedOpeningBooking.size !== 2);
+  for (const [id,option] of [['opening-ad','paid'],['opening-directions','replacement']] as const) {
+    element(id).setAttribute('aria-pressed',String(option === openingBooking));
+  }
   element('tutorial-skip').hidden = tutorial === 'walking';
   const editing = tutorial === 'ready' || tutorial === 'walking';
   const openingSlots = element('opening-slots');
@@ -454,15 +494,15 @@ function render() {
   if (slots.parentElement !== slotHost) slotHost.append(slots);
   const openingChoice = slots.querySelector('select');
   if (openingChoice) openingChoice.disabled = tutorial === 'walking';
-  const openingSign = signContent[contract.programme[0]];
+  const openingSign = signContent[tutorial === 'arrived' ? openingBooking ?? 'replacement' : contract.programme[0]];
   put('ticket-sign', 'Entrance screen A · ' + openingSign.headline + ' ' + openingSign.copy);
   put('tutorial-step', tutorial === 'choose' ? 'Inspect entrance screen A' :
-    editing ? 'Edit the first message on the screen' : 'The new message works');
+    editing ? 'Edit the first message on the screen' : 'Who gets the next five seconds?');
   put('tutorial-instruction',tutorial === 'choose'
     ? 'Jean is collecting a parcel. Staff bring parcels to the Parcel Hatch bench (C), but the entrance screen still sends shoppers to the Key Cutting bench (B). Select screen A on the map or use Inspect to open its controls.'
     : tutorial === 'ready' ? 'Choose what screen A shows first. Test it to see what a parcel customer does when that message is on screen.'
     : tutorial === 'walking' ? 'Jean is checking the message on screen A.'
-    : 'Half a Kitchen also pays to use screen A. Open the playlist to decide when the display should show directions and when it should run the advert.');
+    : 'Half a Kitchen has booked the next five seconds on screen A. Run the advert to earn a view, or keep the parcel directions up. Try both while the clock is paused.');
   element('opening-result').hidden = !openingResult;
   put('opening-result',openingResult);
   put('tutorial-action',tutorial === 'arrived' ? 'Open the playlist' : 'Test with a shopper');
@@ -855,7 +895,7 @@ function testOpeningMessage() {
       : 'Jean kept the route clear by leaving it. She still needs collection directions.';
     tutorial = reaction.outcome === 'correct' ? 'arrived' : 'ready';
     render();
-    element('tutorial-action').focus({preventScroll:true});
+    element(tutorial === 'arrived' ? 'opening-ad' : 'tutorial-action').focus({preventScroll:true});
   }
   openingFrame = requestAnimationFrame(frame);
 }
@@ -865,13 +905,27 @@ function openPlaylist() {
   openDesk('playlist');
   programmeUI();
   render();
-  element('try-ad').focus();
+  if (triedOpeningBooking.size === 2) {
+    put('playlist-coach','Give both messages time on the entrance screen. Each of these three slots lasts five seconds.');
+    element('entrance').querySelector('select')?.focus();
+  } else element('try-ad').focus();
 }
 element('tutorial-action').addEventListener('click', () => {
   if (tutorial === 'ready') testOpeningMessage();
   else if (tutorial === 'arrived') openPlaylist();
 });
 element('tutorial-skip').addEventListener('click',openPlaylist);
+for (const [id,notice] of [['opening-ad','paid'],['opening-directions','replacement']] as const) {
+  element(id).addEventListener('click', () => {
+    openingBooking = notice;
+    triedOpeningBooking.add(notice);
+    put('opening-booking-result',notice === 'paid'
+      ? 'One shopper watched the advert. One parcel customer is still waiting at screen A. Half a Kitchen confirms the screen is working.'
+      : 'The parcel customer followed the arrow to the Parcel Hatch bench. The advert earned no views.');
+    render();
+  });
+}
+
 for (const id of ['reboot','defer']) element(id).addEventListener('click', () => {
   contract.recoverWindows(id === 'defer'); render();
 });

@@ -30,9 +30,10 @@ on the same screen.
 Choose **Start first shift** to start the contract or **Sandbox mode** to build your
 own installation.
 
-Then run the Half a Kitchen advert and the directions past the same three
-shoppers. See who stops, how long they watch and who misses the sign. Once
-you’ve tested the programme, choose **Start 5-minute contract** to begin the countdown.
+After Jean arrives, try the booked Half a Kitchen advert and parcel directions
+while the clock is paused. The map shows which message is on screen and where
+the parcel customer ends up. Then open the playlist to test all three slots
+and choose **Start 5-minute contract** when you are ready.
 
 ## What you do on the job
 
