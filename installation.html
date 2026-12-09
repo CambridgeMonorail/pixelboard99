@@ -42,7 +42,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <section class="panel" aria-labelledby="map-title">
 <div class="bar"><span id="map-title">Lower Grumbling · Extension works</span><span id="balance"></span></div>
 <canvas id="plan" width="720" height="326" role="img" aria-label="Installation plan"></canvas>
-<p class="legend"><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span></p>
+<p class="legend"><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
 <div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
 </section>
 <section class="panel" aria-labelledby="order-title">
@@ -51,6 +51,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <h2 id="order-title"></h2>
 <p id="brief">Put three displays live before the ribbon is cut. Facilities will remove surface cable from the marked delivery crossing after the third sign-off. You can reroute before opening. The ribbon is on a separate contract.</p>
 <p id="reserve"></p>
+<fieldset id="sponsor-sites" hidden>
+<legend>Sponsor mounting site</legend>
+<label><input type="radio" name="sponsor-site" value="opening" checked> Opening queue <span id="opening-site-cost"></span></label>
+<label><input type="radio" name="sponsor-site" value="delivery"> Delivery gate · £0 cable</label>
+<p id="sponsor-sightline"></p>
+</fieldset>
 <div id="route-options" aria-label="Cable route options"></div>
 <div class="actions">
 <button class="btn" id="mount">Mount display · £295</button>

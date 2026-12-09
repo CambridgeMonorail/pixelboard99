@@ -56,7 +56,10 @@ function departureRecap() {
     train.textContent = DEPARTURES[index].train;
     const advert = result.refunded ? 'You cut the advert and refunded £' + result.refunded + '.'
       : 'You let Half a Kitchen’s advert run in full.';
-    const people = result.crossing
+    const people = result.held || result.lateRelease
+      ? [result.held ? result.held + ' still waiting at the entrance. The queue has retained its shape.' : '',
+        result.lateRelease ? result.lateRelease + ' still walking when the train left.' : ''].filter(Boolean).join(' ')
+      : result.crossing
       ? result.crossing + (result.crossing === 1 ? ' passenger was' : ' passengers were') + ' still crossing when the train left. The call was heard in full.'
       : result.rescued ? 'Your recall got ' + result.rescued + (result.rescued === 1 ? ' passenger' : ' passengers') + ' aboard.'
       : result.missed === 0 ? 'Everyone caught the train.'
@@ -98,7 +101,7 @@ function showStation() {
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
   stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Countdown running' : 'Countdown paused');
   stationText('station-toggle',stationRunning ? 'Pause countdown' : station.elapsed || pausedFraction ? 'Resume countdown' : 'Start departure countdown');
-  stationText('board-entrance',departure.train + ' · Platform ' + station.boards.entrance);
+  stationText('board-entrance',station.holdingEntrance ? 'Wait here for platform details' : departure.train + ' · Platform ' + station.boards.entrance);
   stationText('board-concourse',station.advertOn ? 'Half a Kitchen · Paid advert · ' + (departure.advertSeconds-station.elapsed) + ' s'
     : departure.train + ' · Platform ' + station.boards.concourse);
   stationText('junction',!junction ? 'Junction display · available to hire' : !junction.on ? 'Junction display · off' :
@@ -112,7 +115,7 @@ function showStation() {
   const crossing = station.crossingCount;
   const remaining = STATION_DURATION - station.elapsed;
   stationText('station-counts',station.directed + (station.closed ? ' caught the train · ' : ' at the correct platform · ') +
-    (station.closed ? station.missed + ' missed it' : station.wrongQueue + ' at the wrong platform' +
+    (station.closed ? (station.outcomes.at(-1)?.missed ?? station.missed) + ' missed it' : station.wrongQueue + ' at the wrong platform' +
       (crossing ? ' · ' + crossing + ' crossing' : '')) + ' · £' + station.cash + ' left');
   stationElement('recall-box').hidden = station.closed || (!station.wrongQueue && !crossing);
   const recallControl = stationElement<HTMLButtonElement>('recall-queue');
@@ -131,7 +134,11 @@ function showStation() {
     (station.advertOn && recallControl.disabled ? ' There is not enough cash to interrupt the advert.' : ''));
 
   stationElement<HTMLButtonElement>('station-toggle').disabled = station.closed;
-  stationElement<HTMLButtonElement>('update-entrance').disabled = station.closed || station.boards.entrance === departure.platform;
+  stationElement<HTMLButtonElement>('update-entrance').disabled = station.closed || (!station.holdingEntrance && station.boards.entrance === departure.platform);
+  stationElement<HTMLButtonElement>('hold-entrance').disabled = station.closed || station.holdingEntrance;
+  stationText('update-entrance', station.holdingEntrance ? 'Publish Platform ' + departure.platform + ' and release queue' : 'Update entrance · free');
+  stationElement('holding-map').hidden = !station.holdingEntrance && !station.lastRelease;
+  stationText('holding-map', station.holdingEntrance ? station.holdingCount + ' waiting at entrance' : station.lastRelease + ' released from entrance');
   stationElement<HTMLButtonElement>('update-concourse').disabled = station.closed ||
     (station.advertOn ? station.cash < departure.refund : station.boards.concourse === departure.platform);
   stationElement<HTMLButtonElement>('hire-junction').disabled = station.closed || !!junction || station.cash < JUNCTION_COST;
@@ -139,7 +146,7 @@ function showStation() {
   stationElement('update-junction').hidden = !junction || station.closed;
   stationElement<HTMLButtonElement>('update-junction').disabled = !!junction?.on && junction.platform === departure.platform;
   stationElement('off-junction').hidden = !junction?.on || station.closed;
-  stationText('pin-entrance-content','PLAT ' + station.boards.entrance);
+  stationText('pin-entrance-content',station.holdingEntrance ? 'WAIT HERE' : 'PLAT ' + station.boards.entrance);
   stationText('pin-concourse-content',station.advertOn ? 'ADVERT' : 'PLAT ' + station.boards.concourse);
   stationElement('pin-concourse').dataset.state = station.advertOn ? 'advert' : 'directions';
   stationText('pin-junction-content',station.junctionOn ? 'PLAT ' + junction?.platform :
@@ -172,6 +179,7 @@ function showStation() {
 }
 
 const stationActions = {
+  'hold-entrance': () => station.holdEntrance(),
   'update-entrance': () => station.publish('entrance'),
   'update-concourse': () => station.publish('concourse'),
   'hire-junction': () => station.hireJunction(),
@@ -184,7 +192,8 @@ const stationActions = {
   }
 };
 const stationActionNotes: Record<string,() => string> = {
-  'update-entrance': () => 'The entrance board now sends new arrivals to Platform ' + station.departure.platform + '.',
+  'hold-entrance': () => 'Entrance board asks new arrivals to wait. The advert continues its duties.',
+  'update-entrance': () => station.lastRelease ? station.lastRelease + ' released towards Platform ' + station.departure.platform + '. The entrance is clear for further waiting.' : 'The entrance board now sends new arrivals to Platform ' + station.departure.platform + '.',
   'update-concourse': () => 'The concourse board now shows Platform ' + station.departure.platform + '.',
   'hire-junction': () => 'Junction display ordered. It will be ready after 4 seconds on the countdown.',
   'update-junction': () => 'The junction display now points to Platform ' + station.departure.platform + '.',

@@ -7,9 +7,27 @@ const INSTALLATION_ORDERS = [
   {name:'Sponsor screen', content:'Half a Kitchen · Opening offer', playlist:'ads', x:14, y:7}
 ] as const;
 
+const SPONSOR_SITES = {
+  opening:{x:14,y:7,label:'Opening queue', audience:'Opening guests'},
+  delivery:{x:7,y:8,label:'Delivery gate', audience:'Delivery drivers'}
+} as const;
+type SponsorSite = keyof typeof SPONSOR_SITES;
+
 class InstallationContract {
   readonly network = new Simulation('extension');
   orderIndex = 0;
+  sponsorSite: SponsorSite = 'opening';
+
+  get orders() {
+    return INSTALLATION_ORDERS.map((order,index) =>
+      index === 2 ? {...order,...SPONSOR_SITES[this.sponsorSite]} : order);
+  }
+
+  chooseSponsorSite(site:SponsorSite): boolean {
+    if (this.orderIndex !== 2 || this.screenAt(this.orders[2])) return false;
+    this.sponsorSite = site;
+    return true;
+  }
   clearance: {removed:boolean; dark:string[]; survived:string[]} | null = null;
 
   constructor() {
@@ -17,7 +35,7 @@ class InstallationContract {
   }
 
   get currentOrder() {
-    return INSTALLATION_ORDERS[this.orderIndex] ?? null;
+    return this.orders[this.orderIndex] ?? null;
   }
 
   screenAt(site: Point) {
@@ -54,14 +72,14 @@ class InstallationContract {
     if (removed) this.network.remove(x, y);
     const dark:string[] = [];
     const survived:string[] = [];
-    for (const order of INSTALLATION_ORDERS) {
+    for (const order of this.orders) {
       (this.screenAt(order)?.connected ? survived : dark).push(order.name);
     }
     this.clearance = {removed, dark, survived};
   }
 
   get readyToOpen(): boolean {
-    return this.clearance !== null && INSTALLATION_ORDERS.every(order => {
+    return this.clearance !== null && this.orders.every(order => {
       const screen = this.screenAt(order);
       return screen?.connected && !screen.fault && screen.content === order.playlist;
     });

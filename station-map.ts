@@ -150,10 +150,16 @@ class StationMap {
       const firstLeg = step < 1;
       const end = map.platforms[passenger.platform];
       const queue = {x:end.x+(passenger.place%2)*.20,y:end.y+Math.floor(passenger.place/2)*.35};
-      const start = firstLeg ? map[passenger.board] : map.junction;
+      const queueSlot = passenger.holding ?? passenger.releasedFrom;
+      const waitingPoint = queueSlot === undefined ? map[passenger.board] : {
+        x:map.entrance.x - .27 + (queueSlot%2)*.34,
+        y:map.entrance.y + 1.20 + Math.floor(queueSlot/2)*.33
+      };
+      const start = firstLeg ? waitingPoint : map.junction;
       const target = firstLeg ? map.junction : queue;
       const portion = firstLeg ? step : (step-1)/(STATION_WALK_SECONDS-1);
       let point = {x:start.x+(target.x-start.x)*portion,y:start.y+(target.y-start.y)*portion};
+      if (passenger.holding !== undefined) point = waitingPoint;
       const crossing = passenger.crossing;
       if (crossing) {
         const progress = Math.min(1,Math.max(0,(time-crossing.started)/RECALL_SECONDS));
@@ -165,7 +171,7 @@ class StationMap {
         point = {x:from.x+(to.x-from.x)*factor,y:from.y+(to.y-from.y)*factor};
       }
       const [x,y] = this.renderer.iso(point.x,point.y);
-      const stride = !passenger.reached || crossing ? Math.round(Math.sin(time*20)) : 0;
+      const stride = (passenger.holding === undefined && !passenger.reached) || crossing ? Math.round(Math.sin(time*20)) : 0;
       this.renderer.drawVisitor(Math.round(x),Math.round(y)+stride,0,0,passenger.board === 'entrance' ? '#d08166' : '#6ca5af');
     }
     for (const platform of [1,2] as const) {

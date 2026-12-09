@@ -2,6 +2,8 @@ type StationBoard = 'entrance' | 'concourse';
 type Platform = 1|2;
 type StationPassenger = {
   board:StationBoard; platform:Platform; entered:number; reached:boolean; place:number;
+  holding?: number;
+  releasedFrom?: number;
   crossing?: {started:number; place:number};
 };
 const STATION_WALK_SECONDS = 3;
@@ -36,10 +38,12 @@ class StationContract {
   missed = 0;
   refunded = 0;
   rescued = 0;
-  outcomes: {directed:number; missed:number; refunded:number; rescued:number; crossing:number}[] = [];
+  outcomes: {directed:number; missed:number; refunded:number; rescued:number; crossing:number; held?:number; lateRelease?:number}[] = [];
   boards: Record<StationBoard,Platform> = {entrance:1,concourse:1};
   advertInterrupted = false;
   junction: {platform:Platform; readyAt:number; on:boolean}|null = null;
+  holdingEntrance = false;
+  lastRelease = 0;
   passengers: StationPassenger[] = [];
   last: StationPassenger|null = null;
 
@@ -48,6 +52,15 @@ class StationContract {
   get final() { return this.closed && this.round === DEPARTURES.length-1; }
   get advertOn() { return !this.advertInterrupted && this.elapsed < this.departure.advertSeconds; }
   get junctionOn() { return !!this.junction?.on && this.elapsed >= this.junction.readyAt; }
+
+  get holdingCount() { return this.passengers.filter(passenger => passenger.holding !== undefined).length; }
+
+  holdEntrance(): boolean {
+    if (this.closed || this.holdingEntrance) return false;
+    this.holdingEntrance = true;
+    this.lastRelease = 0;
+    return true;
+  }
 
   get crossingCount() { return this.passengers.filter(passenger => passenger.crossing).length; }
   get wrongQueue() { return this.missed - this.crossingCount; }
@@ -74,7 +87,7 @@ class StationContract {
   }
 
   publish(board: StationBoard): boolean {
-    if (this.closed || (this.boards[board] === this.departure.platform && (board === 'entrance' || !this.advertOn))) return false;
+    if (this.closed || (this.boards[board] === this.departure.platform && (board === 'entrance' ? !this.holdingEntrance : !this.advertOn))) return false;
     if (board === 'concourse' && this.advertOn) {
       if (this.cash < this.departure.refund) return false;
       this.refunded += this.departure.refund;
@@ -82,6 +95,17 @@ class StationContract {
       this.advertInterrupted = true;
     }
     this.boards[board] = this.departure.platform;
+    if (board === 'entrance') {
+      this.holdingEntrance = false;
+      this.lastRelease = this.holdingCount;
+      for (const passenger of this.passengers) {
+        if (passenger.holding === undefined) continue;
+        passenger.releasedFrom = passenger.holding;
+        passenger.holding = undefined;
+        passenger.entered = this.elapsed;
+        passenger.platform = this.departure.platform;
+      }
+    }
     return true;
   }
 
@@ -111,6 +135,8 @@ class StationContract {
     this.elapsed = this.directed = this.missed = this.rescued = 0;
     this.last = null;
     this.passengers = [];
+    this.holdingEntrance = false;
+    this.lastRelease = 0;
     this.advertInterrupted = false;
     if (this.junction) this.junction.readyAt = 0;
     return true;
@@ -125,7 +151,8 @@ class StationContract {
       const [,board] = arrival;
       const initial = board === 'concourse' && this.advertOn ?
         (this.departure.platform === 1 ? 2 : 1) : this.boards[board];
-      this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0});
+      this.passengers.push({board,platform:initial,entered:this.elapsed,reached:false,place:0,
+        holding: board === 'entrance' && this.holdingEntrance ? this.holdingCount : undefined});
     }
     for (const passenger of this.passengers) {
       if (passenger.crossing && this.elapsed >= passenger.crossing.started + RECALL_SECONDS) {
@@ -136,12 +163,13 @@ class StationContract {
         this.missed--;
         this.rescued++;
       }
-      if (passenger.reached) continue;
+      if (passenger.reached || passenger.holding !== undefined) continue;
       const walking = this.elapsed - passenger.entered;
       if (walking === 1) {
         if (this.junctionOn && this.junction) passenger.platform = this.junction.platform;
         passenger.place = this.passengers.filter(other =>
-          other !== passenger && other.entered < passenger.entered && other.platform === passenger.platform).length;
+          other !== passenger && other.holding === undefined && (other.entered < passenger.entered ||
+            (other.entered === passenger.entered && (other.releasedFrom ?? -1) < (passenger.releasedFrom ?? -1))) && other.platform === passenger.platform).length;
       }
       if (walking < STATION_WALK_SECONDS) continue;
       passenger.reached = true;
@@ -149,7 +177,12 @@ class StationContract {
       if (passenger.platform === this.departure.platform) this.directed++;
       else this.missed++;
     }
-    if (this.closed) this.outcomes.push({directed:this.directed,missed:this.missed,
-      refunded:this.advertInterrupted ? this.departure.refund : 0,rescued:this.rescued,crossing:this.crossingCount});
+    if (this.closed) {
+      const held = this.holdingCount;
+      const lateRelease = this.passengers.filter(passenger => passenger.releasedFrom !== undefined && !passenger.reached).length;
+      this.outcomes.push({directed:this.directed,missed:this.missed+held+lateRelease,
+        refunded:this.advertInterrupted ? this.departure.refund : 0,rescued:this.rescued,crossing:this.crossingCount,
+        ...(held ? {held} : {}), ...(lateRelease ? {lateRelease} : {})});
+    }
   }
 }

@@ -137,3 +137,33 @@ test('waiting out the second advert only leaves room to recall part of the crowd
   assert.equal(station.directed,7);
   assert.equal(station.outcomes[1].crossing,5);
 });
+
+test('the entrance hold keeps arrivals out of platform counts until released', () => {
+  const station = new StationContract();
+  assert(station.holdEntrance());
+  for (let i = 0; i < 4; i++) station.tick();
+  assert.equal(station.holdingCount, 2);
+  assert(station.advertOn);
+  assert.equal(station.directed, 0);
+  assert(station.publish('entrance'));
+  assert.equal(station.lastRelease, 2);
+  for (let i = 0; i < 3; i++) station.tick();
+  assert.equal(station.directed, 2);
+  assert.equal(station.cash, 60);
+});
+
+test('passengers still held or walking at departure count as missed', () => {
+  for (const release of [false,true]) {
+    const station = new StationContract();
+    station.holdEntrance();
+    while (station.elapsed < 27) station.tick();
+    if (release) station.publish('entrance');
+    station.tick();
+    const result = station.outcomes[0];
+    assert.equal(result.directed + result.missed, 12);
+    assert.equal(release ? result.lateRelease : result.held, 6);
+    assert(station.nextDeparture());
+    assert.equal(station.holdingEntrance, false);
+    assert.equal(station.holdingCount, 0);
+  }
+});

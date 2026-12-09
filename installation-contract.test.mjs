@@ -55,3 +55,18 @@ test('the separate parcel feed stays live when the shared crossing goes dark', (
   assert.equal(contract.readyToOpen, true);
   assert.equal(contract.network.cash, 0);
 });
+
+test('the delivery site draws directly from the cabinet and survives the cut', () => {
+  const contract = new InstallationContract();
+  layRun(contract, [[9,8],[10,8],[11,8],[12,8],[13,8]]);
+  for (let i = 0; i < 2; i++) {
+    assert.match(contract.mountCurrentScreen(), /^Built/);
+    assert.match(contract.signOffCurrentOrder(), /commissioned/);
+  }
+  assert(contract.chooseSponsorSite('delivery'));
+  assert.match(contract.mountCurrentScreen(), /Online/);
+  assert(!contract.chooseSponsorSite('opening'));
+  assert.match(contract.signOffCurrentOrder(), /commissioned/);
+  assert.equal(contract.clearance.survived.join(), 'Sponsor screen');
+  assert.equal(contract.clearance.dark.length, 2);
+});
