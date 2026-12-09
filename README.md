@@ -96,7 +96,7 @@ remaining distinction. A shorter or failed replay leaves an existing pass intact
 
 Sandbox opens in **Free build** at King’s Cross Concourse. Build without a
 deadline, spending cap or power cap. Inspect a working screen to give it a test
-fault, then repair it or watch an engineer respond. Pick **12-month challenge**
+fault, then repair it or watch an engineer respond. Opening a new estate asks before clearing a run you have changed. Pick **12-month challenge**
 and **Open new estate** for the scored version.
 
 Start beside the green comms cabinet. Hover over a tile

@@ -991,7 +991,29 @@ element('again').addEventListener('click', () => {
   reset([...contract.programme]);
   startButton.focus();
 });
-element('reset').addEventListener('click', () => reset());
+const restartBenchDialog = element<HTMLDialogElement>('restart-bench-dialog');
+let resumeAfterRestartPrompt = false;
+element('reset').addEventListener('click', () => {
+  const initial = new BenchContract();
+  const changed = contractStarted || openingResult || tested || contract.benchProgramme ||
+    contract.programme.some((notice,index) => notice !== initial.programme[index]);
+  if (!changed || contract.closed) {
+    reset();
+    return;
+  }
+  resumeAfterRestartPrompt = running;
+  running = false;
+  render();
+  restartBenchDialog.returnValue = 'keep';
+  restartBenchDialog.showModal();
+});
+restartBenchDialog.addEventListener('close', () => {
+  if (restartBenchDialog.returnValue === 'restart') reset();
+  else {
+    running = resumeAfterRestartPrompt;
+    render();
+  }
+});
 element('practice').addEventListener('click',() => {
   practice = running = true;
   practiceSeconds = contract.elapsed;

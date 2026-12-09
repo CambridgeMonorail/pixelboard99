@@ -287,13 +287,24 @@ mapCanvas.addEventListener('keydown', event => {
     }
 });
 document.addEventListener('keydown', event => {
-    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open || restartEstateDialog.open) return;
     const next = tools[Number(event.key) - 1];
     if (next) changeTool(next);
 });
 uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
 cablePicker.addEventListener('change',render);
-uiElement('restart').addEventListener('click', restart);
+const restartEstateDialog = uiElement<HTMLDialogElement>('restart-estate-dialog');
+uiElement('restart').addEventListener('click', () => {
+    if (!game.tick && game.ledger.length <= 1) {
+        restart();
+        return;
+    }
+    restartEstateDialog.returnValue = 'keep';
+    restartEstateDialog.showModal();
+});
+restartEstateDialog.addEventListener('close', () => {
+    if (restartEstateDialog.returnValue === 'restart') restart();
+});
 uiElement('help').addEventListener('click', () => helpDialog.showModal());
 uiElement('sound').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -316,7 +327,7 @@ uiElement('ledger').addEventListener('click', () => {
 
 render();
 setInterval(() => {
-    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open || restartEstateDialog.open) return;
     for (let n = 0; n < speed; n++) game.step();
     render();
 }, 100);

@@ -65,6 +65,11 @@ dialog{background:#d6d7c6;border:3px solid;border-color:#fff8e1 #4b574b #4b574b 
 <footer class="foot"><div><label for="sandbox-mode">Mode </label><select id="sandbox-mode" class="picker"><option value="free">Free build</option><option value="challenge">12-month challenge</option></select> <label for="scenario">Estate </label><select id="scenario" class="picker"></select> <button class="btn" id="restart">Open new estate</button></div><div><button id="help" class="btn">How to play</button> <button id="sound" class="btn" aria-pressed="false">Sound off</button></div></footer>
 </div>
 </main></div>
+<dialog id="restart-estate-dialog" aria-labelledby="restart-estate-title">
+<div class="bar" id="restart-estate-title">Replace this estate?</div>
+<div class="dialog-body"><p>Your current installation and its operating history will be cleared.</p>
+<form method="dialog"><button class="btn primary" value="keep" autofocus>Keep this estate</button> <button class="btn" value="restart">Open new estate</button></form></div>
+</dialog>
 <dialog id="ledger-dialog"><div class="bar">Financial ledger <form method="dialog"><button class="btn" aria-label="Close ledger">×</button></form></div><div class="dialog-body"><p id="ledger-total"></p><div class="ledger-list"><table aria-label="Recent transactions"><tbody id="ledger-items"></tbody></table></div></div></dialog>
 <dialog id="outcome-dialog"><div class="bar" id="outcome-title">Contract decision</div><div class="dialog-body"><p id="outcome-text"></p><form method="dialog"><button class="btn primary">Inspect estate</button></form></div></dialog>
 <dialog id="help-dialog"><div class="bar">Estate induction <form method="dialog"><button class="btn" aria-label="Close help">×</button></form></div><div class="dialog-body"><ol><li>Find the green comms cabinet on the concourse. Choose <strong>Lay cable</strong> and click a tile beside it. Extend the run one tile at a time.</li><li>Choose <strong>Build screen</strong> and place a display on a clear tile beside the run. Use <strong>Inspect</strong> to change the playlist.</li><li>Press <strong>Play</strong> to let a month run. Repair failures yourself or hire a field engineer. Use the ledger to see where the money went.</li></ol><p>Free build has no deadline, spending cap or power cap. Inspect a working screen to give it a test fault. Choose 12-month challenge and Open new estate to play for targets with a fixed budget. Closing the tab ends the run.</p><p><a href="./estate.html" download="signage-tycoon-99-sandbox.html">Download a standalone copy</a></p></div></dialog>
@@ -1226,13 +1231,24 @@ mapCanvas.addEventListener('keydown', event => {
     }
 });
 document.addEventListener('keydown', event => {
-    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    if (event.target instanceof HTMLSelectElement || ledgerDialog.open || outcomeDialog.open || helpDialog.open || restartEstateDialog.open) return;
     const next = tools[Number(event.key) - 1];
     if (next) changeTool(next);
 });
 uiElement('hire').addEventListener('click', () => { report(game.hire()); tone(440); render(); });
 cablePicker.addEventListener('change',render);
-uiElement('restart').addEventListener('click', restart);
+const restartEstateDialog = uiElement                   ('restart-estate-dialog');
+uiElement('restart').addEventListener('click', () => {
+    if (!game.tick && game.ledger.length <= 1) {
+        restart();
+        return;
+    }
+    restartEstateDialog.returnValue = 'keep';
+    restartEstateDialog.showModal();
+});
+restartEstateDialog.addEventListener('close', () => {
+    if (restartEstateDialog.returnValue === 'restart') restart();
+});
 uiElement('help').addEventListener('click', () => helpDialog.showModal());
 uiElement('sound').addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -1255,7 +1271,7 @@ uiElement('ledger').addEventListener('click', () => {
 
 render();
 setInterval(() => {
-    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open) return;
+    if (!speed || ledgerDialog.open || outcomeDialog.open || helpDialog.open || restartEstateDialog.open) return;
     for (let n = 0; n < speed; n++) game.step();
     render();
 }, 100);
