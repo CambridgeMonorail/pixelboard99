@@ -1070,14 +1070,18 @@ function openBenchContract() {
   element(focus).focus();
 }
 for (const id of ['enter-game','play-bench']) element(id).addEventListener('click',openBenchContract);
-element('game-home').addEventListener('click',() => {
+function showGameHome(showRegister: boolean) {
   running = false;
   render();
   element('game-screen').hidden = true;
   element('title-screen').hidden = false;
   showPersonnelFile();
-  element('enter-game').focus();
-});
+  const target = element(showRegister ? 'register-heading' : 'enter-game');
+  target.focus();
+  if (showRegister) target.scrollIntoView({block:'start'});
+}
+element('game-home').addEventListener('click', () => showGameHome(false));
+element('game-register').addEventListener('click', () => showGameHome(true));
 if (location.protocol === 'file:') {
   element('estate-link').hidden = true;
   element('report-station').hidden = true;

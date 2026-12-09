@@ -55,6 +55,7 @@ h2{font-size:19px}
 [hidden]{display:none!important}
 @media(max-width:820px){main{margin:4px}.layout{grid-template-columns:1fr;grid-template-areas:"station-job" "station-map"}}
 .departure-recap{list-style:none;margin:8px 0;padding:0}.departure-recap li{margin:5px 0;padding:6px 8px;background:#eae4cf;border:1px solid #a2a38e}.departure-recap strong{margin-inline-end:6px}
+#station-replay{display:inline-block;text-decoration:none}
 </style>
 </head>
 <body>
@@ -79,7 +80,7 @@ h2{font-size:19px}
 <p id="station-report-text"></p>
 <p id="station-distinction"></p><p id="station-save-note" role="status"></p>
 <button class="btn primary" id="next-departure">Prepare the second departure</button>
-<a href="./platform-indifference.html" id="station-replay" hidden>Try a different decision</a>
+<a href="./platform-indifference.html" class="btn primary" id="station-replay" hidden>Replay station contract</a>
 </div>
 </div></section>
 <section class="panel station-map-panel" aria-label="Station map and passenger routes">
@@ -1434,8 +1435,8 @@ function showStation() {
     ? 'Get at least nine of twelve passengers onto each train. The first passengers come through the entrance. The concourse board has a paid booking. You can change the signs before starting the clock.'
     : 'The concourse gets the first four arrivals and its advert runs until four seconds before departure. Your cash and signs carry over. The junction is the last display passengers see.');
   stationText('station-clock',String(STATION_DURATION - station.elapsed) + ' s');
-  stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Rush running' : 'Rush paused');
-  stationText('station-toggle',stationRunning ? 'Pause rush' : station.elapsed ? 'Resume rush' : 'Start departure countdown');
+  stationText('station-speed',station.closed ? 'Train departed' : stationRunning ? 'Countdown running' : 'Countdown paused');
+  stationText('station-toggle',stationRunning ? 'Pause countdown' : station.elapsed || pausedFraction ? 'Resume countdown' : 'Start departure countdown');
   stationText('board-entrance',departure.train + ' · Platform ' + station.boards.entrance);
   stationText('board-concourse',station.advertOn ? 'Half a Kitchen · Paid advert · ' + (departure.advertSeconds-station.elapsed) + ' s'
     : departure.train + ' · Platform ' + station.boards.concourse);
