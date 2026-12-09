@@ -2,10 +2,10 @@
 
 **Britain needs screens. Unfortunately, you’re in charge.**
 
-It’s 1999. National Display Provision Ltd. has given you a modest budget, a
-retail park and fifteen seconds of airtime. The shop needs customers to find
-their parcels. Half a Kitchen has already paid for an advert. Graham would
-like written assurance that everything will still work in January.
+Run the public screens in a 1999 retail park and railway station. Choose
+what each screen shows, fit new displays and fix the ones that go blank.
+People need directions. Half a Kitchen has paid for an advert on the same
+screen.
 
 **Build your empire. Satisfy the Authority. Achieve adequacy.**
 

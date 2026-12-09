@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signage Tycoon ’99</title>
-<meta name="description" content="A browser management comedy about running public screens in 1999. Get shoppers to the right bench, sell airtime and keep the displays switched on.">
+<meta name="description" content="Run the public screens in a 1999 retail park and railway station. Give people directions, run paid adverts and fix screens when they go blank.">
 <link rel="canonical" href="https://cambridgemonorail.github.io/signage-tycoon-99/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cambridgemonorail.github.io/signage-tycoon-99/">
 <meta property="og:title" content="Signage Tycoon ’99">
-<meta property="og:description" content="A browser management comedy about running public screens in 1999. Get shoppers to the right bench, sell airtime and keep the displays switched on.">
+<meta property="og:description" content="Run the public screens in a 1999 retail park and railway station. Give people directions, run paid adverts and fix screens when they go blank.">
 <meta property="og:image" content="https://cambridgemonorail.github.io/signage-tycoon-99/assets/retail-park.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="800">
@@ -41,7 +41,8 @@
 .title-body{padding:clamp(16px,4vw,52px);background:#203930;color:#fff4d2}
 .title-body h1{font:900 clamp(36px,6vw,72px)/.95 Impact,'Arial Black',sans-serif;margin:15px 0}
 .title-body p{max-width:52ch;line-height:1.5}
-.title-body .controls{padding:12px 0 0}
+.title-body .controls{padding:8px 0 0}
+.first-shift-note{margin:8px 0 0;color:#e4dfc1;font-size:13px}
 .title-body .btn{color:#203930}
 .session-bar h1{font:inherit;margin:0}
 .session-bar .btn{padding:2px 8px}.session-links{display:flex;gap:6px;flex-wrap:wrap}
@@ -104,19 +105,20 @@
 <div>
 <h1>Signage Tycoon ’99</h1>
 <p class="title-lead">Britain needs screens. Unfortunately, you’re in charge.</p>
-<p>Run a public screen network in this browser management comedy. Get shoppers where they’re going, sell airtime and keep the displays switched on. You have fifteen seconds of airtime and three departments who’ve each booked all of it.</p>
-<div class="controls"><button type="button" id="enter-game" class="btn primary" aria-describedby="first-contract-title">▶ Start first shift</button><a id="title-sandbox" class="btn" href="./estate.html">Sandbox mode</a><button type="button" id="title-help" class="btn">How to play</button></div>
+<p>Run the public screens in a retail park and a railway station. Choose what each screen shows, fit new displays and fix the ones that go blank. People need directions. Half a Kitchen has paid for an advert on the same screen.</p>
+<div class="controls"><button type="button" id="enter-game" class="btn primary" aria-describedby="first-shift-note">▶ Start first shift</button><a id="title-sandbox" class="btn" href="./estate.html">Sandbox mode</a><button type="button" id="title-help" class="btn">How to play</button></div>
+<p id="first-shift-note" class="first-shift-note">First shift · About five minutes. Start by changing one sign and watching where a shopper goes.</p>
 </div>
 <img class="title-cover" src="TITLE_ART_DATA" width="1200" height="800" alt="A British retail park at dusk. Shoppers puzzle over directions while an engineer attends to an enormous public display.">
 </div>
 <section id="contract-register" aria-labelledby="register-heading"><h2 id="register-heading">Contract Register</h2><p class="personnel-intro">Personnel File · Best results and distinctions saved in this browser.</p>
 <article class="contract-card" id="first-contract">
 <div class="contract-art" role="img" aria-label="Jean between the old bench and the new waiting seat"><span class="contract-bench"></span><span class="contract-bench"></span><span class="art-person"></span></div>
-<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>One misplaced customer. Three competing priorities.</p><div class="personnel-summary" id="personnel-bench" hidden></div><button type="button" class="btn contract-play" id="play-bench">Play A Bench Too Far</button></div>
+<div><small>Contract 001 · Lower Grumbling Retail Park · 5 minutes</small><h2 id="first-contract-title">A Bench Too Far</h2><p>The parcel counter has moved its waiting seat. Fix the entrance directions, then decide when the same screen should run an advert.</p><div class="personnel-summary" id="personnel-bench" hidden></div><button type="button" class="btn contract-play" id="play-bench">Play A Bench Too Far</button></div>
 </article>
 <article class="contract-card">
 <div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
-<div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>The train has moved. The advert is running beautifully.</p><div class="personnel-summary" id="personnel-station" hidden></div><a class="btn contract-play" id="play-station" href="./platform-indifference.html">Play Platform Indifference</a></div>
+<div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>Send passengers to the new platform while a paid advert occupies the departures board. The advert is running beautifully.</p><div class="personnel-summary" id="personnel-station" hidden></div><a class="btn contract-play" id="play-station" href="./platform-indifference.html">Play Platform Indifference</a></div>
 </article></section>
 </div></section>
 <div id="game-screen" hidden>
