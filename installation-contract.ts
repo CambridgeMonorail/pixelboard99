@@ -7,27 +7,51 @@ const INSTALLATION_ORDERS = [
   {name:'Sponsor screen', content:'Half a Kitchen · Opening offer', playlist:'ads', x:14, y:7}
 ] as const;
 
-const SPONSOR_SITES = {
-  opening:{x:14,y:7,label:'Opening queue', audience:'Opening guests'},
-  delivery:{x:7,y:8,label:'Delivery gate', audience:'Delivery drivers'}
-} as const;
-type SponsorSite = keyof typeof SPONSOR_SITES;
+type InstallationSite = Point & {label:string; audience:number|null; note:string};
+const INSTALLATION_SITES: readonly InstallationSite[][] = [
+  [
+    {x:11,y:7,label:'Main entrance',audience:0,note:'Shoppers pass it on the way in.'},
+    {x:8,y:10,label:'West walkway',audience:0,note:'Shoppers can read it from the west approach. You can feed it without touching the crossing.'},
+    {x:7,y:9,label:'Goods office',audience:null,note:'Faces the staff door. Shoppers enter on the other side.'}
+  ],
+  [
+    {x:13,y:7,label:'Concourse',audience:1,note:'Parcel customers pass it before joining the queue.'},
+    {x:13,y:10,label:'Collection walkway',audience:1,note:'Faces the parcel customers on the south walkway.'},
+    {x:12,y:4,label:'Service lane',audience:null,note:'Faces the staff lane. Parcel customers cannot see it.'}
+  ],
+  [
+    {x:14,y:7,label:'Opening queue',audience:2,note:'Opening guests face the display.'},
+    {x:7,y:8,label:'Delivery gate',audience:3,note:'Drivers see the advert. Opening guests see the back of the display.'}
+  ]
+];
+const INSTALLATION_AUDIENCES = ['Arriving shoppers','Parcel customers','Opening guests','Delivery drivers'];
 
 class InstallationContract {
   readonly network = new Simulation('extension');
   orderIndex = 0;
-  sponsorSite: SponsorSite = 'opening';
+  private siteChoices = [0,0,0];
 
   get orders() {
     return INSTALLATION_ORDERS.map((order,index) =>
-      index === 2 ? {...order,...SPONSOR_SITES[this.sponsorSite]} : order);
+      ({...order,...INSTALLATION_SITES[index][this.siteChoices[index]]}));
   }
 
-  chooseSponsorSite(site:SponsorSite): boolean {
-    if (this.orderIndex !== 2 || this.screenAt(this.orders[2])) return false;
-    this.sponsorSite = site;
+  get deliverySponsor() { return this.orders[2].audience === 3; }
+
+  selectSite(index:number): boolean {
+    if (!this.currentOrder || !INSTALLATION_SITES[this.orderIndex][index] || this.screenAt(this.currentOrder)) return false;
+    this.siteChoices[this.orderIndex] = index;
     return true;
   }
+
+  get matchingAudiences(): boolean[] {
+    return this.orders.map((order,index) => order.audience === index);
+  }
+
+  isMount(x:number,y:number): boolean {
+    return INSTALLATION_SITES.some(sites => sites.some(site => site.x === x && site.y === y));
+  }
+
   clearance: {removed:boolean; dark:string[]; survived:string[]} | null = null;
 
   constructor() {
@@ -54,8 +78,7 @@ class InstallationContract {
   }
 
   cableIssue(x:number, y:number, kind:CableKind): string|null {
-    if (this.orders.some(site => site.x === x && site.y === y) ||
-        Object.values(SPONSOR_SITES).some(site => site.x === x && site.y === y)) {
+    if (this.isMount(x,y)) {
       return 'Leave the display mount clear. The cable goes on the tile beside it.';
     }
     if (this.clearance && kind === 'tape' && x === DELIVERY_CROSSING.x && y === DELIVERY_CROSSING.y) {
@@ -78,6 +101,31 @@ class InstallationContract {
     const credit = CABLE_OPTIONS[kind].cost;
     this.network.cash += credit;
     return 'Cable lifted. £' + credit + ' returned to the budget. Please wind it neatly.';
+  }
+
+  previewFeed(site:Point): Point[] | null {
+    const live = cabinetReach(this.network.cabinet,this.network.cables);
+    if (touchesNetwork(site.x,site.y,this.network.cabinet,live)) return [];
+    const frontier = [[this.network.cabinet], ...Array.from(live, key => {
+      const [x,y] = key.split(',').map(Number);
+      return [{x,y}];
+    })];
+    const visited = new Set(frontier.map(([{x,y}]) => `${x},${y}`));
+    while (frontier.length) {
+      const path = frontier.shift()!;
+      const {x,y} = path.at(-1)!;
+      for (const tile of [{x:x+1,y},{x:x-1,y},{x,y:y+1},{x,y:y-1}]) {
+        if (tile.x < 8 || tile.x > 14 || tile.y < 5 || tile.y > 9 || this.isMount(tile.x,tile.y)) continue;
+        if (this.clearance && tile.x === DELIVERY_CROSSING.x && tile.y === DELIVERY_CROSSING.y) continue;
+        const key = `${tile.x},${tile.y}`;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        const next = [...path,tile];
+        if (Math.abs(tile.x-site.x)+Math.abs(tile.y-site.y) === 1) return next.slice(1);
+        frontier.push(next);
+      }
+    }
+    return null;
   }
 
   canSignOff(): boolean {

@@ -21,12 +21,12 @@ button:disabled{opacity:.65;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2px}
 .cable-plan{position:relative}
 .cable-point{position:absolute;transform:translate(-50%,-50%);width:10.7%;height:10.5%;clip-path:polygon(41% 0,100% 44%,59% 100%,0 56%);padding:0;border:0;background:#254336a6;color:#fff3c4;font:bold 19px Tahoma,sans-serif}
-.cable-point:hover,.cable-point:focus-visible{background:#f0d486;color:#182f27;outline:0}
+.site-marker{position:absolute;transform:translate(-50%,-50%);border:1px solid #f3db9b;border-radius:50%;width:24px;height:24px;padding:0;background:#263c31;color:#fff1c0;font:bold 13px Tahoma,sans-serif}.site-marker[aria-pressed=true]{background:#efd182;color:#203930}.cable-point:hover,.cable-point:focus-visible{background:#f0d486;color:#182f27;outline:0}
 .cable-point[data-state=live]{background:#69532f;color:#f9d589}
 .cable-point[data-state=blocked]{border-color:transparent;background:transparent;color:transparent;pointer-events:none}
 .cable-point[data-state=preview]{background:#28605ab8;color:#e4ffff}
 .cable-point[aria-disabled=true]{pointer-events:none}
-.cable-tools{padding:7px 10px;display:flex;gap:7px 14px;align-items:center;flex-wrap:wrap;background:#e9e8d6}
+.site-option{display:block;margin:4px 0}.site-option small{display:block;margin-left:22px}.cable-tools{padding:7px 10px;display:flex;gap:7px 14px;align-items:center;flex-wrap:wrap;background:#e9e8d6}
 .cable-tools label{display:inline-flex;gap:4px;align-items:center}
 #plan{display:block;width:100%;height:auto;background:#243d32}
 .legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0;padding:7px 10px;font-size:13px}
@@ -62,6 +62,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <div class="cable-plan" id="installation-scene" data-phase="ready">
 <canvas id="plan" width="720" height="350" role="img" aria-label="Installation plan. The cabinet feeds screens A, B and C through adjacent cable tiles."></canvas>
 <div id="cable-points" role="group" aria-label="Cable tiles"></div>
+<div id="site-markers" role="group" aria-label="Mounting sites"></div>
 </div>
 <p class="legend"><span><b>+</b> Select a square to lay cable</span><span><b>━</b> Installed cable</span><span><b>┄</b> Route preview</span><span><b>×</b> Cable removed</span><span><b>→</b> Audience sightline</span></p>
 <div class="body"><ul id="screen-list" aria-label="Screen status"></ul></div>
@@ -72,12 +73,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <h2 id="order-title"></h2>
 <p id="brief">Put three displays live before the ribbon is cut. Facilities will remove surface cable from the marked delivery crossing after the third sign-off. You can reroute before opening. Facilities has specified a clear crossing. Procurement has specified gaffer tape. The ribbon is on a separate contract.</p>
 <p id="reserve"></p>
-<fieldset id="sponsor-sites" hidden>
-<legend>Sponsor mounting site</legend>
-<label><input type="radio" name="sponsor-site" value="opening" checked> Opening queue <span id="opening-site-cost"></span></label>
-<label><input type="radio" name="sponsor-site" value="delivery"> Delivery gate · £0 cable</label>
-<p id="sponsor-sightline"></p>
+<fieldset id="mounting-sites" hidden>
+<legend>Choose a mounting site</legend>
+<div id="site-choices"></div>
+<p id="site-sightline"></p>
+<button class="btn" type="button" id="site-feed">Preview cable to selected site</button>
 </fieldset>
+<p id="opening-audience" hidden></p>
 <details id="route-guide"><summary>Route suggestions</summary><div id="route-options" aria-label="Cable route previews"></div></details>
 <div class="actions">
 <button class="btn" id="mount">Mount display · £295</button>
@@ -85,7 +87,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a7630f;outline-offset:2p
 <button class="btn primary" id="open-extension" hidden>Open the extension</button>
 </div>
 <section id="clearance-report" hidden><h2>Facilities clearance</h2><p id="clearance-story"></p></section>
-<section id="certificate" hidden><h2 id="certificate-heading" tabindex="-1">Certificate of Adequacy</h2><p id="certificate-story"></p><p id="replay-brief"></p><div class="actions"><button class="btn" id="replay">Replay installation</button><a class="btn" href="./index.html#contract-register">Choose another contract</a></div></section>
+<section id="certificate" hidden><h2 id="certificate-heading" tabindex="-1">Certificate of Adequacy</h2><p id="certificate-story"></p><p id="certificate-audience"></p><p id="replay-brief"></p><div class="actions"><button class="btn" id="replay">Replay installation</button><a class="btn" href="./index.html#contract-register">Choose another contract</a></div></section>
 </div>
 </section>
 </div>

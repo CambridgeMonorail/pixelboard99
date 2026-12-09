@@ -6,6 +6,7 @@ type InstallationVisitor = {
   leg: number;
   position: Point;
   delay: number;
+  reader?:Point;
 };
 type InstallationWalk = {approach:Point[]; onward:Point[]; destination:string};
 const INSTALLATION_WALKS: InstallationWalk[] = [
@@ -26,7 +27,7 @@ class InstallationCrowd {
     })));
   readonly reached = INSTALLATION_WALKS.map(() => 0);
 
-  step(seconds:number, canRead:readonly boolean[], delivery:boolean) {
+  step(seconds:number, canRead:readonly boolean[], delivery:boolean, readers:readonly (Point|undefined)[] = []) {
     for (const person of this.visitors) {
       if (person.route === 3 && !delivery) continue;
       const route = INSTALLATION_WALKS[person.route];
@@ -41,13 +42,21 @@ class InstallationCrowd {
         person.delay = 1 + person.slot*.24;
         continue;
       }
+      const reader = readers[person.route] ?? route.approach.at(-1)!;
+      if (person.phase === 'waiting' && person.reader &&
+          (reader.x !== person.reader.x || reader.y !== person.reader.y)) {
+        person.phase = 'entering';
+        person.leg = route.approach.length-1;
+      }
       if (person.phase === 'waiting') {
         if (!canRead[person.route]) continue;
         person.phase = 'following';
         person.leg = 0;
       }
       const path = person.phase === 'entering' ? route.approach : route.onward;
-      const target = path[person.leg];
+      const target = person.phase === 'entering' && person.leg === path.length-1 ? reader :
+        person.phase === 'entering' && readers[person.route] ? {x:reader.x-.36,y:path[person.leg].y} :
+        path[person.leg];
       const x = target.x + person.slot*.21;
       const y = target.y + person.slot*.03;
       const dx = x-person.position.x;
@@ -64,6 +73,7 @@ class InstallationCrowd {
       if (person.leg < path.length) continue;
       if (person.phase === 'entering') {
         person.phase = 'waiting';
+        person.reader = reader;
         person.delay = .28 + person.slot*.2;
       } else {
         person.phase = 'arrived';

@@ -67,9 +67,9 @@ test('the delivery site draws directly from the cabinet and survives the cut', (
     assert.match(contract.mountCurrentScreen(), /^Built/);
     assert.match(contract.signOffCurrentOrder(), /commissioned/);
   }
-  assert(contract.chooseSponsorSite('delivery'));
+  assert(contract.selectSite(1));
   assert.match(contract.mountCurrentScreen(), /Online/);
-  assert(!contract.chooseSponsorSite('opening'));
+  assert(!contract.selectSite(0));
   assert.match(contract.signOffCurrentOrder(), /commissioned/);
   assert(contract.clearDeliveryCrossing());
   assert.equal(contract.clearance.survived.join(), 'Sponsor screen');
@@ -100,4 +100,25 @@ test('conduit on the crossing survives clearance', () => {
   assert.equal(contract.clearance.removed, false);
   assert.equal(contract.readyToOpen, true);
   assert.equal(contract.network.cash, 70);
+});
+
+test('the west walkway trades a short independent feed for a different entrance mount', () => {
+  const contract = new InstallationContract();
+  assert(contract.selectSite(1));
+  const west = contract.currentOrder;
+  assert.equal(west.label, 'West walkway');
+  assert.equal(contract.previewFeed(west).length, 1);
+  layRun(contract, [[8,9]]);
+  assert.match(contract.mountCurrentScreen(), /Online/);
+  assert(!contract.selectSite(0));
+  assert.equal(contract.matchingAudiences[0], true);
+});
+
+test('staff-facing placements can be powered without reaching the required audience', () => {
+  const contract = new InstallationContract();
+  assert(contract.selectSite(2));
+  layRun(contract, [[8,9]]);
+  assert.match(contract.mountCurrentScreen(), /Online/);
+  assert.match(contract.signOffCurrentOrder(), /commissioned/);
+  assert.equal(contract.matchingAudiences[0], false);
 });

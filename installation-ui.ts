@@ -15,6 +15,7 @@ let clearanceInProgress = false;
 let facilitiesProgress = 0;
 const reduceInstallationMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const crowd = new InstallationCrowd();
+const audienceCheckMinimum = 2;
 const coats = ['#e1a66f','#75a9b2','#c3aadd','#89b275'];
 const audiences = ['Arriving shoppers','People in the parcel queue','Opening guests'];
 const outageReactions = [
@@ -32,7 +33,7 @@ function routeOptions(): InstallationRoute[] {
     {name:'Temporary crossing', detail:'Shorter and cheaper. Facilities will lift this cable before opening.', tiles:CROSSING_RUN[0]},
     {name:'Shopfront route', detail:'Runs around the delivery crossing and stays in place.', tiles:SHOPFRONT_RUN[0]}
   ];
-  if (order === 2 && install.sponsorSite === 'delivery') return [];
+  if (order === 2 && install.deliverySponsor) return [];
   if (order === 1 || order === 2) {
     const crossing = install.network.cables.has(tileKey(DELIVERY_CROSSING));
     const mainTiles = crossing ? CROSSING_RUN : SHOPFRONT_RUN;
@@ -59,14 +60,14 @@ function drawInstallationPerson(x:number,y:number,coat:string,lookingAside = fal
 function readableDisplays(): boolean[] {
   const live = install.orders.map((site,index) =>
     index < install.orderIndex && Boolean(install.screenAt(site)?.connected));
-  return [live[0],live[1],install.sponsorSite === 'opening' && live[2],
-    install.sponsorSite === 'delivery' && live[2]];
+  return [live[0] && install.matchingAudiences[0],live[1] && install.matchingAudiences[1],
+    !install.deliverySponsor && live[2],install.deliverySponsor && live[2]];
 }
 
 function drawVisitors() {
   const reduced = reduceInstallationMotion.matches;
   for (const person of crowd.visitors) {
-    if (person.route === 3 && install.sponsorSite !== 'delivery') continue;
+    if (person.route === 3 && !install.deliverySponsor) continue;
     if (person.phase === 'entering' && person.delay > 0) continue;
     const route = INSTALLATION_WALKS[person.route];
     const moving = person.phase === 'entering' || person.phase === 'following';
@@ -89,7 +90,7 @@ function updateAudienceTraffic() {
   const rows = document.querySelectorAll<HTMLElement>('[data-traffic]');
   for (const row of rows) {
     const index = Number(row.dataset.traffic);
-    const atGate = index === 2 && install.sponsorSite === 'delivery';
+    const atGate = index === 2 && install.deliverySponsor;
     const route = atGate ? 3 : index;
     const group = crowd.visitors.filter(person => person.route === route);
     const waiting = group.filter(person => person.phase === 'waiting').length;
@@ -234,21 +235,26 @@ function drawPlan() {
     label('×',crossX,crossY+8,'#ffc2ad',42);
     label('CLEARED',crossX,crossY-22,'#ffe8da',13);
   }
-  if (install.orderIndex >= 2) {
-    for (const [site, point] of Object.entries(SPONSOR_SITES)) {
-      const [x,y] = planPoint(point);
-      const active = site === install.sponsorSite;
-      const audienceY = site === 'opening' ? y-69 : y+72;
-      ink.strokeStyle = active ? '#c9ffff' : '#929d8d';
-      ink.lineWidth = 2;
-      ink.setLineDash([4,4]);
-      ink.beginPath();
-      ink.moveTo(x,y);
-      ink.lineTo(x,audienceY);
-      ink.stroke();
+  const current = install.currentOrder;
+  if (current && !install.screenAt(current)) {
+    for (const site of INSTALLATION_SITES[install.orderIndex]) {
+      const [x,y] = planPoint(site);
+      const selected = site.x === current.x && site.y === current.y;
+      const accent = site.audience === null ? '#e2b78f' : coats[site.audience];
+      ink.strokeStyle = accent;
+      ink.lineWidth = selected ? 3 : 1;
+      ink.setLineDash(selected ? [] : [4,4]);
+      ink.strokeRect(x-26,y-18,52,36);
       ink.setLineDash([]);
-      label(site === 'opening' ? 'OPENING GUESTS' : 'DELIVERY DRIVERS', site === 'opening' ? x+44 : x-16, audienceY-5, ink.strokeStyle, 12);
-      if (!active) label('○',x,y+5,ink.strokeStyle,18);
+      if (selected) {
+        const [ax,ay] = planPoint(readerPoint(site));
+        ink.strokeStyle = accent;
+        ink.beginPath();
+        ink.moveTo(x,y);
+        ink.lineTo(ax,ay);
+        ink.stroke();
+        label(site.audience === null ? 'STAFF ONLY' : INSTALLATION_AUDIENCES[site.audience].toUpperCase(),ax,ay-12,accent,10);
+      }
     }
   }
   install.orders.forEach((order,index) => {
@@ -281,10 +287,10 @@ function drawPlan() {
       label(assigned ? ['SHOPS →','PARCELS →','½ KITCHEN'][index] : 'TEST CARD',x,y+3,'#e8ffde',7);
     }
     label(screen ? screen.connected ? 'ONLINE' : 'NO FEED' : 'EMPTY',x,y-22,ink.strokeStyle,13);
-    if (index < 2) label(['ARRIVALS','PARCELS'][index],x,y-40,'#e9e4c2',12);
+    if (index < 2 && (screen || index !== install.orderIndex)) label(['ARRIVALS','PARCELS'][index],x,y-40,'#e9e4c2',12);
   });
   for (const [index,route] of INSTALLATION_WALKS.entries()) {
-    if (index === 3 && install.sponsorSite !== 'delivery') continue;
+    if (index === 3 && !install.deliverySponsor) continue;
     const destination = route.onward.at(-1)!;
     const [x,y] = planPoint(destination);
     ink.fillStyle = '#264737';
@@ -378,6 +384,76 @@ installElement('cable-tools').addEventListener('change', event => {
   renderInstallation();
 });
 
+function readerPoint(site:InstallationSite): Point {
+  if (site.y === 10) return {x:site.x-.18,y:site.y-.46};
+  if (site.y === 4 || site.audience === null) return {x:site.x-.22,y:site.y+.4};
+  if (site.audience === 3) return {x:site.x+.30,y:site.y+.64};
+  return {x:site.x-.25,y:site.y-.94};
+}
+
+function renderSiteChoices() {
+  const options = installElement('site-choices');
+  const current = install.currentOrder;
+  const choosing = Boolean(current && !install.screenAt(current));
+  installElement('mounting-sites').hidden = !choosing;
+  const markers = installElement('site-markers');
+  markers.replaceChildren();
+  if (!choosing || !current) return;
+  options.replaceChildren();
+  for (const [index,site] of INSTALLATION_SITES[install.orderIndex].entries()) {
+    const label = document.createElement('label');
+    label.className = 'site-option';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'mounting-site';
+    radio.value = String(index);
+    radio.checked = site.x === current.x && site.y === current.y;
+    const who = site.audience === null ? 'Staff only' : INSTALLATION_AUDIENCES[site.audience];
+    const details = document.createElement('small');
+    const suggested = install.previewFeed(site);
+    const feed = suggested && newRouteTiles(install.network,suggested);
+    details.textContent = who + ' · ' + (feed ? feed.length ? 'about ' + money(feed.length*CABLE_OPTIONS.tape.cost) + ' in tape' : 'already fed' : 'requires a new feed');
+    label.append(radio,' ' + site.label,details);
+    options.append(label);
+    const marker = document.createElement('button');
+    marker.className = 'site-marker';
+    marker.type = 'button';
+    marker.setAttribute('aria-label','Preview ' + site.label + ' mounting site');
+    marker.setAttribute('aria-pressed',String(radio.checked));
+    marker.textContent = String(index+1);
+    const [x,y] = planPoint(site);
+    marker.style.left = (x+27)/plan.width*100 + '%';
+    marker.style.top = (y+14)/plan.height*100 + '%';
+    marker.addEventListener('click',() => selectMountingSite(index,false));
+    markers.append(marker);
+  }
+  installElement('site-sightline').textContent = current.note;
+  installElement<HTMLButtonElement>('site-feed').disabled = !install.previewFeed(current)?.length;
+}
+
+function missedAudiences() {
+  return INSTALLATION_AUDIENCES.slice(0,3).filter((_,index) => !install.matchingAudiences[index]);
+}
+
+function pendingAudiences() {
+  return INSTALLATION_AUDIENCES.slice(0,3).filter((_,index) => install.matchingAudiences[index] && crowd.reached[index] < audienceCheckMinimum);
+}
+
+function updateOpeningAudience() {
+  const summary = installElement('opening-audience');
+  const button = installElement<HTMLButtonElement>('open-extension');
+  const needed = pendingAudiences();
+  const missing = missedAudiences();
+  button.disabled = !install.readyToOpen || needed.length > 0;
+  summary.hidden = !install.readyToOpen || clearanceInProgress || opened;
+  if (summary.hidden) return;
+  button.textContent = missing.length ? 'Open with audience shortfall' : 'Open the extension';
+  const message = needed.length ? 'Watch for two people from each covered group to reach their destination. Still checking: ' + needed.join(', ') + '.' :
+    missing.length ? 'The screens are live. These audiences still have no visible message: ' + missing.join(', ') + '.' :
+    'All three audiences have reached their destinations. The ribbon may now be released.';
+  if (summary.textContent !== message) summary.textContent = message;
+}
+
 function renderInstallation() {
   const order = install.currentOrder;
   const mounted = order && install.screenAt(order);
@@ -393,25 +469,16 @@ function renderInstallation() {
   commission.hidden = !order;
   commission.disabled = !install.canSignOff();
   installElement('open-extension').hidden = Boolean(order) || opened || clearanceInProgress;
-  installElement<HTMLButtonElement>('open-extension').disabled = !install.readyToOpen;
-  const sitePicker = installElement<HTMLFieldSetElement>('sponsor-sites');
-  sitePicker.hidden = install.orderIndex !== 2;
-  sitePicker.disabled = Boolean(mounted);
-  const mainTiles = install.network.cables.has(tileKey(DELIVERY_CROSSING)) ? CROSSING_RUN : SHOPFRONT_RUN;
-  const openingCableCost = newRouteTiles(install.network,[...mainTiles[1],...mainTiles[2]]).length*CABLE_OPTIONS.tape.cost;
-  installElement('opening-site-cost').textContent = '· about ' + money(openingCableCost) + ' cable';
-  installElement('sponsor-sightline').textContent = install.sponsorSite === 'opening'
-    ? 'Opening guests can see the advert here. Extra cable: ' + money(openingCableCost) + '.'
-    : 'The cabinet is next door. Extra cable: £0. Delivery drivers see the advert. Opening guests see the back of the display.';
+  renderSiteChoices();
+  updateOpeningAudience();
   installElement('installation-next').textContent = opened ? 'Read the certificate, then replay or choose another contract.' :
     clearanceInProgress ? 'Watch the delivery crossing and see which displays keep their picture.' :
-    !order ? install.readyToOpen ? 'Choose Open the extension to finish.' : 'Extend live cable around the cleared tile, or lay conduit across it.' :
+    !order ? install.readyToOpen ? 'Check the audience results before opening.' : 'Extend live cable around the cleared tile, or lay conduit across it.' :
     install.canSignOff() ? 'Choose Put message on screen and sign off.' :
     mounted?.connected ? 'Reconnect any earlier display marked NO FEED before signing off.' :
     cableTool === 'lift' ? 'Select a cable tile marked − to lift it, or switch back to Lay tape.' :
     mounted ? 'Select highlighted squares to extend a live cable to the display.' :
-    install.orderIndex === 2 ? 'Compare the sponsor sites, then mount the display and connect it.' :
-    'Mount the display or select a highlighted square beside the cabinet.';
+    'Compare mounting sites and their audiences, then mount the display and connect it.';
   const list = installElement('screen-list');
   list.replaceChildren();
   install.orders.forEach((site,index) => {
@@ -419,21 +486,21 @@ function renderInstallation() {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     name.textContent = String.fromCharCode(65+index) + ' · ' + site.name;
-    name.style.borderInlineStart = '4px solid ' + coats[index === 2 && install.sponsorSite === 'delivery' ? 3 : index];
+    name.style.borderInlineStart = '4px solid ' + coats[index === 2 && install.deliverySponsor ? 3 : index];
     name.style.paddingInlineStart = '5px';
     const state = document.createElement('span');
     state.className = 'state';
     state.dataset.state = screen ? screen.connected ? 'online' : 'dark' : 'empty';
     state.textContent = screen ? screen.connected ? 'Online' : 'No feed' : 'Not mounted';
     const copy = document.createElement('small');
-    const audience = index === 2 ? SPONSOR_SITES[install.sponsorSite].audience : audiences[index];
+    const audience = site.audience === null ? 'Staff at ' + site.label.toLowerCase() : audiences[site.audience] ?? INSTALLATION_AUDIENCES[site.audience];
     const signed = index < install.orderIndex;
-    const reaction = index === 2 && install.sponsorSite === 'delivery' ? deliveryReaction : outageReactions[index];
+    const reaction = index === 2 && install.deliverySponsor ? deliveryReaction : outageReactions[index];
     copy.textContent = audience + ' see ' + (screen?.connected ?
       (signed ? '“' + site.content + '”.' : 'a test card.') :
       screen ? 'a blank screen.' : 'an empty mount.');
     if (signed && screen && !screen.connected) copy.textContent += ' ' + reaction;
-    if (index === 2 && install.sponsorSite === 'delivery') copy.textContent += ' Opening guests still have no advert.';
+    if (site.audience !== index) copy.textContent += ' ' + INSTALLATION_AUDIENCES[index] + ' cannot see this display.';
     const traffic = document.createElement('small');
     traffic.className = 'audience-traffic';
     traffic.dataset.traffic = String(index);
@@ -550,18 +617,23 @@ installElement('commission').addEventListener('click', () => {
   document.querySelector<HTMLButtonElement>('#mount:not([hidden])')?.focus();
 });
 installElement('open-extension').addEventListener('click', () => {
-  if (!install.readyToOpen) return;
+  if (!install.readyToOpen || pendingAudiences().length) return;
   opened = true;
   installElement('notice').textContent = 'The extension is open. All three screens have a feed.';
   const dark = install.clearance?.dark ?? [];
   installElement('certificate-story').textContent = dark.length ?
     dark.join(', ') + ' lost their feed when Facilities lifted the crossing cable. Your reroute restored service. All three displays were live at opening. The ribbon was also cut. ' + money(install.network.cash) + ' left.'
     : 'All three displays stayed live when Facilities cleared the crossing. The ribbon was cut. The cable was not. ' + money(install.network.cash) + ' left.';
-  if (install.sponsorSite === 'delivery') {
-    installElement('certificate-heading').textContent = 'Certificate of Adequacy · Sponsor requirement outstanding';
-    installElement('certificate-story').textContent += ' The advert reached the delivery drivers. Picture excellent. Opening guests behind it.';
+  const missing = missedAudiences();
+  if (missing.length) {
+    installElement('certificate-heading').textContent = 'Certificate of Adequacy · Audience shortfall';
+    installElement('certificate-story').textContent += ' ' + missing.join(', ') +
+      ' could not see their display. All three screens passed the electrical check. Both facts have been retained.';
   }
-  const replayBrief = install.sponsorSite === 'delivery' ? 'Try delivering the advert to the opening queue.' :
+  installElement('certificate-audience').textContent = INSTALLATION_WALKS.slice(0,3).map((walk,index) =>
+    crowd.reached[index] + ' reached the ' + walk.destination).join(' · ') +
+    (install.deliverySponsor ? ' · ' + crowd.reached[3] + (crowd.reached[3] === 1 ? ' driver' : ' drivers') + ' reached the delivery bay' : '') + '.';
+  const replayBrief = missing.length ? 'Try a site that faces the missing audience.' :
     dark.length ? 'Try an opening with zero outages.' :
     install.network.cash < 100 ? 'Try opening with £100 left and all three screens still live.' :
     'Budget returned with £100 or more unspent. Procurement is investigating.';
@@ -570,12 +642,28 @@ installElement('open-extension').addEventListener('click', () => {
   renderInstallation();
   installElement('certificate-heading').focus();
 });
-installElement('sponsor-sites').addEventListener('change', event => {
-  const input = event.target as HTMLInputElement;
-  if (!install.chooseSponsorSite(input.value as SponsorSite)) return;
+function selectMountingSite(index:number, fromList:boolean) {
+  if (!install.selectSite(index)) return;
   preview = undefined;
-  installElement('notice').textContent = SPONSOR_SITES[install.sponsorSite].audience + ' are in view. Compare the cable cost before mounting.';
+  const site = install.currentOrder!;
+  installElement('notice').textContent = site.label + ' selected. ' + site.note;
   renderInstallation();
+  if (fromList) installElement('site-choices').querySelector<HTMLInputElement>('input:checked')?.focus({preventScroll:true});
+  else installElement('site-markers').querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
+}
+
+installElement('site-choices').addEventListener('change', event => {
+  selectMountingSite(Number((event.target as HTMLInputElement).value),true);
+});
+installElement('site-feed').addEventListener('click', () => {
+  const site = install.currentOrder;
+  if (!site) return;
+  const tiles = install.previewFeed(site);
+  if (!tiles?.length) return;
+  preview = {name:site.label, detail:site.note, tiles};
+  installElement('notice').textContent = 'Cable to ' + site.label + ' · ' + money(newRouteTiles(install.network,tiles).length*CABLE_OPTIONS.tape.cost) + ' in tape.';
+  drawPlan();
+  updateCablePoints();
 });
 installElement('replay').addEventListener('click', () => location.reload());
 renderInstallation();
@@ -585,7 +673,9 @@ function animateInstallationVisitors(now:number) {
   const elapsed = now - lastCrowdFrame;
   if (elapsed >= 32) {
     lastCrowdFrame = now;
-    crowd.step(Math.min(.12,elapsed/1000),readableDisplays(),install.sponsorSite === 'delivery');
+    const readers = install.orders.slice(0,2).map(site => site.audience === null ? undefined : readerPoint(site));
+    crowd.step(Math.min(.12,elapsed/1000),readableDisplays(),install.deliverySponsor,readers);
+    updateOpeningAudience();
     if (!clearanceInProgress) drawPlan();
     updateAudienceTraffic();
   }
