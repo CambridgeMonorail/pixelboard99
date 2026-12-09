@@ -32,6 +32,7 @@ let parcelWalkers: {from: Point; path: Point; to: Point; start: number; colour: 
 let contract = new BenchContract();
 let world = new Simulation();
 let running = false;
+let contractStarted = false;
 let practice = false;
 let fast = false;
 let tested = false;
@@ -86,7 +87,7 @@ function reset() {
   world.screens = [makeScreen(entranceDisplay)];
   world.cables.set('7,8','conduit');
   world.cables.set('6,8','conduit');
-  running = practice = fast = tested = false;
+  running = practice = fast = tested = contractStarted = false;
   tenths = practiceSeconds = 0;
   inspected = null;
   openDesk('playlist');
@@ -372,16 +373,18 @@ function drawCustomer(x: number,y: number,coat: string,stride = 0) {
 function render() {
   const remaining = SHIFT_SECONDS - contract.elapsed;
   clock.textContent = practice ? 'PRACTICE' : shiftTimeLabel(remaining);
-  put('clock-label',running ? 'Shift running' : contract.closed && !practice ? 'Shift closed' : 'Shift paused');
+  put('clock-label',running ? 'Countdown running' : contract.closed && !practice ? 'Contract ended' :
+    contractStarted ? 'Countdown paused' : 'Practice · countdown off');
   startButton.disabled = tutorial !== 'done' || running || contract.millennium === 'pending' || contract.bookingPending || (contract.closed && !practice);
-  const playLabel = contract.elapsed && !contract.closed ? 'Resume shift' : 'Start shift';
+  const playLabel = practice ? 'Resume practice' : contractStarted && !contract.closed ? 'Resume countdown' : 'Start 5-minute contract';
   startButton.title = playLabel;
   startButton.textContent = '▶ ' + playLabel;
   const playlistStart = element<HTMLButtonElement>('start-from-playlist');
-  playlistStart.hidden = contract.elapsed > 0 || running || contract.closed;
+  playlistStart.hidden = contractStarted || contract.closed;
   playlistStart.disabled = startButton.disabled;
   startButton.setAttribute('aria-label',playLabel);
   pauseButton.disabled = !running;
+  element('contract-brief').hidden = tutorial !== 'done' || contractStarted || contract.closed;
   speedButton.setAttribute('aria-pressed',String(fast));
   speedButton.title = fast ? 'Return to normal speed' : 'Fast forward ×4';
   put('speed-label',fast ? '4×' : '1×');
@@ -515,8 +518,8 @@ function render() {
     practice ? 'Practice is off the clock. The signed report stays as filed.' :
     contract.closed ? 'The shift is closed. Review the figures or open another shift.' :
     running ? 'New faults pause the shift.' :
-    !tested ? 'Test the entrance programme first. Open the player register to check its status.' :
-    contract.elapsed === 0 ? 'Revise and test the slots, or start the shift when ready.' : 'Resume the shift when ready.');
+    !tested ? 'Test the entrance programme first. Open Players to see which screens are working.' :
+    contract.elapsed === 0 ? 'Test your signs or start the 5-minute contract.' : 'Choose Resume countdown when ready.');
   if (!element('desk-results-view').hidden) renderLiveTargets();
   if (contract.last.length) {
     element('observations').replaceChildren(...contract.last.map(reaction => {
@@ -661,7 +664,7 @@ function runPreview(notice: 'paid'|'replacement') {
   put('preview-headline',signContent[notice].headline);
   put('preview-copy',signContent[notice].copy);
 
-  put('preview-summary','Observation underway. Shift paused.');
+  put('preview-summary','Practice shoppers are watching. The contract clock is paused.');
   let seconds = 0;
   function showPeople() {
     element('preview-people').replaceChildren(...patrons.map(person => {
@@ -872,8 +875,8 @@ for (const response of ['test','declare'] as const) {
   element('millennium-' + response).addEventListener('click', () => {
     if (!contract.answerMillennium(response === 'test')) return;
     put('millennium-result',response === 'test'
-      ? 'Dave checked the clock and disabled automatic restarts for the shift. Resume shift when ready.'
-      : 'Graham has signed the assurance. Scheduled restarts remain in place. Resume shift when ready.');
+      ? 'Dave checked the clock and disabled automatic restarts for the shift. Choose Resume countdown to continue.'
+      : 'Graham has signed the assurance. Scheduled restarts remain in place. Choose Resume countdown to continue.');
     render();
     startButton.focus();
   });
@@ -886,6 +889,7 @@ startButton.addEventListener('click',() => {
     element('preview-air').hidden = element('preview-card').hidden = true;
     put('preview-summary','Preview ended when the shift started.');
   }
+  contractStarted = true;
   running = true;
   render();
 });
@@ -966,6 +970,9 @@ for (const help of document.querySelectorAll('.distinction-goals')) {
 }
 
 reset();
+put('contract-targets', 'Guide at least ' + TARGET.correct + ' shoppers to seat C and earn ' + TARGET.paid +
+  ' paid views by showing adverts. Send at most ' + TARGET.wrong + ' to the old seat and let at most ' +
+  PARCEL_QUEUE_LIMIT + ' leave without directions.');
 showPersonnelFile();
 window.addEventListener('pageshow',showPersonnelFile);
 window.addEventListener('storage',showPersonnelFile);

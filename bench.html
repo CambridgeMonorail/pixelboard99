@@ -44,6 +44,9 @@
 .title-body .controls{padding:8px 0 0}
 .first-shift-note{margin:8px 0 0;color:#e4dfc1;font-size:13px}
 .title-body .btn{color:#203930}
+.title-footer{display:flex;justify-content:flex-end;margin-top:12px}
+.title-footer a{padding:5px 0;color:#e4dfc1;font-size:13px}
+.title-footer a:hover,.title-footer a:focus-visible{color:#fff4d2}
 .session-bar h1{font:inherit;margin:0}
 .session-bar .btn{padding:2px 8px}.session-links{display:flex;gap:6px;flex-wrap:wrap}
 .columns.induction{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
@@ -87,6 +90,7 @@
 .parcel-map-key i{display:inline-block;width:10px;height:10px;border:1px solid #534a3b;margin-right:5px}
 .parcel-waiting{background:#ecac72}.parcel-directed{background:#9ee3ad}.parcel-left{background:#e69b9a}
 .parcel-map-key p{flex-basis:100%;margin:3px 0 0}
+.contract-brief{border-top:1px solid #8b9581;background:#f1e6c6}.contract-brief p{font-size:13px}
 .slot-sign{display:grid;gap:2px;margin-top:4px;padding:6px 8px;border:2px solid #59685a;background:#19392f;color:#f8efc9;font:12px/1.35 ui-monospace,monospace}
 .slot-sign[data-notice=paid]{background:#202261;color:#fff1bf;border-color:#bc8d5f}
 .slot-effect{font-size:12px}
@@ -120,14 +124,20 @@
 <div class="contract-art station-icon" aria-hidden="true">1 → 2</div>
 <div><small>Contract 002 · Middle Wittering Central · 1 minute</small><h2>Platform Indifference</h2><p>Send passengers to the new platform while a paid advert occupies the departures board. The advert is running beautifully.</p><div class="personnel-summary" id="personnel-station" hidden></div><a class="btn contract-play" id="play-station" href="./platform-indifference.html">Play Platform Indifference</a></div>
 </article></section>
+<footer class="title-footer"><a href="https://github.com/CambridgeMonorail/signage-tycoon-99" aria-label="Signage Tycoon ’99 source on GitHub"><span aria-hidden="true">&lt;/&gt;</span> GitHub</a></footer>
 </div></section>
 <div id="game-screen" hidden>
 <header class="bar session-bar"><h1>A Bench Too Far · Lower Grumbling Retail Park</h1><div class="session-links"><button class="btn" id="game-home">Home</button><button class="btn" id="game-help">How to play</button></div></header>
 <div class="content">
 <div class="columns induction" id="game-columns">
 <div class="panel estate-view">
-  <div class="bar"><span>Estate plan</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Shift paused</small></div></div>
-  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start shift" title="Start shift">▶ Start shift</button><button class="btn" id="pause" aria-label="Pause shift" title="Pause shift" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
+  <div class="bar"><span>Retail park map</span><div class="clock"><span id="clock">05:00</span><small id="clock-label">Practice · countdown off</small></div></div>
+  <div class="controls" id="shift-controls" hidden><button class="btn primary" id="start" aria-label="Start 5-minute contract" title="Start 5-minute contract">▶ Start 5-minute contract</button><button class="btn" id="pause" aria-label="Pause countdown" title="Pause countdown" disabled>Ⅱ</button><button class="btn" id="speed" aria-label="Fast forward ×4" title="Fast forward ×4" aria-pressed="false">»</button><span id="speed-label" aria-hidden="true">1×</span></div>
+  <section class="body contract-brief" id="contract-brief" aria-label="How to pass" hidden>
+    <strong>How to pass by closing time</strong>
+    <p id="contract-targets"></p>
+    <p>Starting the contract brings in shoppers and starts the countdown. You can pause to read a job or change a sign. The clock pauses for booked adverts and new faults.</p>
+  </section>
   <div class="metrics" id="shift-metrics" hidden><span id="correct">Replacement 0 / 95</span><span id="paid">Paid 0 / 110</span><span id="wrong">Original 0 / max 34</span><span id="dwell">Attention 0 s</span><span id="cash">Funds £850</span><span id="live-queue">Parcel queue 0</span></div>
   <section id="airtime" class="body" aria-label="Booked airtime" hidden>
     <strong>Half a Kitchen · booked airtime</strong>
@@ -158,16 +168,16 @@
 <button class="btn" id="desk-playlist" aria-pressed="true" aria-controls="desk-playlist-view">Playlist</button>
 <button class="btn" id="desk-jobs" aria-pressed="false" aria-controls="desk-jobs-view">Job inbox</button>
 <button class="btn" id="desk-players" aria-pressed="false" aria-controls="desk-players-view">Players</button>
-<button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Shift results</button>
+<button class="btn" id="desk-results" aria-pressed="false" aria-controls="desk-results-view">Contract targets</button>
 </nav>
 <div class="right" id="desk-playlist-view">
-<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. A shopper sees the message that is on when they arrive. Half a Kitchen has three separate five-second bookings that take over the entrance screen.</p><div class="preview"><strong>Try the display before the shift</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
+<section class="panel"><div class="bar">Entrance screen playlist</div><div class="body"><p id="playlist-coach" class="task-note">Next, try the advert. The same screen has to guide customers and earn money from airtime.</p><p class="brief">Each slot is five seconds. A shopper sees the message that is on when they arrive. Half a Kitchen has three separate five-second bookings that take over the entrance screen.</p><div class="preview"><strong>Try the screen before customers arrive</strong><p>Half a Kitchen has bought airtime. Try its advert, then compare it with the directions. The same three people pass the screen in both tests.</p>
 <div class="controls"><button class="btn primary" id="try-ad">Try Half a Kitchen advert</button><button class="btn" id="try-directions">Try directions</button></div>
 <p id="preview-air" class="now" hidden></p><div id="preview-card" class="preview-card" hidden><strong id="preview-headline"></strong><span id="preview-copy"></span></div><ul id="preview-people" class="preview-grid" aria-label="Preview shoppers"></ul>
-<p id="preview-summary" role="status">No simulated views or seconds are charged to the shift.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start shift</button></div><p class="brief">Testing is free. Press Start shift when you’re ready for customers to arrive and the five-minute clock to run.</p><p id="test-result" role="status"></p><button class="btn" id="open-bakery-job" hidden>Read optional bakery job</button></div></section>
+<p id="preview-summary" role="status">Practice results stay separate from your contract score.</p></div><div id="playlist-slots"><div class="slots" id="entrance"></div></div><p id="entrance-now" class="now"></p><div class="controls"><button class="btn" id="test">Test all three slots</button><button class="btn primary" id="start-from-playlist">Start 5-minute contract</button></div><p class="brief">Try any messages here. The results count once you start the contract.</p><p id="test-result" role="status"></p><button class="btn" id="open-bakery-job" hidden>Read optional bakery job</button></div></section>
 </div>
 <div class="right" id="desk-jobs-view" hidden>
-<p class="now" id="desk-inbox-empty">No open jobs. Start the shift when ready.</p>
+<p class="now" id="desk-inbox-empty">No open jobs. More requests arrive after you start the contract.</p>
 <section class="panel"><div class="bar">Optional distinctions</div><div class="body"><p class="distinction-goals"></p></div></section>
 <section class="panel" id="bakery-ticket" hidden><h2 class="bar" id="bakery-heading" tabindex="-1">Bakery ticket · Q-01</h2><div class="body">
 <p>The bakery queue is blocking the fire exit at <strong>D</strong>. Send its next three customers to the marked waiting line. Half a Kitchen has paid £20 for the entrance screen during their arrival.</p>
@@ -178,7 +188,7 @@
 <p id="site-description" role="status">Pick a location to see what it costs and what happens if the cable fails.</p>
 </fieldset>
 <div class="controls" id="bakery-actions"><button class="btn primary" id="bakery-install" disabled>Install selected display</button><button class="btn" id="bakery-interrupt">Replace the entrance advert with bakery directions · refund £20</button></div>
-<p id="bakery-result" role="status"></p><p class="task-note">You can leave this job open and press ▶ above the map. If you take it, missed bakery customers during a cable outage count toward your result.</p>
+<p id="bakery-result" role="status"></p><p class="task-note">You can leave this job open and choose Start 5-minute contract above the map. If you take it, missed bakery customers during a cable outage count toward your result.</p>
 </div></section>
 <section class="panel" id="millennium-memo" hidden><h2 class="bar" id="millennium-heading" tabindex="-1" style="margin:0">Fax from Graham · Regional Operations</h2><div class="body">
 <p>The board requires written confirmation that the entrance player is Millennium ready. The supplier cannot confirm that its test software is Millennium ready. Dave can test the entrance screen for £40 and prevent its first Windows outage. Filing the form is free. If the screen goes blue, you can repair it during the shift.</p>
@@ -208,12 +218,12 @@
 </div>
 </div>
 </div>
-<footer class="footer"><button class="btn" id="reset">New shift</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
+<footer class="footer"><button class="btn" id="reset">Restart contract</button><a id="estate-link" href="./estate.html">Open the other estates</a></footer>
 </div>
 </div>
 </main>
 <dialog id="game-guide" aria-labelledby="guide-title"><div class="bar" id="guide-title">Shift induction</div><div class="body">
-<ol><li>Change the message on the entrance screen, then watch Jean walk to the seat where staff bring parcels.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Press ▶ to run the shift, Ⅱ to pause, or » to toggle 4× speed.</li><li>Read jobs as they arrive. A fault pauses the clock and opens the affected player.</li></ol>
+<ol><li>Change the message on the entrance screen, then watch Jean walk to the seat where staff bring parcels.</li><li>Try the advert and directions. Set the three playlist slots and test the loop.</li><li>Choose Start 5-minute contract to bring in shoppers. Use Pause countdown to take a moment, or » to run at four times normal speed.</li><li>Read jobs as they arrive. A fault pauses the clock and shows which screen needs attention.</li></ol>
 <p>Your certificate is issued at closing. Closing the tab ends the shift.</p>
 <form method="dialog"><button class="btn primary">Close instructions</button></form></div></dialog>
 <dialog id="report"><div class="bar">National Display Provision Ltd. · End of shift</div><div class="body"><h2>Certificate of Adequacy</h2><p>Signage Tycoon ’99 · A Bench Too Far</p><p id="decision"></p><p id="personnel-save-note" role="status"></p><section aria-labelledby="distinction-heading"><h3 id="distinction-heading">Optional distinctions</h3><ul id="distinctions"></ul></section><ul class="report" id="checks"></ul><div class="controls"><button class="btn primary" id="again">Try another programme</button><button class="btn" id="practice">Keep operating</button></div></div></dialog>

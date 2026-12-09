@@ -32,7 +32,7 @@ own installation.
 
 Then run the Half a Kitchen advert and the directions past the same three
 shoppers. See who stops, how long they watch and who misses the sign. Once
-you’ve tested the programme, press **▶** to start the shift.
+you’ve tested the programme, choose **Start 5-minute contract** to begin the countdown.
 
 ## What you do on the job
 
@@ -59,15 +59,15 @@ you’ve tested the programme, press **▶** to start the shift.
    shoppers leave without directions) or **Budget Restraint** (£875 left).
 
 The playlist shows the sign each slot puts on screen and how shoppers respond. Use **Playlist** to test messages and the full three-slot loop, **Job inbox** to answer requests and
-**Players** to commission or repair a display. **Shift results** shows the
+**Players** to commission or repair a display. **Contract targets** shows the
 live contract targets, how far you are from each one, and recent observations. **Ⅱ** pauses the clock and **»** toggles
 fast-forward.
 
-**Start shift** begins the five-minute clock and brings in live customers.
+**Start 5-minute contract** begins the five-minute clock and brings in live customers.
 Playlist tests are off the clock and show their result next to the start controls. Choose **Read optional bakery job** to inspect the request before starting. During play, Half a Kitchen has three
 five-second entrance-screen bookings. Run the advert to earn views, or refund
 £12 and put parcel directions on the entrance screen for that booking.
-At most 30 parcel shoppers may leave without directions for the contract to pass.
+To pass, direct at least 95 shoppers to the new seat and earn at least 110 paid views. Send at most 34 shoppers to the old seat and let at most 30 parcel shoppers leave without directions.
 A commissioned bench screen can give directions during the advert. Watch the map to see parcel shoppers wait, walk to collection or leave. The paved spur beside seat C leads to the parcel hatch.
 
 ## Beyond the first shift
