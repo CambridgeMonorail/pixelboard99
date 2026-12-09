@@ -77,6 +77,12 @@ function reset() {
   contract = new BenchContract();
   parcelWalkers = [];
   world = new Simulation();
+  // The contract adds pedestrian connections for the parcel and bakery queues.
+  for (const x of [7, 12, 13]) {
+    for (const y of [9, 10, 11]) world.grid[y][x] = 'path';
+  }
+  world.grid[9][10] = 'path';
+  world.grid[9][2] = 'path';
   world.screens = [makeScreen(entranceDisplay)];
   world.cables.set('7,8','conduit');
   world.cables.set('6,8','conduit');
@@ -211,21 +217,22 @@ function parkSign(point:Point,text:string) {
 }
 
 function drawParkLandmarks() {
-  parkSurface(.6,10,3.9,4.45,'#545951');
-  parkSurface(1.55,8.6,1,1.75,'#545951');
+  parkSurface(.6,10.45,3.05,4.0,'#545951');
+  parkSurface(1.55,9.5,.9,1.05,'#545951');
   for (let space=0; space<4; space++) {
-    parkSurface(.8,10.5+space*.92,2.3,.045,'#b2ab92');
+    parkSurface(.8,10.8+space*.92,2.3,.045,'#b2ab92');
   }
   for (const [space,colour] of [[0,'#a4584d'],[2,'#708da2']] as const) {
-    const y = 10.65+space*.92;
+    const y = 10.95+space*.92;
     parkSurface(1.05,y,1.45,.56,'#313c38');
     parkSurface(1.05,y,1.45,.56,colour,6);
     parkSurface(1.35,y+.05,.7,.46,'#b9c5bc',9);
   }
-  parkSign({x:2.07,y:9.75},'CAR PARK');
-  parkSurface(12.25,10.05,1.45,.65,'#815944');
-  parkSurface(12.25,10.05,1.45,.65,'#b3835c',14);
-  parkSign({x:14.1,y:11.45},'PARCEL HATCH');
+  parkSign({x:1.7,y:12.3},'CAR PARK');
+  parkSurface(11.9,11.15,1.55,.65,'#815944');
+  parkSurface(11.9,11.15,1.55,.65,'#b3835c',14);
+  parkSurface(12.15,11.2,1.05,.3,'#e4be86',5);
+  parkSign({x:12.7,y:11.55},'PARCEL HATCH');
   if (tested || contract.cableDowntime) parkSign({x:4.7,y:8.9},'KEEP EXIT CLEAR');
 }
 
